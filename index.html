@@ -1466,11 +1466,8 @@ select:focus{border-color:#d4af37}
     return '<div class="closed">' +
       '<div class="cname">التقرير جاهز · ' + esc(c.name) + '</div>' +
       pdfBlock + xlsBlock +
-      '<button class="secondary" id="csexl2">Excel خدمة العملاء</button>' +
-      '<a class="secondary" href="https://wa.me/?text=' + encodeURIComponent(c.waText || waDayText(c)) + '" target="_blank" rel="noopener">إرسال على واتساب ←</a>' +
-      '<button class="secondary" id="copyday">انسخ الرسالة</button>' +
-      '<div class="tiny" style="text-align:center;margin-top:10px;line-height:1.8">واتساب بيفتح والرسالة جاهزة فيها ملخص اليوم — إنت اللي بتدوس إرسال. ' +
-      'والـPDF وملف الإكسل بينزلوا من الزراير اللي فوق، ومفيش أي لينك بيتحفظ على الدرايف.</div>' +
+      '<div class="tiny" style="text-align:center;margin-top:10px;line-height:1.8">«تنزيل» بينزّل الملف على الجهاز، و«إرسال واتساب» بيبعت الملف نفسه مع ملخص اليوم. ' +
+      'مفيش أي لينك بيتحفظ على الدرايف.</div>' +
       '<button class="back" id="closebox" style="width:100%;text-align:center">× قفل الرسالة</button>' +
       '</div>';
   }
@@ -1895,8 +1892,6 @@ select:focus{border-color:#d4af37}
     if (nb) nb.onclick = function(){ S.note = null; S.screen = 'notes'; S.err = ''; render(); loadNote(); };
     var cs = document.getElementById('csexl');
     if (cs) cs.onclick = function(){ goCustExcel(this); };
-    var cs2 = document.getElementById('csexl2');
-    if (cs2) cs2.onclick = function(){ goCustExcel(this); };
     var ap = document.getElementById('admpdf');
     if (ap) ap.onclick = function(){
       var btn = this, albl = btn.querySelector('b');
@@ -1988,11 +1983,6 @@ select:focus{border-color:#d4af37}
     };
     var cb = document.getElementById('closebox');
     if (cb) cb.onclick = function(){ S.closed = null; S.closedPrimary = ''; render(); };
-    var cpd = document.getElementById('copyday');
-    if (cpd) cpd.onclick = function(){
-      var cc = S.closed || {};
-      copyMsg(cc.waText || waDayText(cc), (cc.pdf && cc.pdf.download) || '');
-    };
   }
 
   /* شاشة مبيعات الاكسسوارات: مبلغ جنب كل طريقة دفع، والحفظ بيضيف على اليوم */
