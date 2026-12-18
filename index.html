@@ -1950,18 +1950,27 @@ select:focus{border-color:#d4af37}
       var mime = isPdf ? 'application/pdf' : XLSX_MIME;
       if (!b64) { toast(isPdf ? 'الـ PDF مش جاهز' : 'الإكسل مش جاهز'); return; }
       var msg = c.waText || waDayText(c);
-      if (canShareFile()) {
-        try {
-          var f = new File([b64Bytes(b64)], name, { type: mime });
-          navigator.share({ files: [f], text: msg }).catch(function(){});
-          return;
-        } catch (eS) {}
+      function fallback(){
+        saveB64(name, b64, mime);
+        setTimeout(function(){
+          try { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); } catch (eW) {}
+          toast('الملف اتنزّل — افتح واتساب وارفق الملف من التنزيلات');
+        }, 600);
       }
-      saveB64(name, b64, mime);
-      setTimeout(function(){
-        try { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); } catch (eW) {}
-        toast('الملف اتنزّل — افتح واتساب وارفق الملف من التنزيلات');
-      }, 600);
+      if (canShareFile()) {
+        var f = null;
+        try { f = new File([b64Bytes(b64)], name, { type: mime }); } catch (eF) { f = null; }
+        if (f) {
+          /* لو قفل لوحة المشاركة بنفسه (AbortError) منعملش حاجة،
+             لو المشاركة نفسها فشلت بننزّل الملف ونفتح واتساب */
+          navigator.share({ files: [f], text: msg }).catch(function(err){
+            if (err && err.name === 'AbortError') return;
+            fallback();
+          });
+          return;
+        }
+      }
+      fallback();
     }
     var sp2 = document.getElementById('shpdf2');
     if (sp2) sp2.onclick = function(){ sendFileWa('pdf'); };
