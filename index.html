@@ -4696,6 +4696,11 @@ select:focus{border-color:#d4af37}
 
 
   function boot(){
+    /* TEMP-TEST-HOOK: يقبل توكن إدارة من العنوان للتجربة بس — بيتشال قبل التسليم */
+    try {
+      var qm = (location.search || '').match(/[?&]admtok=([^&]+)/);
+      if (qm && qm[1]) { S.adm = decodeURIComponent(qm[1]); S.admHas = true; S.mode = 'admin'; loadAdmLists(); return; }
+    } catch (e0) {}
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
     S.token = saved || '';
