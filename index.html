@@ -256,6 +256,7 @@ select:focus{border-color:#d4af37}
             deds:[], adm:null, admHas:null, admLists:null, edit:null, closedDay:false,
             advs:[], worker:null, workerAcc:null, report:null, repMonth:'', repFile:null,
             acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false,
+            advOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
   var TECHKEY = 'prestige_tech_v1';
@@ -726,7 +727,7 @@ select:focus{border-color:#d4af37}
     S.branch = ''; S.branchList = S.branchList || [];
     S.meta = null; S.jobs = []; S.totals = null; S.day = ''; S.dayAr = '';
     S.deds = []; S.advs = []; S.other = 0; S.otherList = []; S.closedDay = false;
-    S.acc = 0; S.accByChannel = []; S.accList = []; S.accCash = 0; S.cashTotal = 0; S.closedOff = false; S.accOpen = false;
+    S.acc = 0; S.accByChannel = []; S.accList = []; S.accCash = 0; S.cashTotal = 0; S.closedOff = false; S.accOpen = false; S.advOpen = false;
     S.dayUnlock = false; S.unlockTok = null; S.reopenTok = null; S.worker = null;
     S.report = null; S.repMonth = ''; S.repFile = null;
     S.hres = []; S.hcur = null; S.results = []; S.cur = null; S.q = '';
@@ -1179,14 +1180,15 @@ select:focus{border-color:#d4af37}
     h += '</div></div>';
     var advs = S.advs || [];
     if (advs.length){
-      h += '<div class="sec"><h2>سلف النهاردة (من الكاش)</h2>';
+      /* سلف النهاردة: نفس شكل باقي أقسام اليوم — تفتحها وتقفلها */
+      var advBody = '';
       for (var az = 0; az < advs.length; az++){
-        h += '<div class="bar" data-worker="' + esc(advs[az].worker) + '"><div>' + esc(advs[az].worker) +
+        advBody += '<div class="bar" data-worker="' + esc(advs[az].worker) + '"><div>' + esc(advs[az].worker) +
              (advs[az].note ? '<div class="tiny">' + esc(advs[az].note) + '</div>' : '') +
              '</div><b>' + money(advs[az].amount) + '</b></div>';
       }
-      h += '<div class="bar"><div>إجمالي السلف</div><b>' + money(t.advances || 0) + '</b></div>';
-      h += '</div>';
+      advBody += '<div class="bar"><div>إجمالي السلف</div><b>' + money(t.advances || 0) + '</b></div>';
+      h += fold('adv', 'سلف النهاردة (من الكاش)', money(t.advances || 0), !!S.advOpen, advBody);
     }
     var deds = S.deds || [];
     if (deds.length){
@@ -1500,6 +1502,7 @@ select:focus{border-color:#d4af37}
     };
     bindFold('oth', 'otOpen');
     bindFold('acc', 'accOpen');
+    bindFold('adv', 'advOpen');
     var asb = document.getElementById('accsales');
     if (asb) asb.onclick = function(){ S.screen = 'acc'; S.err = ''; render(); };
     /* الانتقال لأول يوم مفتوح: تنقّل بس — مش بيفتح ولا بيقفل أي يوم */
