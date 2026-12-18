@@ -3714,6 +3714,13 @@ select:focus{border-color:#d4af37}
       var phT = null, lastQ = '', nameAuto = false;
       var nameEl0 = document.getElementById('f_name');
       if (nameEl0) nameEl0.addEventListener('input', function(){ nameAuto = false; });
+      function clearAutoName(){
+        if (!nameAuto) return;
+        var n1c = document.getElementById('f_name');
+        if (n1c) n1c.value = '';
+        nameAuto = false;
+        if (S.form) S.form.name = '';
+      }
       function fillName(nmv){
         var n1 = document.getElementById('f_name');
         if (!n1) return;
@@ -3737,7 +3744,7 @@ select:focus{border-color:#d4af37}
           var h2 = document.getElementById('f_hint');
           var pk = document.getElementById('f_pick');
           if (!h2 || !pk) return;
-          if (!list.length) { h2.textContent = 'التليفون ده جديد — اكتب الاسم'; return; }
+          if (!list.length) { h2.textContent = 'التليفون ده جديد — اكتب الاسم'; clearAutoName(); return; }
           var names = [], seen = {};
           for (var i2 = 0; i2 < list.length; i2++) {
             var nmv = String(list[i2].name || '').trim();
