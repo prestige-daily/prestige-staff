@@ -3269,6 +3269,11 @@ select:focus{border-color:#d4af37}
          '<button class="primary" id="pt_new" style="width:100%">حركة جديدة</button>' +
          '<div class="tiny" style="margin-top:8px;text-align:center;line-height:1.8">اختار النوع الأول — إيراد ولا مصروف — وبعدها اكتب باقي البيانات</div>' +
          '</div>';
+    h += '<div class="sec" style="padding:12px 14px">' +
+         '<button class="' + (S.petyBackdated ? 'primary' : 'secondary') + '" id="pt_back" style="width:100%">' +
+         (S.petyBackdated ? 'كل الحركات' : ('الحركات بتاريخ مختلف (' + backN + ')')) + '</button>' +
+         (S.petyBackdated ? '<div class="tiny" style="margin-top:8px;text-align:center">بوريك الحركات اللي اتسجلت بتاريخ غير تاريخها</div>' : '') +
+         '</div>';
     if (S.petyNew || e) h += '<div class="sec"><h2>' + (e ? 'تعديل حركة عهدة' : 'حركة عهدة جديدة') + '</h2>' +
          '<div class="field"><label>النوع</label><div style="display:flex;gap:8px">' +
            '<button id="pt_tin" class="' + (tp === 'in' ? 'primary' : 'secondary') + '" style="flex:1">إيراد (داخل)</button>' +
@@ -3465,11 +3470,6 @@ select:focus{border-color:#d4af37}
       }
       h += '<div class="bar"><div><b>إجمالي إيراد الاكسسوارات (منفصل)</b></div><b style="color:#d4af37">' + money(r.acc) + '</b></div>';
       h += '</div>';
-    h += '<div class="sec" style="padding:12px 14px">' +
-         '<button class="' + (S.petyBackdated ? 'primary' : 'secondary') + '" id="pt_back" style="width:100%">' +
-         (S.petyBackdated ? 'كل الحركات' : ('الحركات بتاريخ مختلف (' + backN + ')')) + '</button>' +
-         (S.petyBackdated ? '<div class="tiny" style="margin-top:8px;text-align:center">بوريك الحركات اللي اتسجلت بتاريخ غير تاريخها</div>' : '') +
-         '</div>';
     }
     if (r.revenueAll != null) h += '<div class="bar"><div><b>إجمالي الشهر (عمليات + إيرادات أخرى)</b></div><b>' + money(r.revenueAll) + '</b></div>';
     if (r.byType && r.byType.length){
