@@ -255,6 +255,7 @@ select:focus{border-color:#d4af37}
             dq:'', hres:[], hcur:null, form:null,
             deds:[], adm:null, admHas:null, admLists:null, edit:null, closedDay:false,
             advs:[], worker:null, workerAcc:null, report:null, repMonth:'', repFile:null,
+            acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
   var TECHKEY = 'prestige_tech_v1';
@@ -411,6 +412,7 @@ select:focus{border-color:#d4af37}
     else if (S.screen === 'cs') { html = viewCs(); after = bindCs; }
     else if (S.screen === 'exp') { html = viewExp(); after = bindExp; }
     else if (S.screen === 'ded') { html = viewDed(); after = bindDed; }
+    else if (S.screen === 'acc') { html = viewAcc(); after = bindAcc; }
     else if (S.screen === 'adm') { html = viewAdm(); after = bindAdm; }
     else if (S.screen === 'admlist') { html = viewAdmList(); after = bindAdmList; }
     else if (S.screen === 'admreset') { html = viewAdmReset(); after = bindAdmReset; }
@@ -711,7 +713,7 @@ select:focus{border-color:#d4af37}
     return h;
   }
 
-  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.mode === 'admin') items.push(['admlist', 'القوائم']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } return h + '</div>'; } 
+  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } return h + '</div>'; } 
 
   /* الخروج بينضف كل حاجة متذكّرة: التوكن، الموظف اللي كان داخل، صلاحية الإدارة،
      والفرع المحفوظ في المتصفح. بعد كده مفيش أي أثر لحساب قديم. */
@@ -724,6 +726,7 @@ select:focus{border-color:#d4af37}
     S.branch = ''; S.branchList = S.branchList || [];
     S.meta = null; S.jobs = []; S.totals = null; S.day = ''; S.dayAr = '';
     S.deds = []; S.advs = []; S.other = 0; S.otherList = []; S.closedDay = false;
+    S.acc = 0; S.accByChannel = []; S.accList = []; S.accCash = 0; S.cashTotal = 0; S.closedOff = false; S.accOpen = false;
     S.dayUnlock = false; S.unlockTok = null; S.reopenTok = null; S.worker = null;
     S.report = null; S.repMonth = ''; S.repFile = null;
     S.hres = []; S.hcur = null; S.results = []; S.cur = null; S.q = '';
@@ -775,6 +778,7 @@ select:focus{border-color:#d4af37}
         if (t === 'pety'){ S.screen = 'pety'; S.petyEdit = null; render(); loadPety(); return; }
         if (t === 'search'){ S.screen = 'search'; S.dq = ''; S.hres = []; render(); return; }
         if (t === 'admlist'){ S.err = ''; if (S.admLists) { S.screen = 'admlist'; render(); } else { loadAdmLists(); } return; }
+        if (t === 'mypin'){ _closeM(); openMyPin(); return; }
       };
     }
   }
@@ -906,6 +910,8 @@ select:focus{border-color:#d4af37}
       if (!r.unlocked) S.unlockTok = null;
       S.advs = r.advances || [];
       S.other = r.other || 0; S.otherList = r.otherList || [];
+      S.acc = r.acc || 0; S.accByChannel = r.accByChannel || []; S.accList = r.accList || [];
+      S.accCash = r.accCash || 0; S.cashTotal = r.cashTotal || 0; S.closedOff = !!r.closedOff;
       S.lastOrder = r.lastOrder || 0;
       if (r.req) S.req = r.req;
       S.techOpen = false; S.opsOpen = false; S.svcOpen = false; S.expOpen = false;
@@ -936,7 +942,7 @@ select:focus{border-color:#d4af37}
         '<button class="secondary" id="reopenday" style="margin-top:8px">فتح اليوم للتشغيل مرة أخرى</button>' +
         '</div>';
     }
-    return '<div class="closednote" style="line-height:1.9">اليوم مقفول \u2713 — مفيش تعديل على عمليات اليوم ده.' +
+    return '<div class="closednote" style="line-height:1.9">' + (S.closedOff ? 'اليوم ده <b>يوم أجازة</b> — اتقفل كأجازة، مفيش عمليات ولا مبيعات فيه.' : 'اليوم مقفول \u2713 — مفيش تعديل على عمليات اليوم ده.') +
       autoBit +
       '<div class="tiny">لو محتاج تعدّل فيه، باسورد الإدارة بتفتح التعديل بس، واليوم يفضل مقفول.</div>' +
       '<button class="secondary" id="unlockday" style="margin-top:10px">فتح اليوم للتعديل (باسورد الإدارة)</button>' +
@@ -1037,6 +1043,7 @@ select:focus{border-color:#d4af37}
          '<div class="big">' + money(t.grand == null ? t.total : t.grand) + '</div>' +
          '<div class="dsub">' + (S.jobs.length ? (S.jobs.length + ' عملية') : 'لسه مفيش عمليات') +
          ((S.other || 0) ? (' + إيرادات أخرى ' + money(S.other)) : '') +
+         ((S.acc || 0) ? (' + اكسسوارات ' + money(S.acc)) : '') +
          ' · مصروفات ' + money(t.spent || t.petty || 0) +
          (t.advances ? (' · سلف ' + money(t.advances)) : '') +
          ' · صافي الكاش ' + money(t.netCash) + '</div>' +
@@ -1048,7 +1055,6 @@ select:focus{border-color:#d4af37}
     }
     if (chips) h += '<div class="chips">' + chips + '</div>';
     h += actsHtml();
-    if (S.emp) h += '<button class="secondary" id="mypin" style="margin-top:10px">تغيير رقمي السري</button>';
     /* اليوم المقفول: الفتح/القفل بيبان على طول من غير ما يفتح أي قسم */
     if (S.closedDay) h += unlockNoteHtml();
     h += '</div><div class="colR">';
@@ -1068,6 +1074,25 @@ select:focus{border-color:#d4af37}
            '</div>';
     }
     h += fold('oth', 'إيرادات أخرى', (S.other ? money(S.other) : ''), (!!S.otOpen || !!otE), otBody);
+    /* مبيعات الاكسسوارات: بند منفصل بيتضاف على إجمالي اليوم، مش بيلخبط أرقام العمليات */
+    var accL2 = S.accList || [], accCh2 = S.accByChannel || [];
+    var accBody = '<div class="tiny" style="margin:6px 0">' +
+      (accL2.length ? ('إجمالي الاكسسوارات النهاردة: <b>' + money(S.acc || 0) + '</b> · إجمالي اليوم معاها: <b>' + money(t.grand == null ? t.total : t.grand) + '</b>') : 'مفيش مبيعات اكسسوارات النهاردة') +
+      '</div>';
+    for (var acz = 0; acz < accCh2.length; acz++){
+      if (!accCh2[acz].total) continue;
+      accBody += '<div class="bar"><div>' + esc(accCh2[acz].label) + '</div><b>' + money(accCh2[acz].total) + '</b></div>';
+    }
+    if (accL2.length) accBody += '<div class="tiny" style="margin:10px 0 2px;opacity:.85">المسجل بالتفصيل</div>';
+    for (var aqz = 0; aqz < accL2.length; aqz++){
+      accBody += '<div class="bar" style="border-style:dashed"><div>' + esc(accLabelOf(accL2[aqz].channel)) +
+        (accL2[aqz].note ? ('<div class="tiny">' + esc(accL2[aqz].note) + '</div>') : '') +
+        (accL2[aqz].emp ? ('<div class="tiny">' + esc(accL2[aqz].emp) + '</div>') : '') +
+        '</div><b>' + money(accL2[aqz].amount) + '</b>' +
+        (dayEditable() ? '<button class="rowbtn delacc" data-aid="' + esc(accL2[aqz].id) + '" style="margin-inline-start:8px">حذف</button>' : '') +
+        '</div>';
+    }
+    h += fold('acc', 'مبيعات الاكسسوارات', (S.acc ? money(S.acc) : ''), !!S.accOpen, accBody);
     var ob = '';
     if (!S.jobs.length){
       ob += '<div class="empty">مفيش عمليات متسجلة النهاردة.<br>اضغط «عملية جديدة» تحت.</div>';
@@ -1110,9 +1135,10 @@ select:focus{border-color:#d4af37}
               '</div><b>' + money(othL[oz].amount) + '</b></div>';
       }
     }
-    if (S.jobs.length || othL.length){
+    if (S.jobs.length || othL.length || (S.accList || []).length){
       ob += '<div class="bar" style="margin-top:10px"><div>إجمالي العمليات</div><b>' + money(t.total) + '</b></div>';
       if (S.other) ob += '<div class="bar"><div>إيرادات أخرى</div><b>' + money(S.other) + '</b></div>';
+      if (S.acc) ob += '<div class="bar"><div>مبيعات الاكسسوارات</div><b>' + money(S.acc) + '</b></div>';
       ob += '<div class="bar"><div><b>إجمالي اليوم</b></div><b>' + money(t.grand == null ? t.total : t.grand) + '</b></div>';
     }
     h += fold('ops', 'عمليات اليوم',
@@ -1239,6 +1265,8 @@ select:focus{border-color:#d4af37}
     h += '<button class="act" id="newexp"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>مصروف</b></button>' +
          '<button class="act" id="newded"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>خصم أيام</b></button>' +
          '<button class="act" id="newadv"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>سلفة</b></button>' +
+         '<button class="act gold" id="accsales"><span class="ai">◈</span><b>مبيعات الاكسسوارات</b></button>' +
+         ((dayEditable() && !S.closedDay) ? '<button class="act" id="dayoff"><span class="ai">☾</span><b>يوم أجازة</b></button>' : '') +
          '<button class="act" id="monthrep"><span class="ai">▤</span><b>تقرير الشهر</b></button>';
     h += '<button class="act" id="dayxls"><span class="ai">▦</span><b>تقرير اليوم Excel</b></button>' +
          '<button class="act" id="daypdf"><span class="ai">⤓</span><b>تقرير اليوم PDF</b></button>' +
@@ -1272,6 +1300,7 @@ select:focus{border-color:#d4af37}
     L.push('يومية ' + (c.branch || '') + ' - ' + (c.dateAr || c.date));
     L.push(c.count + ' عملية · إجمالي ' + money(c.grand == null ? c.total : c.grand));
     if (c.other) L.push('منها إيرادات أخرى ' + money(c.other));
+    if (c.acc) L.push('منها مبيعات اكسسوارات ' + money(c.acc));
     var bits = [];
     for (var i = 0; i < (c.methods || []).length; i++){
       if (c.methods[i].total) bits.push(c.methods[i].label + ' ' + money(c.methods[i].total));
@@ -1397,6 +1426,40 @@ select:focus{border-color:#d4af37}
       '</div>';
   }
 
+  /* تغيير الرقم السري: بقى في القايمة الجانبية بدل زر تحت اليومية */
+  function openMyPin(){
+    askConfirm({
+      title: 'تغيير رقمي السري',
+      body: 'الرقم القديم الأول، وبعده الجديد مرتين.' +
+            '<input id="mp_old" type="password" inputmode="numeric" autocomplete="off" placeholder="الرقم القديم">' +
+            '<input id="mp_n1" type="password" inputmode="numeric" autocomplete="new-password" placeholder="الرقم الجديد">' +
+            '<input id="mp_n2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="الرقم الجديد تاني">',
+      ok: 'غيّر',
+      run: function(){
+        var ov = (document.getElementById('mp_old') || {}).value || '';
+        var n1 = (document.getElementById('mp_n1') || {}).value || '';
+        var n2 = (document.getElementById('mp_n2') || {}).value || '';
+        if (!ov) { S.cf = null; toast('اكتب الرقم القديم'); render(); return; }
+        if (!/^\d{4,6}$/.test(n1)) { S.cf = null; toast('الرقم الجديد 4 لـ 6 أرقام'); render(); return; }
+        if (n1 !== n2) { S.cf = null; toast('الرقمين مش زي بعض'); render(); return; }
+        call('empChpass', { old: ov, next: n1, next2: n2 }, function(r){
+          S.cf = null;
+          if (r && r.ok) { toast('رقمك اتغيّر ✓'); S.err = ''; render(); return; }
+          var e = r && r.error;
+          var m = (e === 'pin') ? 'الرقم القديم غلط'
+            : (e === 'old') ? 'اكتب الرقم القديم'
+            : (e === 'pin4') ? 'الرقم الجديد 4 لـ 6 أرقام'
+            : (e === 'match') ? 'الرقمين مش زي بعض'
+            : (e === 'same') ? 'الرقم الجديد لازم يختلف عن القديم'
+            : (e === 'noemp') ? 'الجلسة مش مربوطة بموظف'
+            : 'مش اتعمل. جرب تاني';
+          S.err = m; toast(m); render();
+        });
+      }
+    });
+    render();
+  }
+
   function bindDaily(){
     var sel = document.getElementById('branch');
     if (sel) sel.onchange = function(){
@@ -1417,6 +1480,42 @@ select:focus{border-color:#d4af37}
       S.screen = 'job'; S.err = ''; render();
     };
     bindFold('oth', 'otOpen');
+    bindFold('acc', 'accOpen');
+    var asb = document.getElementById('accsales');
+    if (asb) asb.onclick = function(){ S.screen = 'acc'; S.err = ''; render(); };
+    var dofb = document.getElementById('dayoff');
+    if (dofb) dofb.onclick = function(){
+      askConfirm({
+        title: 'يوم أجازة',
+        body: 'اليوم <b>' + esc(S.dayAr || S.day) + '</b> هيتقفل كأجازة، والبرنامج هيفتح على اليوم اللي بعده.' +
+              '<br><span class="tiny">بعد القفل مش هينفع تسجل فيه عمليات ولا مصروفات.</span>',
+        ok: 'اقفل كأجازة',
+        run: function(){
+          call('dayOff', { date: S.day, branch: S.branch }, function(r){
+            S.cf = null;
+            if (r && r.ok) { toast('اتقفل كأجازة ✓'); S.day = ''; S.meta = null; S.closed = null; goDaily(); return; }
+            var m = (r && r.error === 'closed') ? 'اليوم مقفول أصلاً'
+              : (r && r.error === 'notopen') ? 'الأجازة على اليوم المفتوح بس'
+              : (r && r.error === 'branch') ? 'اختار الفرع الأول'
+              : 'مش اتعمل. جرب تاني';
+            S.err = m; toast(m); render();
+          });
+        }
+      });
+    };
+    var dacc = document.querySelectorAll('.delacc');
+    for (var dai = 0; dai < dacc.length; dai++){
+      dacc[dai].onclick = function(){
+        var aid = this.getAttribute('data-aid');
+        var self = this;
+        self.disabled = true;
+        call('delAcc', { id: aid }, function(r){
+          self.disabled = false;
+          if (r && r.ok) { toast('اتحذف ✓'); render(); loadDay(); return; }
+          toast('مش اتحذف. جرب تاني');
+        });
+      };
+    }
     bindFold('tech', 'techOpen');
     bindFold('ops', 'opsOpen');
     bindFold('svc', 'svcOpen');
@@ -1468,39 +1567,6 @@ select:focus{border-color:#d4af37}
         });
       };
     }
-    var mp = document.getElementById('mypin');
-    if (mp) mp.onclick = function(){
-      askConfirm({
-        title: 'تغيير رقمي السري',
-        body: 'الرقم القديم الأول، وبعده الجديد مرتين.' +
-              '<input id="mp_old" type="password" inputmode="numeric" autocomplete="off" placeholder="الرقم القديم">' +
-              '<input id="mp_n1" type="password" inputmode="numeric" autocomplete="new-password" placeholder="الرقم الجديد">' +
-              '<input id="mp_n2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="الرقم الجديد تاني">',
-        ok: 'غيّر',
-        run: function(){
-          var ov = (document.getElementById('mp_old') || {}).value || '';
-          var n1 = (document.getElementById('mp_n1') || {}).value || '';
-          var n2 = (document.getElementById('mp_n2') || {}).value || '';
-          if (!ov) { S.cf = null; toast('اكتب الرقم القديم'); render(); return; }
-          if (!/^\d{4,6}$/.test(n1)) { S.cf = null; toast('الرقم الجديد 4 لـ 6 أرقام'); render(); return; }
-          if (n1 !== n2) { S.cf = null; toast('الرقمين مش زي بعض'); render(); return; }
-          call('empChpass', { old: ov, next: n1, next2: n2 }, function(r){
-            S.cf = null;
-            if (r && r.ok) { toast('رقمك اتغيّر ✓'); S.err = ''; render(); return; }
-            var e = r && r.error;
-            var m = (e === 'pin') ? 'الرقم القديم غلط'
-              : (e === 'old') ? 'اكتب الرقم القديم'
-              : (e === 'pin4') ? 'الرقم الجديد 4 لـ 6 أرقام'
-              : (e === 'match') ? 'الرقمين مش زي بعض'
-              : (e === 'same') ? 'الرقم الجديد لازم يختلف عن القديم'
-              : (e === 'noemp') ? 'الجلسة مش مربوطة بموظف'
-              : 'مش اتعمل. جرب تاني';
-            S.err = m; toast(m); render();
-          });
-        }
-      });
-      render();
-    };
     var cnoD = document.getElementById('cfno');
     if (cnoD) cnoD.onclick = function(){ S.cf = null; render(); };
     var cokD = document.getElementById('cfok');
@@ -1807,6 +1873,66 @@ select:focus{border-color:#d4af37}
     if (cpd) cpd.onclick = function(){
       var cc = S.closed || {};
       copyMsg(cc.waText || waDayText(cc), (cc.pdf && cc.pdf.download) || '');
+    };
+  }
+
+  /* شاشة مبيعات الاكسسوارات: مبلغ جنب كل طريقة دفع، والحفظ بيضيف على اليوم */
+  function viewAcc(){
+    var ch = S.accByChannel || [];
+    var h = topBar() +
+      '<div class="sheet">' +
+      '<button class="back" id="back">‹ رجوع</button>' +
+      '<div class="card">' +
+      '<h1 style="font-size:20px">مبيعات الاكسسوارات</h1>' +
+      '<div class="tiny" style="margin-bottom:10px;line-height:1.8">اكتب المبلغ جنب طريقة الدفع اللي العميل دفع بيها. ' +
+      'المبالغ بتتجمع على اليوم وتدخل في مبيعات اليوم وكل التقارير.</div>';
+    for (var i = 0; i < ch.length; i++){
+      h += '<div class="field"><label>' + esc(ch[i].label) + '</label>' +
+           '<input id="acc_' + esc(ch[i].k) + '" inputmode="decimal" placeholder="0" autocomplete="off">' +
+           (ch[i].total ? ('<div class="tiny">اتسجل النهاردة: ' + money(ch[i].total) + '</div>') : '') +
+           '</div>';
+    }
+    h += '<div class="field"><label>ملاحظة (لو حبت)</label>' +
+         '<input id="acc_note" autocomplete="off" placeholder="اكسسوار، كفر، شاشة…"></div>' +
+         '<div class="err" id="err">' + esc(S.err) + '</div>' +
+         '<div class="tiny" style="margin-top:10px">إجمالي اكسسوارات اليوم: <b>' + money(S.acc || 0) + '</b></div>' +
+         '</div></div>' +
+         '<div class="bottombar"><button id="accsave">حفظ</button></div>';
+    return h;
+  }
+
+  function bindAcc(){
+    document.getElementById('back').onclick = function(){ S.screen = 'daily'; S.err = ''; render(); loadDay(); };
+    var btn = document.getElementById('accsave');
+    btn.onclick = function(){
+      var ch = S.accByChannel || [];
+      var parts = [], any = false;
+      for (var i = 0; i < ch.length; i++){
+        var el = document.getElementById('acc_' + ch[i].k);
+        var v = toAsciiDigits(el ? el.value : '').trim();
+        if (!v) continue;
+        if (!(Number(v) > 0)) { S.err = 'المبلغ غلط في ' + ch[i].label; toast(S.err); render(); return; }
+        parts.push({ k: ch[i].k, amount: v });
+        any = true;
+      }
+      var noteEl = document.getElementById('acc_note');
+      var note = (noteEl ? noteEl.value : '').trim();
+      if (!any) { S.err = 'اكتب مبلغ في طريقة دفع واحدة على الأقل'; toast(S.err); render(); return; }
+      btn.disabled = true;
+      call('saveAcc', { date: S.day, branch: S.branch, parts: parts, note: note }, function(r){
+        btn.disabled = false;
+        if (r && r.ok){
+          toast('اتسجل ✓ مبيعات اكسسوارات');
+          S.err = ''; S.screen = 'daily'; S.accOpen = true; render(); loadDay(); return;
+        }
+        var e = r && r.error;
+        var m = (e === 'amount') ? 'اكتب مبلغ صح'
+          : (e === 'closed') ? 'اليوم مقفول — مفيش إضافة'
+          : (e === 'branch') ? 'اختار الفرع الأول'
+          : (e === 'auth') ? 'الجلسة خلصت. دخل تاني'
+          : 'مش اتسجل. جرب تاني';
+        S.err = m; toast(m); render();
+      });
     };
   }
 
@@ -2930,11 +3056,22 @@ select:focus{border-color:#d4af37}
          '<div class="dsub">' + r.jobs + ' عملية · ' + r.customers + ' عميل · صافي الكاش ' + money(r.netCash) + '</div></div>';
     h += '<div class="sec"><h2>الإيراد حسب طريقة الدفع</h2>' +
          '<div class="bar"><div>كاش</div><b>' + money(r.byMethod.cash) + '</b></div>' +
-         '<div class="bar"><div>فوري</div><b>' + money(r.byMethod.fawry) + '</b></div>' +
+         '<div class="bar"><div>فوري (فيزا)</div><b>' + money(r.byMethod.fawry) + '</b></div>' +
          '<div class="bar"><div>فاليو</div><b>' + money(r.byMethod.valu) + '</b></div>' +
          '<div class="bar"><div>بنك (كريديت أجريكول)</div><b>' + money(r.byMethod.bank) + '</b></div>' +
          '<div class="bar"><div>أمان</div><b>' + money(r.byMethod.amaan) + '</b></div>' +
          '<div class="bar"><div>الإجمالي</div><b>' + money(r.revenue) + '</b></div></div>';
+    if (r.acc){
+      var ach2 = r.accByChannel || [];
+      h += '<div class="sec"><h2>مبيعات الاكسسوارات</h2>';
+      for (var achI = 0; achI < ach2.length; achI++){
+        if (!ach2[achI].total) continue;
+        h += '<div class="bar"><div>' + esc(ach2[achI].label) + '</div><b>' + money(ach2[achI].total) + '</b></div>';
+      }
+      h += '<div class="bar"><div>إجمالي الاكسسوارات</div><b>' + money(r.acc) + '</b></div>';
+      if (r.revenueAll != null) h += '<div class="bar"><div><b>إجمالي الشهر مع الاكسسوارات والإيرادات الأخرى</b></div><b>' + money(r.revenueAll) + '</b></div>';
+      h += '</div>';
+    }
     if (r.byType && r.byType.length){
       h += '<div class="sec"><h2>حسب النوع</h2>';
       for (var bt2 = 0; bt2 < r.byType.length; bt2++){
