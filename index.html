@@ -2287,7 +2287,8 @@ select:focus{border-color:#d4af37}
       '</div></div>' +
       '<div class="frow">' +
       '<div class="field"><label>عدد الأيام</label><input id="k_days" inputmode="decimal" placeholder="0.5" value=""></div>' +
-      '<div class="field"><label>التاريخ</label><input id="k_date" type="date" value="' + esc(S.day) + '"></div>' +
+      '<div class="field"><label>التاريخ</label><input id="k_date" type="date" value="' + esc(S.day) + '" readonly>' +
+      '<div class="tiny">اليوم المفتوح — مفيش تسجيل على يوم تاني</div></div>' +
       '</div>' +
       '<div class="field"><label>السبب</label><input id="k_reason" autocomplete="off" placeholder="مثال: تأخير / غياب / شغل ناقص"></div>' +
       '<div class="splitline" id="k_line"></div>' +
@@ -3217,39 +3218,12 @@ select:focus{border-color:#d4af37}
   function viewPety(){
     var r = S.pety || { rows: [], balance: 0, inTotal: 0, outTotal: 0 };
     var e = S.petyEdit || null;
+    var tp = S.petyType || 'in';
     var h = topBar() + '<div class="pad">';
     h += '<div class="dayhead"><div class="dlab">رصيد العهدة · ' + esc(S.branch || 'كل الفروع') + '</div>' +
          '<div class="big">' + money(r.balance || 0) + '</div>' +
          '<div class="dsub">ايراد ' + money(r.inTotal || 0) + ' · مصروفات ' + money(r.outTotal || 0) +
          ' · ' + ((r.rows || []).length) + ' حركة</div></div>';
-    h += '<div class="sec"><h2>' + (e ? 'تعديل حركة عهدة' : 'حركة عهدة جديدة') + '</h2>' +
-         '<div class="field"><label>التاريخ</label><input type="date" id="pt_date" value="' + esc(e ? e.date : (S.day || '')) + '"></div>' +
-         '<div class="field"><label>البيان</label><input id="pt_item" placeholder="مثال: عهدة مع محمد" value="' + esc(e ? e.item : '') + '"></div>' +
-         '<div class="field"><label>ايراد (داخل)</label><input id="pt_in" inputmode="decimal" placeholder="0" value="' + (e && e.inAmt ? esc(String(e.inAmt)) : '') + '"></div>' +
-         '<div class="field"><label>مصروفات (خارج)</label><input id="pt_out" inputmode="decimal" placeholder="0" value="' + (e && e.outAmt ? esc(String(e.outAmt)) : '') + '"></div>' +
-         '<div class="field"><label>ملاحظة</label><input id="pt_note" placeholder="اختياري" value="' + esc(e ? (e.note || '') : '') + '"></div>' +
-         '<button class="primary" id="pt_save">' + (e ? 'حفظ التعديل' : 'إضافة') + '</button>' +
-         (e ? '<button class="secondary" id="pt_cancel">إلغاء</button>' : '') +
-         '<div class="tiny" style="margin-top:10px;line-height:1.9">العهدة حساب لوحده — مش بتدخل في إجمالي اليوم ولا في نقاط الفنيين ولا بونص المشرفين.</div></div>';
-    h += '<div class="sec"><h2>تقرير العهدة</h2>' +
-         '<div class="field"><label>من تاريخ</label><input type="date" id="pr_from" value="' + esc(S.petyFrom || '') + '"></div>' +
-         '<div class="field"><label>لـ تاريخ</label><input type="date" id="pr_to" value="' + esc(S.petyTo || '') + '"></div>' +
-         '<button class="primary" id="pr_xls">تقرير العهدة Excel</button>' +
-         '<button class="secondary" id="pr_pdf">تقرير العهدة PDF</button>' +
-         '<div class="tiny" style="margin-top:10px;line-height:1.9">التقرير بيشتغل في أي وقت ولأي مدى تاريخ — مش مربوط بإقفال يوم ولا شهر.</div>' +
-         (S.petyFile ? ('<div class="tiny" style="text-align:center;line-height:1.9">أول المدة ' + money(S.petyFile.opening || 0) +
-            ' · ايراد ' + money(S.petyFile.inTotal || 0) + ' · مصروفات ' + money(S.petyFile.outTotal || 0) +
-            ' · آخر المدة <b>' + money(S.petyFile.closing || 0) + '</b></div>' +
-            fileCardHtml({
-              title: S.petyFile.name || 'تقرير العهدة جاهز',
-              primary: 'xls',
-              waText: S.petyFile.waText || ('تقرير العهدة · ' + (S.branch || '') + ' · من ' + (S.petyFile.from || '') + ' لـ ' + (S.petyFile.to || '') +
-                ' · أول المدة ' + (S.petyFile.opening || 0) + ' · آخر المدة ' + (S.petyFile.closing || 0)),
-              files: [
-                { key: 'xls', label: 'الإكسل', base64: S.petyFile.xlsxBase64, name: S.petyFile.xlsxName, mime: XLSX_MIME },
-                { key: 'pdf', label: 'الـ PDF', base64: S.petyFile.pdfBase64, name: S.petyFile.pdfName, mime: 'application/pdf' }
-              ] }) + '<button class="back" id="pr_close" style="width:100%;text-align:center">× قفل الرسالة</button>') : '') +
-         '</div>';
     h += '<div class="sec"><h2>حركات العهدة</h2>';
     var rows = (r.rows || []).slice();
     rows.reverse();
@@ -3277,6 +3251,41 @@ select:focus{border-color:#d4af37}
       h += '<div class="tiny" style="margin-top:8px;line-height:1.8">كل الأرقام بالجنيه · الأسطر الملوّنة «تلقائي» دي كاش الأيام اللي اتقفلت وبتتضاف لوحدها.</div>';
     }
     h += '</div></div>';
+    h += '<div class="sec" style="padding:12px 14px">' +
+         '<button class="primary" id="pt_new" style="width:100%">حركة جديدة</button>' +
+         '<div class="tiny" style="margin-top:8px;text-align:center;line-height:1.8">اختار النوع الأول — إيراد ولا مصروف — وبعدها اكتب باقي البيانات</div>' +
+         '</div>';
+    if (S.petyNew || e) h += '<div class="sec"><h2>' + (e ? 'تعديل حركة عهدة' : 'حركة عهدة جديدة') + '</h2>' +
+         '<div class="field"><label>النوع</label><div style="display:flex;gap:8px">' +
+           '<button id="pt_tin" class="' + (tp === 'in' ? 'primary' : 'secondary') + '" style="flex:1">إيراد (داخل)</button>' +
+           '<button id="pt_tout" class="' + (tp === 'out' ? 'primary' : 'secondary') + '" style="flex:1">مصروف (خارج)</button>' +
+         '</div></div>' +
+         '<div class="field"><label>التاريخ</label><input type="date" id="pt_date" value="' + esc(e ? e.date : (S.day || '')) + '"></div>' +
+         '<div class="field"><label>البيان</label><input id="pt_item" placeholder="مثال: عهدة مع محمد" value="' + esc(e ? e.item : '') + '"></div>' +
+         '<div class="field"><label>المبلغ (جنيه)</label><input id="pt_amt" inputmode="decimal" placeholder="0" value="' + (e ? esc(String(tp === 'in' ? (e.inAmt || '') : (e.outAmt || ''))) : '') + '"></div>' +
+         '<div class="field"><label>ملاحظة</label><input id="pt_note" placeholder="اختياري" value="' + esc(e ? (e.note || '') : '') + '"></div>' +
+         '<button class="primary" id="pt_save">' + (e ? 'حفظ التعديل' : 'إضافة') + '</button>' +
+         '<button class="secondary" id="pt_cancel">إلغاء</button>' +
+         '<div class="tiny" style="margin-top:10px;line-height:1.9">العهدة حساب لوحده — مش بتدخل في إجمالي اليوم ولا في نقاط الفنيين ولا بونص المشرفين.</div></div>';
+    h += '<div class="sec"><h2>تقرير العهدة</h2>' +
+         '<div class="field"><label>من تاريخ</label><input type="date" id="pr_from" value="' + esc(S.petyFrom || '') + '"></div>' +
+         '<div class="field"><label>لـ تاريخ</label><input type="date" id="pr_to" value="' + esc(S.petyTo || '') + '"></div>' +
+         '<button class="primary" id="pr_xls">تقرير العهدة Excel</button>' +
+         '<button class="secondary" id="pr_pdf">تقرير العهدة PDF</button>' +
+         '<div class="tiny" style="margin-top:10px;line-height:1.9">التقرير بيشتغل في أي وقت ولأي مدى تاريخ — مش مربوط بإقفال يوم ولا شهر.</div>' +
+         (S.petyFile ? ('<div class="tiny" style="text-align:center;line-height:1.9">أول المدة ' + money(S.petyFile.opening || 0) +
+            ' · ايراد ' + money(S.petyFile.inTotal || 0) + ' · مصروفات ' + money(S.petyFile.outTotal || 0) +
+            ' · آخر المدة <b>' + money(S.petyFile.closing || 0) + '</b></div>' +
+            fileCardHtml({
+              title: S.petyFile.name || 'تقرير العهدة جاهز',
+              primary: 'xls',
+              waText: S.petyFile.waText || ('تقرير العهدة · ' + (S.branch || '') + ' · من ' + (S.petyFile.from || '') + ' لـ ' + (S.petyFile.to || '') +
+                ' · أول المدة ' + (S.petyFile.opening || 0) + ' · آخر المدة ' + (S.petyFile.closing || 0)),
+              files: [
+                { key: 'xls', label: 'الإكسل', base64: S.petyFile.xlsxBase64, name: S.petyFile.xlsxName, mime: XLSX_MIME },
+                { key: 'pdf', label: 'الـ PDF', base64: S.petyFile.pdfBase64, name: S.petyFile.pdfName, mime: 'application/pdf' }
+              ] }) + '<button class="back" id="pr_close" style="width:100%;text-align:center">× قفل الرسالة</button>') : '') +
+         '</div>';
     return h;
   }
 
@@ -3284,13 +3293,15 @@ select:focus{border-color:#d4af37}
     var sv = document.getElementById('pt_save');
     if (sv) sv.onclick = function(){
       var d = document.getElementById('pt_date'), it = document.getElementById('pt_item');
-      var ia = document.getElementById('pt_in'), oa = document.getElementById('pt_out');
+      var am = document.getElementById('pt_amt');
       var nt = document.getElementById('pt_note');
+      var amtV = toAsciiDigits((am && am.value) || '').trim();
+      var isIn = (S.petyType !== 'out');
       var payload = {
         date: (d && d.value) || S.day || '',
         item: ((it && it.value) || '').trim(),
-        inAmt: toAsciiDigits((ia && ia.value) || '').trim(),
-        outAmt: toAsciiDigits((oa && oa.value) || '').trim(),
+        inAmt: isIn ? amtV : '',
+        outAmt: isIn ? '' : amtV,
         note: ((nt && nt.value) || '').trim(),
         branch: S.branch
       };
@@ -3301,7 +3312,7 @@ select:focus{border-color:#d4af37}
       var self = this; self.disabled = true;
       call('savePety', payload, function(r){
         self.disabled = false;
-        if (r && r.ok) { S.petyEdit = null; S.pety = r; toast('اتسجلت ✓'); render(); return; }
+        if (r && r.ok) { S.petyEdit = null; S.petyNew = false; S.pety = r; toast('اتسجلت ✓'); render(); return; }
         var mm = (r && r.error === 'item') ? 'اكتب بيان أوضح'
           : (r && r.error === 'amount') ? 'اكتب مبلغ صح'
           : (r && r.error === 'both') ? 'الحركة يا ايراد يا مصروف'
@@ -3345,13 +3356,25 @@ select:focus{border-color:#d4af37}
     var pcl = document.getElementById('pr_close');
     if (pcl) pcl.onclick = function(){ S.petyFile = null; render(); };
     var cn = document.getElementById('pt_cancel');
-    if (cn) cn.onclick = function(){ S.petyEdit = null; render(); };
+    if (cn) cn.onclick = function(){ S.petyEdit = null; S.petyNew = false; render(); };
+    var pn = document.getElementById('pt_new');
+    if (pn) pn.onclick = function(){ S.petyEdit = null; S.petyNew = true; S.petyType = 'in'; render(); };
+    var tin = document.getElementById('pt_tin'), tout = document.getElementById('pt_tout');
+    function setPetyType(t){
+      S.petyType = t;
+      if (tin) tin.className = (t === 'in') ? 'primary' : 'secondary';
+      if (tout) tout.className = (t === 'out') ? 'primary' : 'secondary';
+    }
+    if (tin) tin.onclick = function(){ setPetyType('in'); };
+    if (tout) tout.onclick = function(){ setPetyType('out'); };
     var ed = document.querySelectorAll('.ptedit');
     for (var i = 0; i < ed.length; i++){
       ed[i].onclick = function(){
         var id = this.getAttribute('data-id');
         var list = (S.pety && S.pety.rows) || [];
         for (var j = 0; j < list.length; j++) if (list[j].id === id) S.petyEdit = list[j];
+        S.petyNew = true;
+        S.petyType = (S.petyEdit && Number(S.petyEdit.outAmt) > 0) ? 'out' : 'in';
         render();
       };
     }
