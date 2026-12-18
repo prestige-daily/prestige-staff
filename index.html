@@ -261,6 +261,7 @@ select:focus{border-color:#d4af37}
             deds:[], adm:null, admHas:null, admLists:null, edit:null, closedDay:false,
             advs:[], worker:null, workerAcc:null, report:null, repMonth:'', repFile:null,
             acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false, accEdit:null,
+            admMethods:null,
             advOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
@@ -1086,9 +1087,11 @@ select:focus{border-color:#d4af37}
     h += '</div><div class="colR">';
     var othL = S.otherList || [];
     var otE = S.otEdit || null;
-    var otOpts = '', chO = S.accByChannel || [];
+    var otOpts = '', chO = S.accByChannel || [], bankSel = false;
+    var otCur = ((otE ? otE.method : 'cash') || 'cash');
     for (var oc3 = 0; oc3 < chO.length; oc3++){
-      otOpts += '<option value="' + esc(chO[oc3].k) + '"' + (((otE ? otE.method : 'cash') || 'cash') === chO[oc3].k ? ' selected' : '') + '>' + esc(chO[oc3].label) + '</option>';
+      if (chO[oc3].bank && chO[oc3].k === otCur) bankSel = true;
+      otOpts += '<option value="' + esc(chO[oc3].k) + '"' + (otCur === chO[oc3].k ? ' selected' : '') + '>' + esc(chO[oc3].label) + '</option>';
     }
     var otBody = '<div class="admrow"><input id="ot_amount" inputmode="decimal" placeholder="المبلغ" value="' + (otE ? esc(String(otE.amount)) : '') + '">' +
          '<input id="ot_item" placeholder="البيان" value="' + (otE ? esc(otE.item) : '') + '">' +
@@ -1096,6 +1099,8 @@ select:focus{border-color:#d4af37}
          (otE ? '<button id="ot_cancel">إلغاء</button>' : '') + '</div>' +
          '<div class="field" style="margin-top:6px"><label>طريقة الدفع</label>' +
          '<select id="ot_method">' + otOpts + '</select></div>' +
+         '<div class="field" id="ot_bankwrap" style="display:' + (bankSel ? 'block' : 'none') + '"><label>التحويل راح لأي حساب بنكي</label>' +
+         '<input id="ot_bank" autocomplete="off" placeholder="اسم البنك أو آخر 4 أرقام" value="' + esc(otE ? (otE.bank || '') : '') + '"></div>' +
          '<div class="tiny" style="margin:6px 0">' + (othL.length ? ('إجمالي إيرادات أخرى: <b>' + money(S.other || 0) + '</b> · إجمالي اليوم مع الإيرادات الأخرى: <b>' + money(t.grand == null ? t.total : t.grand) + '</b>') : 'مفيش إيرادات أخرى النهاردة') + '</div>';
     for (var oi2 = 0; oi2 < othL.length; oi2++){
       otBody += '<div class="bar"><div>' + esc(othL[oi2].item) +
@@ -1103,7 +1108,7 @@ select:focus{border-color:#d4af37}
            (othL[oi2].note ? ('<div class="tiny">' + esc(othL[oi2].note) + '</div>') : '') +
            '</div><b>' + money(othL[oi2].amount) + '</b>' +
            (!dayEditable() ? '' : '<button class="rowbtn delother" data-oid="' + esc(othL[oi2].id) + '" style="margin-inline-start:8px">حذف</button>' +
-             '<button class="rowbtn editother" data-oid="' + esc(othL[oi2].id) + '" data-amount="' + esc(String(othL[oi2].amount)) + '" data-item="' + esc(othL[oi2].item) + '" data-method="' + esc(othL[oi2].method || 'cash') + '" style="margin-inline-start:4px">تعديل</button>') +
+             '<button class="rowbtn editother" data-oid="' + esc(othL[oi2].id) + '" data-amount="' + esc(String(othL[oi2].amount)) + '" data-item="' + esc(othL[oi2].item) + '" data-method="' + esc(othL[oi2].method || 'cash') + '" data-bank="' + esc(othL[oi2].bank || '') + '" style="margin-inline-start:4px">تعديل</button>') +
            '</div>';
     }
     h += fold('oth', 'إيرادات أخرى', (S.other ? money(S.other) : ''), (!!S.otOpen || !!otE), otBody);
@@ -1563,7 +1568,7 @@ select:focus{border-color:#d4af37}
         var aidE = this.getAttribute('data-aid'), listD = S.accList || [];
         for (var qq = 0; qq < listD.length; qq++){
           if (listD[qq].id === aidE){
-            S.accEdit = { id: aidE, channel: listD[qq].channel, amount: listD[qq].amount, note: listD[qq].note };
+            S.accEdit = { id: aidE, channel: listD[qq].channel, amount: listD[qq].amount, note: listD[qq].note, bank: listD[qq].bank || '' };
             S.screen = 'acc'; S.err = ''; render(); return;
           }
         }
@@ -1597,7 +1602,9 @@ select:focus{border-color:#d4af37}
       this.disabled = true;
       var self = this;
       var ms = document.getElementById('ot_method');
-      var payload = { date: S.day, branch: S.branch, amount: av, item: iv, method: (ms ? ms.value : 'cash') };
+      var bnk = document.getElementById('ot_bank');
+      var payload = { date: S.day, branch: S.branch, amount: av, item: iv, method: (ms ? ms.value : 'cash'),
+                      bank: (bnk ? bnk.value : '') };
       if (S.otEdit) payload.id = S.otEdit.id;
       call('saveOther', payload, function(r){
         self.disabled = false;
@@ -1611,13 +1618,20 @@ select:focus{border-color:#d4af37}
         toast(mm);
       });
     };
+    var osm = document.getElementById('ot_method');
+    if (osm) osm.onchange = function(){
+      var chs = S.accByChannel || [], bw = document.getElementById('ot_bankwrap'), bank = false;
+      for (var i = 0; i < chs.length; i++) if (chs[i].k === this.value && chs[i].bank) bank = true;
+      if (bw) bw.style.display = bank ? 'block' : 'none';
+    };
     var oc = document.getElementById('ot_cancel');
     if (oc) oc.onclick = function(){ S.otEdit = null; render(); };
     var el2 = document.querySelectorAll('.editother');
     for (var e3 = 0; e3 < el2.length; e3++){
       el2[e3].onclick = function(){
         S.otEdit = { id: this.getAttribute('data-oid'), amount: this.getAttribute('data-amount'),
-                     item: this.getAttribute('data-item'), method: this.getAttribute('data-method') || 'cash' };
+                     item: this.getAttribute('data-item'), method: this.getAttribute('data-method') || 'cash',
+                     bank: this.getAttribute('data-bank') || '' };
         S.otOpen = true;
         render();
       };
@@ -1961,6 +1975,7 @@ select:focus{border-color:#d4af37}
       }
       h += '</select></div>' +
         '<div class="field"><label>المبلغ (جنيه)</label><input id="acc_amt" inputmode="decimal" value="' + esc(String(edA.amount)) + '"></div>' +
+        '<div class="field"><label>التحويل راح لأي حساب بنكي</label><input id="acc_bank" autocomplete="off" value="' + esc(edA.bank || '') + '"></div>' +
         '<div class="field"><label>ملاحظة (لو حبت)</label><input id="acc_note" autocomplete="off" value="' + esc(edA.note || '') + '"></div>' +
         '<div class="err" id="err">' + esc(S.err) + '</div>' +
         '</div></div>' +
@@ -1978,7 +1993,9 @@ select:focus{border-color:#d4af37}
            (ch[i].total ? ('<div class="tiny">اتسجل النهاردة: ' + money(ch[i].total) + '</div>') : '') +
            '</div>';
     }
-    h += '<div class="field"><label>ملاحظة (لو حبت)</label>' +
+    h += '<div class="field" id="acc_bankwrap" style="display:none"><label>التحويل راح لأي حساب بنكي</label>' +
+         '<input id="acc_bank" autocomplete="off" placeholder="اسم البنك أو آخر 4 أرقام"></div>' +
+         '<div class="field"><label>ملاحظة (لو حبت)</label>' +
          '<input id="acc_note" autocomplete="off" placeholder="اكسسوار، كفر، شاشة…"></div>';
     var accL0 = S.accList || [];
     if (accL0.length){
@@ -2001,6 +2018,25 @@ select:focus{border-color:#d4af37}
 
   function bindAcc(){
     document.getElementById('back').onclick = function(){ S.screen = 'daily'; S.err = ''; S.accEdit = null; render(); loadDay(); };
+    (function(){
+      var chs = S.accByChannel || [], bw = document.getElementById('acc_bankwrap');
+      if (!bw) return;
+      var refresh = function(){
+        var bank = false;
+        for (var i = 0; i < chs.length; i++){
+          if (!chs[i].bank) continue;
+          var el = document.getElementById('acc_' + chs[i].k);
+          if (el && Number(toAsciiDigits(el.value || '')) > 0) bank = true;
+        }
+        bw.style.display = bank ? 'block' : 'none';
+      };
+      for (var i = 0; i < chs.length; i++){
+        if (!chs[i].bank) continue;
+        var el = document.getElementById('acc_' + chs[i].k);
+        if (el) el.addEventListener('input', refresh);
+      }
+      refresh();
+    })();
     var cnc = document.getElementById('acccancel');
     if (cnc) cnc.onclick = function(){ S.accEdit = null; S.err = ''; render(); };
     var btn = document.getElementById('accsave');
@@ -2013,7 +2049,8 @@ select:focus{border-color:#d4af37}
         if (!(Number(vC) > 0)) { S.err = 'اكتب مبلغ صح'; toast(S.err); render(); return; }
         var ntC = document.getElementById('acc_note');
         btn.disabled = true;
-        call('editAcc', { id: edB.id, channel: (selC ? selC.value : edB.channel), amount: vC, note: (ntC ? ntC.value : '').trim() }, function(r){
+        var bkC = document.getElementById('acc_bank');
+        call('editAcc', { id: edB.id, channel: (selC ? selC.value : edB.channel), amount: vC, note: (ntC ? ntC.value : '').trim(), bank: (bkC ? bkC.value : '') }, function(r){
           btn.disabled = false;
           if (r && r.ok){
             toast('اتعدل ✓');
@@ -2043,7 +2080,8 @@ select:focus{border-color:#d4af37}
       var note = (noteEl ? noteEl.value : '').trim();
       if (!any) { S.err = 'اكتب مبلغ في طريقة دفع واحدة على الأقل'; toast(S.err); render(); return; }
       btn.disabled = true;
-      call('saveAcc', { date: S.day, branch: S.branch, parts: parts, note: note }, function(r){
+      var bkA = document.getElementById('acc_bank');
+      call('saveAcc', { date: S.day, branch: S.branch, parts: parts, note: note, bank: (bkA ? bkA.value : '') }, function(r){
         btn.disabled = false;
         if (r && r.ok){
           toast('اتسجل ✓ مبيعات اكسسوارات');
@@ -2064,7 +2102,7 @@ select:focus{border-color:#d4af37}
         var aid = this.getAttribute('data-aid'), listE = S.accList || [];
         for (var q = 0; q < listE.length; q++){
           if (listE[q].id === aid){
-            S.accEdit = { id: aid, channel: listE[q].channel, amount: listE[q].amount, note: listE[q].note };
+            S.accEdit = { id: aid, channel: listE[q].channel, amount: listE[q].amount, note: listE[q].note, bank: listE[q].bank || '' };
             S.err = ''; render(); return;
           }
         }
@@ -2286,11 +2324,55 @@ select:focus{border-color:#d4af37}
   }
 
   function loadAdmLists(){
+    call('admMethods', { adm: S.adm }, function(rm){
+      S.admMethods = (rm && rm.ok && rm.methods) ? rm.methods : [];
+      if (S.screen === 'admlist') render();
+    });
     call('adminLists', { adm: S.adm }, function(r){
       if (!r || !r.ok) { S.screen = 'adm'; S.err = 'الجلسة خلصت. دخل الباسورد تاني.'; render(); return; }
       S.admLists = { techs: r.techs || [], sups: r.sups || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [] };
       S.screen = 'admlist'; S.err = ''; render();
     });
+  }
+
+  function bindAdmMethods(){
+    var adds = document.querySelectorAll('[data-pmact="add"]');
+    for (var a = 0; a < adds.length; a++){
+      adds[a].onclick = function(){
+        var inp = document.getElementById('new_pm'), bk = document.getElementById('new_pm_bank');
+        var lbl = (inp ? inp.value : '').trim();
+        if (lbl.length < 2) { toast('اكتب اسم الطريقة'); return; }
+        this.disabled = true;
+        call('admMethodAdd', { adm: S.adm, label: lbl, bank: !!(bk && bk.checked) }, function(r){
+          this.disabled = false;
+          if (r && r.ok) { toast('اتضافت ✓'); loadAdmLists(); return; }
+          toast((r && r.error === 'exists') ? 'الطريقة موجودة بالفعل' : 'مش اتضافت. جرب تاني');
+        }.bind(this));
+      };
+    }
+    var dels = document.querySelectorAll('[data-pmact="del"]');
+    for (var d = 0; d < dels.length; d++){
+      dels[d].onclick = function(){
+        var k = this.getAttribute('data-pmk'), lbl = this.getAttribute('data-pml');
+        var used = Number(this.getAttribute('data-pmused') || 0);
+        var self = this;
+        var go = function(force){
+          self.disabled = true;
+          call('admMethodDel', { adm: S.adm, k: k, force: !!force }, function(r){
+            self.disabled = false;
+            if (r && r.ok) { toast('اتشالت ✓'); loadAdmLists(); return; }
+            toast((r && r.error === 'used') ? 'عليها صفوف قديمة — مش هتتشال' : 'مش اتشالت. جرب تاني');
+          });
+        };
+        if (used > 0) {
+          askConfirm({ title: 'حذف طريقة دفع',
+            body: 'الطريقة <b>' + esc(lbl) + '</b> عليها <b>' + used + '</b> صف قديم. مش هتتشال من التقارير، بس هتختفي من الإدخال. تأكد؟',
+            run: function(){ go(true); } });
+          return;
+        }
+        go(false);
+      };
+    }
   }
 
   function admKey(type){
@@ -2305,7 +2387,22 @@ select:focus{border-color:#d4af37}
       '<div class="card">' +
       '<h1 style="font-size:20px">إدارة القوائم</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">اللي بتشيله بيختفي من الفورم الجديد بس. العمليات القديمة بتفضل باسمها زي ما اتحفظت.</p>';
-    h += '<button class="primary" data-act="goratings" style="margin:10px 0">تقييمات العملاء</button>'; h += custSvcHtml(); for (var t = 0; t < ADM_TYPES.length; t++){
+    h += '<button class="primary" data-act="goratings" style="margin:10px 0">تقييمات العملاء</button>';
+    /* طرق الدفع: نفس القايمة اللي شاشات الإدخال بتقرا منها */
+    var pms = S.admMethods || [];
+    h += '<div class="sec"><h2>طرق الدفع (' + pms.length + ')</h2>' +
+         '<p class="tiny" style="line-height:1.8">اللي بتشيله بيختفي من شاشات الإدخال بس. أي طريقة عليها عمليات قديمة مش بتتشال غير لما تأكد.</p>';
+    for (var pmi = 0; pmi < pms.length; pmi++){
+      var pm = pms[pmi];
+      h += '<div class="admrow"><div style="flex:1"><b>' + esc(pm.label) + '</b>' +
+           '<div class="tiny">' + (pm.hidden ? 'مخفية · ' : '') + (pm.bank ? 'تحويل بنكي · ' : '') + 'مستخدمة في ' + (pm.used || 0) + ' صف</div></div>' +
+           (pm.builtin ? '<span class="tiny">أساسية</span>' : '<button class="del" data-pmact="del" data-pmk="' + esc(pm.k) + '" data-pml="' + esc(pm.label) + '" data-pmused="' + (pm.used || 0) + '">حذف</button>') +
+           '</div>';
+    }
+    h += '<div class="admrow" style="margin-top:12px">' +
+         '<input id="new_pm" placeholder="اسم طريقة دفع جديدة">' +
+         '<label class="tiny" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="new_pm_bank" style="width:18px;height:18px">تحويل بنكي</label>' +
+         '<button data-pmact="add">إضافة</button></div></div>'; h += custSvcHtml(); for (var t = 0; t < ADM_TYPES.length; t++){
       var type = ADM_TYPES[t][0], title = ADM_TYPES[t][1];
       var list = L[admKey(type)] || [];
       h += '<div class="sec"><h2>' + title + ' (' + list.length + ')</h2>';
@@ -2582,6 +2679,7 @@ select:focus{border-color:#d4af37}
       S.err = m; err.textContent = m; toast(m);
       if (e === 'auth') { S.screen = 'adm'; S.adm = null; render(); }
     }
+    bindAdmMethods();
     var btns = document.querySelectorAll('[data-act]');
     for (var i = 0; i < btns.length; i++){
       btns[i].onclick = function(){
@@ -3414,6 +3512,11 @@ select:focus{border-color:#d4af37}
       typeSeg += '<button type="button" data-t="' + TYPESEG[tsi] + '"' + (tpNow === TYPESEG[tsi] ? ' class="on"' : '') + '>' + TYPESEG[tsi] + '</button>';
     }
     var m2 = f.method2 || (f.method === 'cash' ? 'fawry' : 'cash');
+    var bankNeeded = false;
+    for (var bi = 0; bi < m.methods.length; bi++){
+      var bm = m.methods[bi];
+      if (bm.bank && (f.method === bm.k || (f.split && m2 === bm.k))) bankNeeded = true;
+    }
     for (var i = 0; i < m.methods.length; i++){
       seg += '<button type="button" data-m="' + m.methods[i].k + '"' + (f.method === m.methods[i].k ? ' class="on"' : '') + '>' + esc(m.methods[i].label) + '</button>';
       seg2 += '<button type="button" data-m="' + m.methods[i].k + '"' + (m2 === m.methods[i].k ? ' class="on"' : '') + '>' + esc(m.methods[i].label) + '</button>';
@@ -3439,6 +3542,8 @@ select:focus{border-color:#d4af37}
       '</div>' +
       '<label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;color:#e8eef2"><input type="checkbox" id="f_motor" style="width:20px;height:20px"' + (f.motor ? ' checked' : '') + '> كيماوي موتور (زيادة على الخدمة)</label>' +
       '<div class="field"><label>طريقة الدفع</label><div class="seg" id="f_method">' + seg + '</div></div>' +
+      '<div class="field" id="f_bankwrap" style="display:' + (bankNeeded ? 'block' : 'none') + '"><label>التحويل راح لأي حساب بنكي</label>' +
+      '<input id="f_bank" autocomplete="off" placeholder="اسم البنك أو آخر 4 أرقام" value="' + esc((S.form && S.form.bank) || '') + '"></div>' +
       '<button class="secondary" id="splitToggle">' + (f.split ? '− طريقة دفع تانية' : '+ طريقة دفع تانية') + '</button>' +
       '<div id="splitBox" style="display:' + (f.split ? 'block' : 'none') + '">' +
       '<div class="field"><label>الطريقة التانية</label><div class="seg" id="f_method2">' + seg2 + '</div></div>' +
@@ -3725,6 +3830,7 @@ select:focus{border-color:#d4af37}
     call('saveJob', {
       date: date, branch: S.branch, name: name, phone: phone, brand: brand, plate: plate, type: S.form.type || 'سيارة', motor: motorBox(),
       work: work, services: svcList, amount: amount, method: S.form.method, parts: parts, tech: tech, sup: sup,
+      bank: ((document.getElementById('f_bank') || {}).value || ''),
       petty: petty, pettyNote: pettyNote, notes: notes
     }, function(r){
       btn.disabled = false;
