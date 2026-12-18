@@ -1223,7 +1223,7 @@ select:focus{border-color:#d4af37}
     }
     var deds = S.deds || [];
     if (deds.length){
-      h += '<div class="sec"><h2>خصومات على الفنيين (أيام)</h2>';
+      h += '<div class="sec"><h2>جزاءات على الفنيين (أيام)</h2>';
       for (var dz = 0; dz < deds.length; dz++){
         h += '<div class="bar" data-worker="' + esc(deds[dz].worker) + '"><div>' + esc(deds[dz].worker) +
              '<div class="tiny">' + esc(deds[dz].reason) + '</div></div>' +
@@ -1320,7 +1320,7 @@ select:focus{border-color:#d4af37}
       h += '<div style="grid-column:1/-1;text-align:center;font-size:11.5px;opacity:.72;margin:-2px 0 2px">آخر أمر عمل: #' + esc(String(S.lastOrder)) + '</div>';
     }
     h += '<button class="act" id="newexp"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>مصروف</b></button>' +
-         '<button class="act" id="newded"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>خصم أيام</b></button>' +
+         '<button class="act" id="newded"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>جزاءات</b></button>' +
          '<button class="act" id="newadv"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>سلفة</b></button>' +
          '<button class="act gold" id="accsales"><span class="ai">◈</span><b>إيراد الاكسسوارات</b></button>' +
          ((dayEditable() && !S.closedDay) ? '<button class="act" id="dayoff"><span class="ai">☾</span><b>يوم أجازة</b></button>' : '') +
@@ -2276,7 +2276,7 @@ select:focus{border-color:#d4af37}
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
-      '<h1 style="font-size:20px">خصم أيام</h1>' +
+      '<h1 style="font-size:20px">جزاءات</h1>' +
       '<div class="field"><label>الفني أو المشرف</label><select id="k_worker">' +
         opts((m.techs || []).concat(m.sups || []), lastTech(), 'اختار الفني أو المشرف') + '</select></div>' +
       '<div class="field"><label>الخصم بكام يوم</label>' +
@@ -2315,7 +2315,7 @@ select:focus{border-color:#d4af37}
     function show(){
       var n = Number(toAsciiDigits(daysEl.value || '')) || 0;
       var w = document.getElementById('k_worker').value;
-      line.textContent = n > 0 ? ('خصم ' + daysLabel(n) + (w ? (' على ' + w) : '') + ' — مش من كاش اليوم') : '';
+      line.textContent = n > 0 ? ('جزاءات ' + daysLabel(n) + (w ? (' على ' + w) : '') + ' — مش من كاش اليوم') : '';
     }
     daysEl.oninput = show;
     var q = document.querySelectorAll('#k_quick button');
@@ -2344,7 +2344,7 @@ select:focus{border-color:#d4af37}
         btn.disabled = false;
         if (r && r.ok) {
           S.closed = null;
-          toast('اتسجل ✓ خصم ' + (r.deduction ? r.deduction.daysLabel : '') + ' على ' + worker);
+          toast('اتسجل ✓ جزاءات ' + (r.deduction ? r.deduction.daysLabel : '') + ' على ' + worker);
           S.screen = 'daily'; render(); loadDay();
         } else {
           var map = { worker: 'اختار الفني أو المشرف', days: 'عدد الأيام غلط', reason: 'اكتب السبب',
@@ -3126,7 +3126,7 @@ select:focus{border-color:#d4af37}
     if (!a) { h += '<div class="empty">' + esc(S.err || 'بيتحمّل...') + '</div></div></div>'; return h; }
     h += '<p class="tiny" style="margin-top:6px">شهر ' + esc(a.month) + '</p>' +
          '<div class="dayhead"><div class="big">' + money(a.advancesTotal) + '</div>' +
-         '<div class="dsub">سلف الشهر · خصومات ' + esc(String(a.daysTotal)) + ' يوم</div></div>';
+         '<div class="dsub">سلف الشهر · جزاءات ' + esc(String(a.daysTotal)) + ' يوم</div></div>';
     h += '<div class="sec"><h2>السلف</h2>';
     if (!a.advances.length) h += '<div class="empty">مفيش سلف الشهر ده</div>';
     for (var i = 0; i < a.advances.length; i++){
@@ -3134,8 +3134,8 @@ select:focus{border-color:#d4af37}
            (a.advances[i].note ? '<div class="tiny">' + esc(a.advances[i].note) + '</div>' : '') +
            '</div><b>' + money(a.advances[i].amount) + '</b></div>';
     }
-    h += '</div><div class="sec"><h2>خصومات الأيام</h2>';
-    if (!a.deductions.length) h += '<div class="empty">مفيش خصومات الشهر ده</div>';
+    h += '</div><div class="sec"><h2>جزاءات الأيام</h2>';
+    if (!a.deductions.length) h += '<div class="empty">مفيش جزاءات الشهر ده</div>';
     for (var j = 0; j < a.deductions.length; j++){
       h += '<div class="bar"><div>' + esc(a.deductions[j].dateAr) +
            '<div class="tiny">' + esc(a.deductions[j].reason) + '</div></div>' +
@@ -3527,22 +3527,22 @@ select:focus{border-color:#d4af37}
          '<div class="bar"><div>مصروف نثري</div><b>' + money(r.petty) + '</b></div>' +
          '<div class="bar"><div>سلف الموظفين</div><b>' + money(r.advances) + '</b></div>' +
          '<div class="bar"><div>صافي الكاش</div><b>' + money(r.netCash) + '</b></div></div>';
-    h += '<div class="sec"><h2>السلف والخصومات</h2>';
-    if (!r.workers.length) h += '<div class="empty">مفيش سلف ولا خصومات الشهر ده</div>';
+    h += '<div class="sec"><h2>السلف والجزاءات</h2>';
+    if (!r.workers.length) h += '<div class="empty">مفيش سلف ولا جزاءات الشهر ده</div>';
     for (var i = 0; i < r.workers.length; i++){
       var w = r.workers[i];
       /* لكل شخص رقمين واضحين لوحدهم: السلف بكام، والخصم بكام يوم */
       h += '<div class="bar" data-wk="' + esc(w.worker) + '"><div>' + esc(w.worker) +
            '<div class="tiny" style="display:flex;gap:14px;margin-top:5px;flex-wrap:wrap">' +
              '<span>سلف: <b style="color:#d4af37">' + money(w.advance || 0) + '</b></span>' +
-             '<span>خصم: <b style="color:#d4af37">' + (w.days ? esc(daysLabel(w.days)) : 'مفيش') + '</b></span>' +
+             '<span>جزاءات: <b style="color:#d4af37">' + (w.days ? esc(daysLabel(w.days)) : 'مفيش') + '</b></span>' +
            '</div></div></div>';
       for (var d = 0; d < (w.advances || []).length; d++){
         h += '<div class="tiny" style="padding:0 4px 8px">سلفة ' + esc(w.advances[d].dateAr) + ' — ' + money(w.advances[d].amount) +
              (w.advances[d].note ? (' — ' + esc(w.advances[d].note)) : '') + '</div>';
       }
       for (var dq = 0; dq < (w.deductions || []).length; dq++){
-        h += '<div class="tiny" style="padding:0 4px 8px">خصم ' + esc(w.deductions[dq].dateAr) + ' — ' +
+        h += '<div class="tiny" style="padding:0 4px 8px">جزاءات ' + esc(w.deductions[dq].dateAr) + ' — ' +
              esc(daysLabel(w.deductions[dq].days)) +
              (w.deductions[dq].reason ? (' — ' + esc(w.deductions[dq].reason)) : '') + '</div>';
       }
