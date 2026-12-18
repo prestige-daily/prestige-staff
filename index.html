@@ -1315,8 +1315,7 @@ select:focus{border-color:#d4af37}
          '<button class="act gold" id="accsales"><span class="ai">◈</span><b>إيراد الاكسسوارات</b></button>' +
          ((dayEditable() && !S.closedDay) ? '<button class="act" id="dayoff"><span class="ai">☾</span><b>يوم أجازة</b></button>' : '') +
          '<button class="act" id="monthrep"><span class="ai">▤</span><b>تقرير الشهر</b></button>';
-    h += '<button class="act" id="dayxls"><span class="ai">▦</span><b>تقرير اليوم Excel</b></button>' +
-         '<button class="act" id="daypdf"><span class="ai">⤓</span><b>تقرير اليوم PDF</b></button>' +
+    h += '<button class="act" id="dayrep"><span class="ai">▦</span><b>تقرير اليوم</b></button>' +
          '<button class="act" id="csexl"><span class="ai">▤</span><b>Excel خدمة العملاء</b></button>' +
          '<button class="act" id="notesbtn"><span class="ai">✎</span><b>ملاحظات</b></button>';
     /* تقرير الإدارة: أرقام حية بعد أي تعديل أو حذف، ومحدش يشوفه غير الإدارة */
@@ -1451,19 +1450,22 @@ select:focus{border-color:#d4af37}
     var c = S.closed;
     /* الإكسل والـ PDF ليهم نفس الزراير: تحميل + مشاركة على واتساب.
        اللي إنت طالبه (PDF أو Excel) بيبقى الزرار الأساسي فوق. */
-    var xFirst = (S.closedPrimary === 'xlsx');
-    var xlsBlock = c.base64
-      ? ('<button class="' + (xFirst ? 'primary' : 'secondary') + '" id="dlxlsx">تحميل الإكسل</button>' +
-         (canShareFile() ? '<button class="secondary" id="shxlsx2">ابعت الإكسل على واتساب</button>' : ''))
-      : '';
+    /* التقرير بملفين، وكل ملف ليه زرارين: تنزيل، وإرسال على واتساب بالملف نفسه */
     var pdfBlock = c.pdfBase64
-      ? ('<button class="' + (xFirst ? 'secondary' : 'primary') + '" id="dlpdf2">تحميل الـ PDF</button>' +
-         (canShareFile() ? '<button class="secondary" id="shpdf2">ابعت الـ PDF على واتساب</button>' : ''))
+      ? ('<div class="tiny" style="text-align:center;margin:8px 0 4px;color:#d4af37">PDF</div>' +
+         '<button class="primary" id="dlpdf2">تنزيل الـ PDF</button>' +
+         '<button class="secondary" id="shpdf2">إرسال الـ PDF على واتساب</button>')
       : ('<div class="tiny" style="text-align:center;line-height:1.8;margin:6px 0">الـ PDF مش اتجهز' +
          (c.pdfError ? ('<br>' + esc(String(c.pdfError).slice(0, 90))) : '') + '</div>');
+    var xlsBlock = c.base64
+      ? ('<div class="tiny" style="text-align:center;margin:12px 0 4px;color:#d4af37">Excel</div>' +
+         '<button class="primary" id="dlxlsx">تنزيل الإكسل</button>' +
+         '<button class="secondary" id="shxlsx2">إرسال الإكسل على واتساب</button>')
+      : ('<div class="tiny" style="text-align:center;line-height:1.8;margin:6px 0">ملف الإكسل مش اتجهز' +
+         (c.xlsxError ? ('<br>' + esc(String(c.xlsxError).slice(0, 90))) : '') + '</div>');
     return '<div class="closed">' +
-      '<div class="cname">الملف جاهز · ' + esc(c.name) + '</div>' +
-      (xFirst ? (xlsBlock + pdfBlock) : (pdfBlock + xlsBlock)) +
+      '<div class="cname">التقرير جاهز · ' + esc(c.name) + '</div>' +
+      pdfBlock + xlsBlock +
       '<button class="secondary" id="csexl2">Excel خدمة العملاء</button>' +
       '<a class="secondary" href="https://wa.me/?text=' + encodeURIComponent(c.waText || waDayText(c)) + '" target="_blank" rel="noopener">إرسال على واتساب ←</a>' +
       '<button class="secondary" id="copyday">انسخ الرسالة</button>' +
@@ -1840,14 +1842,14 @@ select:focus{border-color:#d4af37}
     }
     /* تقرير اليوم: الإكسل والـ PDF بيعدّوا من نفس المكان، فالاتنين بيدوا
        نفس الزراير — تحميل، مشاركة على واتساب، خدمة العملاء، إرسال، نسخ. */
-    function goDayFile(which){
-      var btn = document.getElementById(which === 'xlsx' ? 'dayxls' : 'daypdf');
+    function goDayFile(){
+      var btn = document.getElementById('dayrep');
       var lbl = btn ? btn.querySelector('b') : null;
       if (btn) btn.disabled = true;
-      if (lbl) lbl.textContent = which === 'xlsx' ? 'بجهّز الإكسل...' : 'بجهّز الـ PDF...';
+      if (lbl) lbl.textContent = 'بجهّز التقرير...';
       call('dayFile', { date: S.day, branch: S.branch }, function(r){
         if (btn) btn.disabled = false;
-        if (lbl) lbl.textContent = which === 'xlsx' ? 'تقرير اليوم Excel' : 'تقرير اليوم PDF';
+        if (lbl) lbl.textContent = 'تقرير اليوم';
         if (r && r.ok) {
           S.closed = { name: r.dateAr || r.date, pdf: null,
                        pdfBase64: r.pdfBase64 || '', pdfName: r.pdfName || '',
@@ -1856,7 +1858,7 @@ select:focus{border-color:#d4af37}
                        waText: r.waText, date: r.date, dateAr: r.dateAr, count: r.count,
                        total: r.total, methods: r.methods, netCash: r.netCash,
                        petty: 0, expenses: r.expenses };
-          S.closedPrimary = which;
+          S.closedPrimary = '';
           render();
           try { var bx = document.querySelector('.closed'); if (bx && bx.scrollIntoView) bx.scrollIntoView({ block: 'start' }); } catch (eB) {}
           return;
@@ -1866,8 +1868,8 @@ select:focus{border-color:#d4af37}
       });
     }
     if (S.adminFile) bindFileCard(S.adminFile);
-    var dx = document.getElementById('dayxls');
-    if (dx) dx.onclick = function(){ goDayFile('xlsx'); };
+    var dr = document.getElementById('dayrep');
+    if (dr) dr.onclick = function(){ goDayFile(); };
     function goCustExcel(btn){
       var lbl = btn ? btn.querySelector('b') : null;
       if (btn) btn.disabled = true;
@@ -1931,33 +1933,40 @@ select:focus{border-color:#d4af37}
         toast('مش قادر أجهّز الإكسل. جرب تاني');
       });
     };
-    var dp = document.getElementById('daypdf');
-    if (dp) dp.onclick = function(){ goDayFile('pdf'); };
     var dp2 = document.getElementById('dlpdf2');
     if (dp2) dp2.onclick = function(){
       var cc3 = S.closed || {};
       if (!cc3.pdfBase64) { toast('الـ PDF مش جاهز'); return; }
       saveB64(cc3.pdfName || 'يومية.pdf', cc3.pdfBase64, 'application/pdf');
     };
+    /* الإرسال على واتساب: لو الجهاز بيدعم مشاركة ملفات (أندرويد) بنبعت الملف
+       نفسه مع الرسالة. لو لأ: بننزّل الملف ونفتح واتساب بالرسالة جاهزة،
+       والموظف بيلزق الملف من التنزيلات */
+    function sendFileWa(which){
+      var c = S.closed || {};
+      var isPdf = (which === 'pdf');
+      var b64 = isPdf ? c.pdfBase64 : c.base64;
+      var name = isPdf ? (c.pdfName || 'يومية.pdf') : (c.xlsxName || 'يومية.xlsx');
+      var mime = isPdf ? 'application/pdf' : XLSX_MIME;
+      if (!b64) { toast(isPdf ? 'الـ PDF مش جاهز' : 'الإكسل مش جاهز'); return; }
+      var msg = c.waText || waDayText(c);
+      if (canShareFile()) {
+        try {
+          var f = new File([b64Bytes(b64)], name, { type: mime });
+          navigator.share({ files: [f], text: msg }).catch(function(){});
+          return;
+        } catch (eS) {}
+      }
+      saveB64(name, b64, mime);
+      setTimeout(function(){
+        try { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); } catch (eW) {}
+        toast('الملف اتنزّل — افتح واتساب وارفق الملف من التنزيلات');
+      }, 600);
+    }
     var sp2 = document.getElementById('shpdf2');
-    if (sp2) sp2.onclick = function(){
-      var cc4 = S.closed || {};
-      if (!cc4.pdfBase64) { toast('الـ PDF مش جاهز'); return; }
-      try {
-        var file4 = new File([b64Bytes(cc4.pdfBase64)], (cc4.pdfName || 'يومية.pdf'), { type: 'application/pdf' });
-        navigator.share({ files: [file4], text: cc4.waText || waDayText(cc4) }).catch(function(){});
-      } catch (e4) { toast('المشاركة مش متاحة هنا — استخدم «تحميل الـ PDF»'); }
-    };
+    if (sp2) sp2.onclick = function(){ sendFileWa('pdf'); };
     var sx2 = document.getElementById('shxlsx2');
-    if (sx2) sx2.onclick = function(){
-      var cc5 = S.closed || {};
-      if (!cc5.base64) { toast('الإكسل مش جاهز'); return; }
-      try {
-        var file5 = new File([b64Bytes(cc5.base64)], (cc5.xlsxName || 'يومية.xlsx'),
-          { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        navigator.share({ files: [file5], text: cc5.waText || waDayText(cc5) }).catch(function(){});
-      } catch (e5) { toast('المشاركة مش متاحة هنا — استخدم «تحميل الإكسل»'); }
-    };
+    if (sx2) sx2.onclick = function(){ sendFileWa('xlsx'); };
     var dx2 = document.getElementById('dlxlsx');
     if (dx2) dx2.onclick = function(){
       var cc2 = S.closed || {};
