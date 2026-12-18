@@ -3235,11 +3235,6 @@ select:focus{border-color:#d4af37}
     var rows = allRows.slice();
     if (S.petyBackdated) rows = rows.filter(isBack);
     rows.reverse();
-    h += '<div class="sec" style="padding:12px 14px">' +
-         '<button class="' + (S.petyBackdated ? 'primary' : 'secondary') + '" id="pt_back" style="width:100%">' +
-         (S.petyBackdated ? 'كل الحركات' : ('الحركات بتاريخ مختلف (' + backN + ')')) + '</button>' +
-         (S.petyBackdated ? '<div class="tiny" style="margin-top:8px;text-align:center">بوريك الحركات اللي اتسجلت بتاريخ غير تاريخها</div>' : '') +
-         '</div>';
     h += '<div class="sec"><h2>حركات العهدة</h2>';
     if (!rows.length) h += '<div class="empty">' + (S.petyBackdated ? 'مفيش حركات بتاريخ مختلف' : 'مفيش حركات عهدة لسه') + '</div>';
     else {
@@ -3470,6 +3465,11 @@ select:focus{border-color:#d4af37}
       }
       h += '<div class="bar"><div><b>إجمالي إيراد الاكسسوارات (منفصل)</b></div><b style="color:#d4af37">' + money(r.acc) + '</b></div>';
       h += '</div>';
+    h += '<div class="sec" style="padding:12px 14px">' +
+         '<button class="' + (S.petyBackdated ? 'primary' : 'secondary') + '" id="pt_back" style="width:100%">' +
+         (S.petyBackdated ? 'كل الحركات' : ('الحركات بتاريخ مختلف (' + backN + ')')) + '</button>' +
+         (S.petyBackdated ? '<div class="tiny" style="margin-top:8px;text-align:center">بوريك الحركات اللي اتسجلت بتاريخ غير تاريخها</div>' : '') +
+         '</div>';
     }
     if (r.revenueAll != null) h += '<div class="bar"><div><b>إجمالي الشهر (عمليات + إيرادات أخرى)</b></div><b>' + money(r.revenueAll) + '</b></div>';
     if (r.byType && r.byType.length){
