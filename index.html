@@ -1964,7 +1964,10 @@ select:focus{border-color:#d4af37}
           /* لو قفل لوحة المشاركة بنفسه (AbortError) منعملش حاجة،
              لو المشاركة نفسها فشلت بننزّل الملف ونفتح واتساب */
           navigator.share({ files: [f], text: msg }).catch(function(err){
-            if (err && err.name === 'AbortError') return;
+            if (err && err.name === 'AbortError') {
+              toast('لو واتساب مش في قائمة المشاركة، اضغط «تنزيل» وارفق الملف');
+              return;
+            }
             fallback();
           });
           return;
