@@ -891,7 +891,7 @@ select:focus{border-color:#d4af37}
   }
 
   var daySeq = 0;
-  function loadDay(){
+  function loadDay(cb){
     var mySeq = ++daySeq;
     call('day', { date: S.day, branch: S.branch }, function(r){
       /* رد قديم وصل متأخر: اتجاهله عشان ما يكتبش فوق الأحدث */
@@ -915,6 +915,7 @@ select:focus{border-color:#d4af37}
       /* على الكمبيوتر العمليات بتفتح مفتوحة، لأن الشاشة واسعة والعمود التاني فاضي */
       try { if (!S.deskInit && window.innerWidth >= 1000){ S.opsOpen = true; S.deskInit = true; } } catch (eW) {}
       if (S.screen === 'daily') render();
+      if (cb) cb(r);
     });
   }
 
@@ -946,6 +947,7 @@ select:focus{border-color:#d4af37}
       '<div class="tiny">لو محتاج تعدّل فيه، باسورد الإدارة بتفتح التعديل بس، واليوم يفضل مقفول.</div>' +
       '<button class="secondary" id="unlockday" style="margin-top:10px">فتح اليوم للتعديل (باسورد الإدارة)</button>' +
       '<button class="secondary" id="reopenday" style="margin-top:8px">فتح اليوم للتشغيل مرة أخرى</button>' +
+      '<button class="secondary" id="gotoopen" style="margin-top:8px">الانتقال لأول يوم مفتوح</button>' +
       '<div class="tiny" style="margin-top:6px">«التشغيل مرة أخرى» بيرجّع اليوم مفتوح زي الأول، ' +
       'فتقدر تسجل عمليات ومصروفات عادي، ولازم يتقفل تاني في الآخر.</div>' +
       '</div>';
@@ -1482,6 +1484,24 @@ select:focus{border-color:#d4af37}
     bindFold('acc', 'accOpen');
     var asb = document.getElementById('accsales');
     if (asb) asb.onclick = function(){ S.screen = 'acc'; S.err = ''; render(); };
+    /* الانتقال لأول يوم مفتوح: تنقّل بس — مش بيفتح ولا بيقفل أي يوم */
+    var gto = document.getElementById('gotoopen');
+    if (gto) gto.onclick = function(){
+      var self = this;
+      self.disabled = true;
+      call('meta', {}, function(r){
+        self.disabled = false;
+        var od = (r && r.ok && r.openDay) ? r.openDay : '';
+        if (!od) { toast('مش قادر أحدد اليوم المفتوح'); return; }
+        S.meta = r;
+        S.day = od; S.closed = null; S.dayUnlock = false; S.unlockTok = null;
+        S.jobs = []; S.totals = null; S.err = '';
+        render();
+        loadDay(function(d2){
+          if (d2 && d2.ok) toast('اليوم المفتوح: ' + (d2.dateAr || d2.date));
+        });
+      });
+    };
     var dofb = document.getElementById('dayoff');
     if (dofb) dofb.onclick = function(){
       askConfirm({
