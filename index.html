@@ -1049,25 +1049,30 @@ select:focus{border-color:#d4af37}
          (t.advances ? (' · سلف ' + money(t.advances)) : '') +
          ' · صافي الكاش ' + money(t.netCash) + '</div>' +
          '</div>' + bonusLine(t);
+    /* ملخص اليوم: رقم لكل طريقة دفع = عمليات + اكسسوارات مع بعض،
+       وبعده إجمالي الاكسسوارات لوحده عشان نسبتها تبان */
     var chips = '';
-    for (var i = 0; i < t.methods.length; i++){
-      if (!t.methods[i].total) continue;
-      chips += '<div class="chip">' + esc(t.methods[i].label) + '<b>' + money(t.methods[i].total) + '</b></div>';
+    var chKeys = [], chTot = {}, chLab = {};
+    for (var ci = 0; ci < (t.methods || []).length; ci++){
+      var mk = t.methods[ci].key || t.methods[ci].label;
+      chLab[mk] = t.methods[ci].label;
+      chTot[mk] = (chTot[mk] || 0) + (Number(t.methods[ci].total) || 0);
+      chKeys.push(mk);
+    }
+    var accCh4 = S.accByChannel || [];
+    for (var cj = 0; cj < accCh4.length; cj++){
+      var ak = accCh4[cj].k, av = Number(accCh4[cj].total) || 0;
+      if (!av) continue;
+      if (!(ak in chTot)) { chKeys.push(ak); chTot[ak] = 0; chLab[ak] = accCh4[cj].label; }
+      chTot[ak] += av;
+    }
+    for (var ck = 0; ck < chKeys.length; ck++){
+      var kk = chKeys[ck], vv = chTot[kk] || 0;
+      if (!vv) continue;
+      chips += '<div class="chip">' + esc(chLab[kk]) + '<b>' + money(vv) + '</b></div>';
     }
     if (chips) h += '<div class="chips">' + chips + '</div>';
-    /* الاكسسوارات في نفس بلوك ملخص اليوم: الإجمالي، ومنه كاش، ومنه فوري (فيزا) */
-    if (S.acc) {
-      var accCh3 = S.accByChannel || [], accCash3 = 0, accFawry3 = 0;
-      for (var acq3 = 0; acq3 < accCh3.length; acq3++){
-        var lb3 = String(accCh3[acq3].label || ''), am3 = Number(accCh3[acq3].total) || 0;
-        if (lb3.indexOf('كاش') >= 0) accCash3 += am3;
-        else if (lb3.indexOf('فوري') >= 0) accFawry3 += am3;
-      }
-      var accChips3 = '<div class="chip">اكسسوارات<b>' + money(S.acc) + '</b></div>';
-      if (accCash3) accChips3 += '<div class="chip">اكسسوارات كاش<b>' + money(accCash3) + '</b></div>';
-      if (accFawry3) accChips3 += '<div class="chip">اكسسوارات فوري (فيزا)<b>' + money(accFawry3) + '</b></div>';
-      h += '<div class="chips">' + accChips3 + '</div>';
-    }
+    if (S.acc) h += '<div class="dsub" style="margin-top:6px">منها مبيعات اكسسوارات <b style="color:#d4af37">' + money(S.acc) + '</b></div>';
     h += actsHtml();
     /* اليوم المقفول: الفتح/القفل بيبان على طول من غير ما يفتح أي قسم */
     if (S.closedDay) h += unlockNoteHtml();
