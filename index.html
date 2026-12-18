@@ -1086,17 +1086,24 @@ select:focus{border-color:#d4af37}
     h += '</div><div class="colR">';
     var othL = S.otherList || [];
     var otE = S.otEdit || null;
+    var otOpts = '', chO = S.accByChannel || [];
+    for (var oc3 = 0; oc3 < chO.length; oc3++){
+      otOpts += '<option value="' + esc(chO[oc3].k) + '"' + (((otE ? otE.method : 'cash') || 'cash') === chO[oc3].k ? ' selected' : '') + '>' + esc(chO[oc3].label) + '</option>';
+    }
     var otBody = '<div class="admrow"><input id="ot_amount" inputmode="decimal" placeholder="المبلغ" value="' + (otE ? esc(String(otE.amount)) : '') + '">' +
          '<input id="ot_item" placeholder="البيان" value="' + (otE ? esc(otE.item) : '') + '">' +
          '<button id="ot_add">' + (otE ? 'حفظ التعديل' : 'إضافة') + '</button>' +
          (otE ? '<button id="ot_cancel">إلغاء</button>' : '') + '</div>' +
+         '<div class="field" style="margin-top:6px"><label>طريقة الدفع</label>' +
+         '<select id="ot_method">' + otOpts + '</select></div>' +
          '<div class="tiny" style="margin:6px 0">' + (othL.length ? ('إجمالي إيرادات أخرى: <b>' + money(S.other || 0) + '</b> · إجمالي اليوم مع الإيرادات الأخرى: <b>' + money(t.grand == null ? t.total : t.grand) + '</b>') : 'مفيش إيرادات أخرى النهاردة') + '</div>';
     for (var oi2 = 0; oi2 < othL.length; oi2++){
       otBody += '<div class="bar"><div>' + esc(othL[oi2].item) +
+           '<div class="tiny">' + esc(othL[oi2].methodLabel || 'كاش') + '</div>' +
            (othL[oi2].note ? ('<div class="tiny">' + esc(othL[oi2].note) + '</div>') : '') +
            '</div><b>' + money(othL[oi2].amount) + '</b>' +
            (!dayEditable() ? '' : '<button class="rowbtn delother" data-oid="' + esc(othL[oi2].id) + '" style="margin-inline-start:8px">حذف</button>' +
-             '<button class="rowbtn editother" data-oid="' + esc(othL[oi2].id) + '" data-amount="' + esc(String(othL[oi2].amount)) + '" data-item="' + esc(othL[oi2].item) + '" style="margin-inline-start:4px">تعديل</button>') +
+             '<button class="rowbtn editother" data-oid="' + esc(othL[oi2].id) + '" data-amount="' + esc(String(othL[oi2].amount)) + '" data-item="' + esc(othL[oi2].item) + '" data-method="' + esc(othL[oi2].method || 'cash') + '" style="margin-inline-start:4px">تعديل</button>') +
            '</div>';
     }
     h += fold('oth', 'إيرادات أخرى', (S.other ? money(S.other) : ''), (!!S.otOpen || !!otE), otBody);
@@ -1589,7 +1596,8 @@ select:focus{border-color:#d4af37}
       if (iv.length < 2) { toast('اكتب البيان'); return; }
       this.disabled = true;
       var self = this;
-      var payload = { date: S.day, branch: S.branch, amount: av, item: iv };
+      var ms = document.getElementById('ot_method');
+      var payload = { date: S.day, branch: S.branch, amount: av, item: iv, method: (ms ? ms.value : 'cash') };
       if (S.otEdit) payload.id = S.otEdit.id;
       call('saveOther', payload, function(r){
         self.disabled = false;
@@ -1608,7 +1616,8 @@ select:focus{border-color:#d4af37}
     var el2 = document.querySelectorAll('.editother');
     for (var e3 = 0; e3 < el2.length; e3++){
       el2[e3].onclick = function(){
-        S.otEdit = { id: this.getAttribute('data-oid'), amount: this.getAttribute('data-amount'), item: this.getAttribute('data-item') };
+        S.otEdit = { id: this.getAttribute('data-oid'), amount: this.getAttribute('data-amount'),
+                     item: this.getAttribute('data-item'), method: this.getAttribute('data-method') || 'cash' };
         S.otOpen = true;
         render();
       };
