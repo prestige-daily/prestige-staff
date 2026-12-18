@@ -1055,6 +1055,19 @@ select:focus{border-color:#d4af37}
       chips += '<div class="chip">' + esc(t.methods[i].label) + '<b>' + money(t.methods[i].total) + '</b></div>';
     }
     if (chips) h += '<div class="chips">' + chips + '</div>';
+    /* الاكسسوارات في نفس بلوك ملخص اليوم: الإجمالي، ومنه كاش، ومنه فوري (فيزا) */
+    if (S.acc) {
+      var accCh3 = S.accByChannel || [], accCash3 = 0, accFawry3 = 0;
+      for (var acq3 = 0; acq3 < accCh3.length; acq3++){
+        var lb3 = String(accCh3[acq3].label || ''), am3 = Number(accCh3[acq3].total) || 0;
+        if (lb3.indexOf('كاش') >= 0) accCash3 += am3;
+        else if (lb3.indexOf('فوري') >= 0) accFawry3 += am3;
+      }
+      var accChips3 = '<div class="chip">اكسسوارات<b>' + money(S.acc) + '</b></div>';
+      if (accCash3) accChips3 += '<div class="chip">اكسسوارات كاش<b>' + money(accCash3) + '</b></div>';
+      if (accFawry3) accChips3 += '<div class="chip">اكسسوارات فوري (فيزا)<b>' + money(accFawry3) + '</b></div>';
+      h += '<div class="chips">' + accChips3 + '</div>';
+    }
     h += actsHtml();
     /* اليوم المقفول: الفتح/القفل بيبان على طول من غير ما يفتح أي قسم */
     if (S.closedDay) h += unlockNoteHtml();
