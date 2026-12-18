@@ -1515,11 +1515,10 @@ select:focus{border-color:#d4af37}
         var od = (r && r.ok && r.openDay) ? r.openDay : '';
         if (!od) { toast('مش قادر أحدد اليوم المفتوح'); return; }
         S.meta = r;
-        S.day = od; S.closed = null; S.dayUnlock = false; S.unlockTok = null;
-        S.jobs = []; S.totals = null; S.err = '';
-        render();
+        S.day = od; S.closed = null; S.dayUnlock = false; S.unlockTok = null; S.err = '';
         loadDay(function(d2){
           if (d2 && d2.ok) toast('اليوم المفتوح: ' + (d2.dateAr || d2.date));
+          else toast('مش قادر أجيب اليوم المفتوح');
         });
       });
     };
