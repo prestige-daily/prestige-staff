@@ -1208,10 +1208,15 @@ select:focus{border-color:#d4af37}
     if (advs.length){
       /* سلف النهاردة: نفس شكل باقي أقسام اليوم — تفتحها وتقفلها */
       var advBody = '';
+      S.advList = advs;
       for (var az = 0; az < advs.length; az++){
         advBody += '<div class="bar" data-worker="' + esc(advs[az].worker) + '"><div>' + esc(advs[az].worker) +
              (advs[az].note ? '<div class="tiny">' + esc(advs[az].note) + '</div>' : '') +
-             '</div><b>' + money(advs[az].amount) + '</b></div>';
+             '</div><b>' + money(advs[az].amount) + '</b>' +
+             (dayEditable() ? ('<span style="display:flex;gap:6px;margin-inline-start:8px;flex:none">' +
+               '<button class="secondary" data-adved="' + esc(advs[az].id) + '" style="padding:4px 10px;width:auto">تعديل</button>' +
+               '<button class="secondary" data-advdel="' + esc(advs[az].id) + '" style="padding:4px 10px;width:auto">حذف</button>') : '') +
+             '</div>';
       }
       advBody += '<div class="bar"><div>إجمالي السلف</div><b>' + money(t.advances || 0) + '</b></div>';
       h += fold('adv', 'سلف النهاردة (من الكاش)', money(t.advances || 0), !!S.advOpen, advBody);
@@ -1226,13 +1231,18 @@ select:focus{border-color:#d4af37}
       }
       h += '</div>';
     }
+    S.expList = t.expenseList || [];
     if (t.expenseList && t.expenseList.length){
       var exb = '';
       for (var e3 = 0; e3 < t.expenseList.length; e3++){
         var ex = t.expenseList[e3];
         exb += '<div class="bar"><div>' + esc(ex.item) +
              (ex.note ? '<div class="tiny">' + esc(ex.note) + '</div>' : '') +
-             '</div><b>' + money(ex.amount) + '</b></div>';
+             '</div><b>' + money(ex.amount) + '</b>' +
+             (dayEditable() ? ('<span style="display:flex;gap:6px;margin-inline-start:8px;flex:none">' +
+               '<button class="secondary" data-exed="' + esc(ex.id) + '" style="padding:4px 10px;width:auto">تعديل</button>' +
+               '<button class="secondary" data-exdel="' + esc(ex.id) + '" style="padding:4px 10px;width:auto">حذف</button>') : '') +
+             '</div>';
       }
       h += fold('exp', 'مصروفات النهاردة',
         (t.expenseList.length + ' بند · ' + money(t.expenses || t.petty || 0)), !!S.expOpen, exb);
@@ -1787,7 +1797,7 @@ select:focus{border-color:#d4af37}
     var mr = document.getElementById('monthrep');
     if (mr) mr.onclick = function(){ S.report = null; S.repMonth = (S.day || '').slice(0, 7); S.screen = 'report'; render(); loadReport(); };
     var na = document.getElementById('newadv');
-    if (na) na.onclick = function(){ S.screen = 'adv'; S.err = ''; render(); };
+    if (na) na.onclick = function(){ S.advEdit = null; S.screen = 'adv'; S.err = ''; render(); };
     var wr = document.querySelectorAll('.bar[data-worker]');
     for (var w3 = 0; w3 < wr.length; w3++){
       wr[w3].onclick = function(){ openWorker(this.getAttribute('data-worker')); };
@@ -1866,6 +1876,42 @@ select:focus{border-color:#d4af37}
         toast('مش قادر أجهّز الملف. جرب تاني');
       });
     }
+    /* تعديل وحذف بنود المصروفات والسلف — شغالين واليوم مفتوح بس */
+    function findIn(list, id){ for (var q = 0; q < (list || []).length; q++) if (list[q].id === id) return list[q]; return null; }
+    var exEds = document.querySelectorAll('[data-exed]');
+    for (var ie = 0; ie < exEds.length; ie++) exEds[ie].onclick = function(){
+      var row = findIn(S.expList, this.getAttribute('data-exed'));
+      if (!row) { toast('مش لاقي المصروف'); return; }
+      S.expEdit = row; S.screen = 'expense'; S.err = ''; render();
+    };
+    var exDels = document.querySelectorAll('[data-exdel]');
+    for (var id2 = 0; id2 < exDels.length; id2++) exDels[id2].onclick = function(){
+      var idv = this.getAttribute('data-exdel');
+      var row2 = findIn(S.expList, idv);
+      if (!row2) { toast('مش لاقي المصروف'); return; }
+      if (!window.confirm('أحذف مصروف «' + row2.item + '» بقيمة ' + money(row2.amount) + '؟')) return;
+      call('delExpense', { id: idv, branch: S.branch }, function(r){
+        if (r && r.ok) { toast('اتحذف ✓'); S.closed = null; render(); loadDay(); return; }
+        toast(r && r.error === 'closed' ? 'اليوم مقفول — مفيش حذف' : 'مش قادر أحذف');
+      });
+    };
+    var advEds = document.querySelectorAll('[data-adved]');
+    for (var ia = 0; ia < advEds.length; ia++) advEds[ia].onclick = function(){
+      var rowA = findIn(S.advList, this.getAttribute('data-adved'));
+      if (!rowA) { toast('مش لاقي السلفة'); return; }
+      S.advEdit = rowA; S.screen = 'adv'; S.err = ''; render();
+    };
+    var advDels = document.querySelectorAll('[data-advdel]');
+    for (var id3 = 0; id3 < advDels.length; id3++) advDels[id3].onclick = function(){
+      var idv2 = this.getAttribute('data-advdel');
+      var rowA2 = findIn(S.advList, idv2);
+      if (!rowA2) { toast('مش لاقي السلفة'); return; }
+      if (!window.confirm('أحذف سلفة ' + rowA2.worker + ' بقيمة ' + money(rowA2.amount) + '؟')) return;
+      call('delAdvance', { id: idv2, branch: S.branch }, function(r){
+        if (r && r.ok) { toast('اتحذفت ✓'); S.closed = null; render(); loadDay(); return; }
+        toast(r && r.error === 'closed' ? 'اليوم مقفول — مفيش حذف' : 'مش قادر أحذف');
+      });
+    };
     if (S.adminFile) bindFileCard(S.adminFile);
     var dr = document.getElementById('dayrep');
     if (dr) dr.onclick = function(){ goDayFile(); };
@@ -2168,17 +2214,19 @@ select:focus{border-color:#d4af37}
   }
 
   function viewExp(){
+    var ed = S.expEdit || null;
     return topBar() +
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
-      '<h1 style="font-size:20px">مصروف</h1>' +
+      '<h1 style="font-size:20px">' + (ed ? 'تعديل مصروف' : 'مصروف') + '</h1>' +
       '<div class="frow">' +
-      '<div class="field"><label>المبلغ (جنيه)</label><input id="x_amount" inputmode="decimal" placeholder="0"></div>' +
-      '<div class="field"><label>التاريخ</label><input id="x_date" type="date" value="' + esc(S.day) + '"></div>' +
+      '<div class="field"><label>المبلغ (جنيه)</label><input id="x_amount" inputmode="decimal" placeholder="0" value="' + (ed ? esc(String(ed.amount)) : '') + '"></div>' +
+      '<div class="field"><label>التاريخ</label><input id="x_date" type="date" value="' + esc(S.day) + '" readonly>' +
+      '<div class="tiny">اليوم المفتوح — مفيش تسجيل على يوم تاني</div></div>' +
       '</div>' +
-      '<div class="field"><label>المصروف في إيه</label><input id="x_item" autocomplete="off" placeholder="بنزين، سلفة عبيد، شراء بضاعة"></div>' +
-      '<div class="field"><label>ملاحظة (لو حبت)</label><input id="x_note" autocomplete="off"></div>' +
+      '<div class="field"><label>المصروف في إيه</label><input id="x_item" autocomplete="off" placeholder="بنزين، سلفة عبيد، شراء بضاعة" value="' + (ed ? esc(ed.item || '') : '') + '"></div>' +
+      '<div class="field"><label>ملاحظة (لو حبت)</label><input id="x_note" autocomplete="off" value="' + (ed ? esc(ed.note || '') : '') + '"></div>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
       '</div></div>' +
       '<div class="bottombar"><button id="xsave">حفظ المصروف</button></div>';
@@ -2197,14 +2245,20 @@ select:focus{border-color:#d4af37}
       if (!(Number(amount) > 0)) { err.textContent = 'اكتب المبلغ'; toast('اكتب المبلغ'); return; }
       if (item.length < 2) { err.textContent = 'اكتب المصروف في إيه'; toast('اكتب المصروف في إيه'); return; }
       btn.disabled = true;
-      call('saveExpense', { date: date, branch: S.branch, amount: amount, item: item, note: note }, function(r){
+      var edX = S.expEdit || null;
+      var send = edX
+        ? { m: 'editExpense', p: { id: edX.id, branch: S.branch, amount: amount, item: item, note: note } }
+        : { m: 'saveExpense', p: { date: date, branch: S.branch, amount: amount, item: item, note: note } };
+      call(send.m, send.p, function(r){
         btn.disabled = false;
         if (r && r.ok) {
-          S.closed = null;
-          toast('اتسجل ✓ مصروف ' + item);
+          S.closed = null; S.expEdit = null;
+          toast((edX ? 'اتعدل ✓ ' : 'اتسجل ✓ ') + 'مصروف ' + item);
           S.screen = 'daily'; render(); loadDay();
         } else {
-          var m = (r && r.error === 'item') ? 'اكتب المصروف في إيه' : ((r && r.error === 'amount') ? 'اكتب المبلغ' : 'مش اتسجل. جرب تاني');
+          var m = (r && r.error === 'item') ? 'اكتب المصروف في إيه'
+            : ((r && r.error === 'amount') ? 'اكتب المبلغ'
+            : ((r && r.error === 'closed') ? 'اليوم مقفول — مفيش تسجيل على يوم قديم' : 'مش اتسجل. جرب تاني'));
           err.textContent = m; toast(m);
         }
       });
@@ -3093,18 +3147,20 @@ select:focus{border-color:#d4af37}
   function viewAdv(){
     var m = S.meta || { techs: [], sups: [] };
     var people = (m.techs || []).concat(m.sups || []);
+    var edA = S.advEdit || null;
     return topBar() +
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
-      '<h1 style="font-size:20px">سلفة لموظف</h1>' +
+      '<h1 style="font-size:20px">' + (edA ? 'تعديل سلفة' : 'سلفة لموظف') + '</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">السلفة بتتخصم من كاش اليوم.</p>' +
-      '<div class="field"><label>الموظف</label><select id="v_worker">' + opts(people, '', 'اختار الموظف') + '</select></div>' +
+      '<div class="field"><label>الموظف</label><select id="v_worker">' + opts(people, edA ? (edA.worker || '') : '', 'اختار الموظف') + '</select></div>' +
       '<div class="frow">' +
-      '<div class="field"><label>المبلغ (جنيه)</label><input id="v_amount" inputmode="decimal" placeholder="0"></div>' +
-      '<div class="field"><label>التاريخ</label><input id="v_date" type="date" value="' + esc(S.day) + '"></div>' +
+      '<div class="field"><label>المبلغ (جنيه)</label><input id="v_amount" inputmode="decimal" placeholder="0" value="' + (edA ? esc(String(edA.amount)) : '') + '"></div>' +
+      '<div class="field"><label>التاريخ</label><input id="v_date" type="date" value="' + esc(S.day) + '" readonly>' +
+      '<div class="tiny">اليوم المفتوح — مفيش تسجيل على يوم تاني</div></div>' +
       '</div>' +
-      '<div class="field"><label>ملاحظة (لو حبت)</label><input id="v_note" autocomplete="off" placeholder="مثال: سلفة نص الشهر"></div>' +
+      '<div class="field"><label>ملاحظة (لو حبت)</label><input id="v_note" autocomplete="off" placeholder="مثال: سلفة نص الشهر" value="' + (edA ? esc(edA.note || '') : '') + '"></div>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
       '</div></div>' +
       '<div class="bottombar"><button id="vsave">حفظ السلفة</button></div>';
@@ -3122,11 +3178,16 @@ select:focus{border-color:#d4af37}
       if (!worker) { bad('اختار الموظف'); return; }
       if (!(Number(amount) > 0)) { bad('اكتب المبلغ'); return; }
       btn.disabled = true;
-      call('saveAdvance', { date: date, branch: S.branch, worker: worker, amount: amount, note: note }, function(r){
+      var edV = S.advEdit || null;
+      var sendV = edV
+        ? { m: 'editAdvance', p: { id: edV.id, branch: S.branch, worker: worker, amount: amount, note: note } }
+        : { m: 'saveAdvance', p: { date: date, branch: S.branch, worker: worker, amount: amount, note: note } };
+      call(sendV.m, sendV.p, function(r){
         btn.disabled = false;
         if (r && r.ok) {
           S.closed = null;
-          toast('اتسجلت ✓ سلفة ' + money(r.advance.amount) + ' لـ' + worker);
+          toast((edV ? 'اتعدلت ✓ سلفة ' : 'اتسجلت ✓ سلفة ') + money(amount) + ' لـ' + worker);
+          S.advEdit = null;
           S.screen = 'daily'; render(); loadDay();
           return;
         }
