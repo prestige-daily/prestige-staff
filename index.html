@@ -910,9 +910,10 @@ select:focus{border-color:#d4af37}
     call('day', { date: S.day, branch: S.branch }, function(r){
       /* رد قديم وصل متأخر: اتجاهله عشان ما يكتبش فوق الأحدث */
       if (mySeq !== daySeq) return;
-      if (!r || !r.ok) { toast('مش قادر أجيب اليومية'); return; }
+      if (!r || !r.ok) { S.dayLoading = false; toast('مش قادر أجيب اليومية'); return; }
       if (r.nextOpen !== undefined) S.nextOpen = r.nextOpen || '';
       S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals;
+      S.dayLoading = false;
       S.deds = r.deductions || [];
       S.closedDay = !!r.closed;
       S.closedAuto = !!r.closedAuto;
@@ -1061,6 +1062,7 @@ select:focus{border-color:#d4af37}
          (t.advances ? (' · سلف ' + money(t.advances)) : '') +
          ' · صافي الكاش ' + money(t.netCash) + '</div>' +
          '</div>' + bonusLine(t);
+    if (S.dayLoading) h += '<div class="tiny" style="margin:2px 0 0">بجيب بيانات اليوم…</div>';
     /* ملخص اليوم: رقم لكل طريقة دفع = عمليات + اكسسوارات مع بعض،
        وبعده إجمالي الاكسسوارات لوحده عشان نسبتها تبان */
     var chips = '';
@@ -1190,7 +1192,8 @@ select:focus{border-color:#d4af37}
     if (t.services.length){
       var svb = '', svSum = 0;
       for (var s = 0; s < t.services.length; s++) {
-        svb += '<div class="bar"><div>' + esc(t.services[s].label) + '</div><b>' + money(t.services[s].total) + '</b></div>';
+        svb += '<div class="bar"><div>' + esc(t.services[s].label) +
+               '<div class="tiny">' + (t.services[s].count || 0) + ' مرة</div></div><b>' + money(t.services[s].total) + '</b></div>';
         svSum += Number(t.services[s].total) || 0;
       }
       h += fold('svc', 'حسب الخدمة', money(svSum), !!S.svcOpen, svb);
@@ -1533,16 +1536,26 @@ select:focus{border-color:#d4af37}
     if (gto) gto.onclick = function(){
       var self = this;
       self.disabled = true;
-      call('meta', {}, function(r){
-        self.disabled = false;
-        var od = (r && r.ok && r.openDay) ? r.openDay : '';
-        if (!od) { toast('مش قادر أحدد اليوم المفتوح'); return; }
-        S.meta = r;
-        S.day = od; S.closed = null; S.dayUnlock = false; S.unlockTok = null; S.err = '';
+      /* اليوم المفتوح معروف من الميتا اللي اتجابت أول ما التطبيق فتح: بنرسمه
+         على طول من غير أي رحلة سيرفر، وبعدين نملّي بياناته */
+      var known = (S.meta && S.meta.openDay) ? S.meta.openDay : '';
+      function goOpen(od, meta) {
+        if (meta) S.meta = meta;
+        S.day = od; S.dayAr = od; S.closed = null; S.dayUnlock = false; S.unlockTok = null; S.err = '';
+        S.jobs = []; S.totals = null; S.dayLoading = true;
+        render();
         loadDay(function(d2){
+          self.disabled = false;
+          S.dayLoading = false;
           if (d2 && d2.ok) toast('اليوم المفتوح: ' + (d2.dateAr || d2.date));
-          else toast('مش قادر أجيب اليوم المفتوح');
+          else { render(); toast('مش قادر أجيب اليوم المفتوح'); }
         });
+      }
+      if (known) { goOpen(known, null); return; }
+      call('meta', {}, function(r){
+        var od = (r && r.ok && r.openDay) ? r.openDay : '';
+        if (!od) { self.disabled = false; toast('مش قادر أحدد اليوم المفتوح'); return; }
+        goOpen(od, r);
       });
     };
     var dofb = document.getElementById('dayoff');
@@ -3340,7 +3353,8 @@ select:focus{border-color:#d4af37}
     }
     if (r.services && r.services.length){
       h += '<div class="sec"><h2>الإيراد حسب الخدمة</h2>';
-      for (var sv2 = 0; sv2 < r.services.length; sv2++) h += '<div class="bar"><div>' + esc(r.services[sv2].label) + '</div><b>' + money(r.services[sv2].total) + '</b></div>';
+      for (var sv2 = 0; sv2 < r.services.length; sv2++) h += '<div class="bar"><div>' + esc(r.services[sv2].label) +
+        '<div class="tiny">' + (r.services[sv2].count || 0) + ' مرة</div></div><b>' + money(r.services[sv2].total) + '</b></div>';
       h += '<div class="bar"><div>الإجمالي</div><b>' + money(r.revenue) + '</b></div></div>';
     }
     if (r.leagues && r.leagues.length){
