@@ -205,6 +205,11 @@ select:focus{border-color:#d4af37}
 .danger[disabled]{opacity:.45}
 .cfb input{width:100%;margin-top:10px;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:12px;color:#f5f1e8;padding:12px;font-family:inherit;font-size:15px;outline:none}
 .cfb input:focus{border-color:#d4af37}
+.accbox{margin-top:10px;border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:10px 12px;background:rgba(212,175,55,.06)}
+.acchead{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#d4af37;font-size:14px}
+.accbox .chips{margin-top:8px;justify-content:flex-start}
+.accbox .chip{border-color:rgba(212,175,55,.35)}
+.accbox .chip b{color:#d4af37}
 </style>
 </head>
 <body>
@@ -255,7 +260,7 @@ select:focus{border-color:#d4af37}
             dq:'', hres:[], hcur:null, form:null,
             deds:[], adm:null, admHas:null, admLists:null, edit:null, closedDay:false,
             advs:[], worker:null, workerAcc:null, report:null, repMonth:'', repFile:null,
-            acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false,
+            acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false, accEdit:null,
             advOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
@@ -1045,7 +1050,6 @@ select:focus{border-color:#d4af37}
          '<div class="big">' + money(t.grand == null ? t.total : t.grand) + '</div>' +
          '<div class="dsub">' + (S.jobs.length ? (S.jobs.length + ' عملية') : 'لسه مفيش عمليات') +
          ((S.other || 0) ? (' + إيرادات أخرى ' + money(S.other)) : '') +
-         ((S.acc || 0) ? (' + اكسسوارات ' + money(S.acc)) : '') +
          ' · مصروفات ' + money(t.spent || t.petty || 0) +
          (t.advances ? (' · سلف ' + money(t.advances)) : '') +
          ' · صافي الكاش ' + money(t.netCash) + '</div>' +
@@ -1060,20 +1064,22 @@ select:focus{border-color:#d4af37}
       chTot[mk] = (chTot[mk] || 0) + (Number(t.methods[ci].total) || 0);
       chKeys.push(mk);
     }
-    var accCh4 = S.accByChannel || [];
-    for (var cj = 0; cj < accCh4.length; cj++){
-      var ak = accCh4[cj].k, av = Number(accCh4[cj].total) || 0;
-      if (!av) continue;
-      if (!(ak in chTot)) { chKeys.push(ak); chTot[ak] = 0; chLab[ak] = accCh4[cj].label; }
-      chTot[ak] += av;
-    }
     for (var ck = 0; ck < chKeys.length; ck++){
       var kk = chKeys[ck], vv = chTot[kk] || 0;
       if (!vv) continue;
       chips += '<div class="chip">' + esc(chLab[kk]) + '<b>' + money(vv) + '</b></div>';
     }
     if (chips) h += '<div class="chips">' + chips + '</div>';
-    if (S.acc) h += '<div class="dsub" style="margin-top:6px">منها مبيعات اكسسوارات <b style="color:#d4af37">' + money(S.acc) + '</b></div>';
+    /* إيراد الاكسسوارات: بند منفصل تماماً عن إجمالي العمليات وفوقه أرقامه لوحده */
+    var accChips = '', accCh4 = S.accByChannel || [];
+    for (var cj = 0; cj < accCh4.length; cj++){
+      if (!(Number(accCh4[cj].total) || 0)) continue;
+      accChips += '<div class="chip">' + esc(accCh4[cj].label) + '<b>' + money(accCh4[cj].total) + '</b></div>';
+    }
+    if (S.acc || accChips){
+      h += '<div class="accbox"><div class="acchead"><span>إيراد الاكسسوارات (منفصل)</span><b>' + money(S.acc || 0) + '</b></div>' +
+           (accChips ? '<div class="chips">' + accChips + '</div>' : '') + '</div>';
+    }
     h += actsHtml();
     /* اليوم المقفول: الفتح/القفل بيبان على طول من غير ما يفتح أي قسم */
     if (S.closedDay) h += unlockNoteHtml();
@@ -1097,7 +1103,7 @@ select:focus{border-color:#d4af37}
     /* مبيعات الاكسسوارات: بند منفصل بيتضاف على إجمالي اليوم، مش بيلخبط أرقام العمليات */
     var accL2 = S.accList || [], accCh2 = S.accByChannel || [];
     var accBody = '<div class="tiny" style="margin:6px 0">' +
-      (accL2.length ? ('إجمالي الاكسسوارات النهاردة: <b>' + money(S.acc || 0) + '</b> · إجمالي اليوم معاها: <b>' + money(t.grand == null ? t.total : t.grand) + '</b>') : 'مفيش مبيعات اكسسوارات النهاردة') +
+      (accL2.length ? ('إجمالي إيراد الاكسسوارات النهاردة: <b style="color:#d4af37">' + money(S.acc || 0) + '</b> · بند منفصل، مش داخل في إجمالي العمليات') : 'مفيش مبيعات اكسسوارات النهاردة') +
       '</div>';
     for (var acz = 0; acz < accCh2.length; acz++){
       if (!accCh2[acz].total) continue;
@@ -1109,10 +1115,12 @@ select:focus{border-color:#d4af37}
         (accL2[aqz].note ? ('<div class="tiny">' + esc(accL2[aqz].note) + '</div>') : '') +
         (accL2[aqz].emp ? ('<div class="tiny">' + esc(accL2[aqz].emp) + '</div>') : '') +
         '</div><b>' + money(accL2[aqz].amount) + '</b>' +
-        (dayEditable() ? '<button class="rowbtn delacc" data-aid="' + esc(accL2[aqz].id) + '" style="margin-inline-start:8px">حذف</button>' : '') +
+        (dayEditable() ? '<span style="margin-inline-start:8px;display:inline-flex;gap:6px">' +
+          '<button class="rowbtn editacc" data-aid="' + esc(accL2[aqz].id) + '">تعديل</button>' +
+          '<button class="rowbtn delacc" data-aid="' + esc(accL2[aqz].id) + '">حذف</button></span>' : '') +
         '</div>';
     }
-    h += fold('acc', 'مبيعات الاكسسوارات', (S.acc ? money(S.acc) : ''), !!S.accOpen, accBody);
+    h += fold('acc', 'إيراد الاكسسوارات', (S.acc ? money(S.acc) : ''), !!S.accOpen, accBody);
     var ob = '';
     if (!S.jobs.length){
       ob += '<div class="empty">مفيش عمليات متسجلة النهاردة.<br>اضغط «عملية جديدة» تحت.</div>';
@@ -1158,7 +1166,7 @@ select:focus{border-color:#d4af37}
     if (S.jobs.length || othL.length || (S.accList || []).length){
       ob += '<div class="bar" style="margin-top:10px"><div>إجمالي العمليات</div><b>' + money(t.total) + '</b></div>';
       if (S.other) ob += '<div class="bar"><div>إيرادات أخرى</div><b>' + money(S.other) + '</b></div>';
-      if (S.acc) ob += '<div class="bar"><div>مبيعات الاكسسوارات</div><b>' + money(S.acc) + '</b></div>';
+      if (S.acc) ob += '<div class="bar"><div>إيراد الاكسسوارات (منفصل)</div><b style="color:#d4af37">' + money(S.acc) + '</b></div>';
       ob += '<div class="bar"><div><b>إجمالي اليوم</b></div><b>' + money(t.grand == null ? t.total : t.grand) + '</b></div>';
     }
     h += fold('ops', 'عمليات اليوم',
@@ -1321,7 +1329,7 @@ select:focus{border-color:#d4af37}
     L.push('يومية ' + (c.branch || '') + ' - ' + (c.dateAr || c.date));
     L.push(c.count + ' عملية · إجمالي ' + money(c.grand == null ? c.total : c.grand));
     if (c.other) L.push('منها إيرادات أخرى ' + money(c.other));
-    if (c.acc) L.push('منها مبيعات اكسسوارات ' + money(c.acc));
+    if (c.acc) L.push('اكسسوارات ' + money(c.acc));
     var bits = [];
     for (var i = 0; i < (c.methods || []).length; i++){
       if (c.methods[i].total) bits.push(c.methods[i].label + ' ' + money(c.methods[i].total));
@@ -1504,7 +1512,7 @@ select:focus{border-color:#d4af37}
     bindFold('acc', 'accOpen');
     bindFold('adv', 'advOpen');
     var asb = document.getElementById('accsales');
-    if (asb) asb.onclick = function(){ S.screen = 'acc'; S.err = ''; render(); };
+    if (asb) asb.onclick = function(){ S.screen = 'acc'; S.err = ''; S.accEdit = null; render(); };
     /* الانتقال لأول يوم مفتوح: تنقّل بس — مش بيفتح ولا بيقفل أي يوم */
     var gto = document.getElementById('gotoopen');
     if (gto) gto.onclick = function(){
@@ -1542,6 +1550,18 @@ select:focus{border-color:#d4af37}
         }
       });
     };
+    var eacc = document.querySelectorAll('.editacc');
+    for (var eai = 0; eai < eacc.length; eai++){
+      eacc[eai].onclick = function(){
+        var aidE = this.getAttribute('data-aid'), listD = S.accList || [];
+        for (var qq = 0; qq < listD.length; qq++){
+          if (listD[qq].id === aidE){
+            S.accEdit = { id: aidE, channel: listD[qq].channel, amount: listD[qq].amount, note: listD[qq].note };
+            S.screen = 'acc'; S.err = ''; render(); return;
+          }
+        }
+      };
+    }
     var dacc = document.querySelectorAll('.delacc');
     for (var dai = 0; dai < dacc.length; dai++){
       dacc[dai].onclick = function(){
@@ -1918,11 +1938,29 @@ select:focus{border-color:#d4af37}
   /* شاشة مبيعات الاكسسوارات: مبلغ جنب كل طريقة دفع، والحفظ بيضيف على اليوم */
   function viewAcc(){
     var ch = S.accByChannel || [];
+    var edA = S.accEdit || null;
     var h = topBar() +
       '<div class="sheet">' +
-      '<button class="back" id="back">‹ رجوع</button>' +
-      '<div class="card">' +
-      '<h1 style="font-size:20px">مبيعات الاكسسوارات</h1>' +
+      '<button class="back" id="back">‹ رجوع</button>';
+    if (edA){
+      h += '<div class="card">' +
+        '<h1 style="font-size:20px">تعديل اكسسوار</h1>' +
+        '<div class="tiny" style="margin-bottom:10px;line-height:1.8">غيّر المبلغ أو طريقة الدفع. الحفظ بيحدّث إجمالي الاكسسوارات وكل التقارير.</div>' +
+        '<div class="field"><label>طريقة الدفع</label><select id="acc_ch">';
+      for (var s1 = 0; s1 < ch.length; s1++){
+        h += '<option value="' + esc(ch[s1].k) + '"' + (ch[s1].k === edA.channel ? ' selected' : '') + '>' + esc(ch[s1].label) + '</option>';
+      }
+      h += '</select></div>' +
+        '<div class="field"><label>المبلغ (جنيه)</label><input id="acc_amt" inputmode="decimal" value="' + esc(String(edA.amount)) + '"></div>' +
+        '<div class="field"><label>ملاحظة (لو حبت)</label><input id="acc_note" autocomplete="off" value="' + esc(edA.note || '') + '"></div>' +
+        '<div class="err" id="err">' + esc(S.err) + '</div>' +
+        '</div></div>' +
+        '<div class="bottombar"><button id="accsave">حفظ التعديل</button>' +
+        '<button class="secondary" id="acccancel" style="margin-top:8px">إلغاء</button></div>';
+      return h;
+    }
+    h += '<div class="card">' +
+      '<h1 style="font-size:20px">إيراد الاكسسوارات</h1>' +
       '<div class="tiny" style="margin-bottom:10px;line-height:1.8">اكتب المبلغ جنب طريقة الدفع اللي العميل دفع بيها. ' +
       'المبالغ بتتجمع على اليوم وتدخل في مبيعات اليوم وكل التقارير.</div>';
     for (var i = 0; i < ch.length; i++){
@@ -1932,18 +1970,56 @@ select:focus{border-color:#d4af37}
            '</div>';
     }
     h += '<div class="field"><label>ملاحظة (لو حبت)</label>' +
-         '<input id="acc_note" autocomplete="off" placeholder="اكسسوار، كفر، شاشة…"></div>' +
-         '<div class="err" id="err">' + esc(S.err) + '</div>' +
-         '<div class="tiny" style="margin-top:10px">إجمالي اكسسوارات اليوم: <b>' + money(S.acc || 0) + '</b></div>' +
+         '<input id="acc_note" autocomplete="off" placeholder="اكسسوار، كفر، شاشة…"></div>';
+    var accL0 = S.accList || [];
+    if (accL0.length){
+      h += '<div class="tiny" style="margin:14px 0 4px;opacity:.85">المسجل النهاردة — اضغط «تعديل» لتغيير أي رقم</div>';
+      for (var i0 = 0; i0 < accL0.length; i0++){
+        h += '<div class="bar"><div>' + esc(accL0[i0].label || accL0[i0].channel) +
+          (accL0[i0].note ? ('<div class="tiny">' + esc(accL0[i0].note) + '</div>') : '') +
+          '</div><b>' + money(accL0[i0].amount) + '</b>' +
+          '<span style="margin-inline-start:8px;display:inline-flex;gap:6px">' +
+          '<button class="rowbtn editacc" data-aid="' + esc(accL0[i0].id) + '">تعديل</button>' +
+          '<button class="rowbtn delacc" data-aid="' + esc(accL0[i0].id) + '">حذف</button></span></div>';
+      }
+    }
+    h += '<div class="err" id="err">' + esc(S.err) + '</div>' +
+         '<div class="tiny" style="margin-top:10px">إجمالي إيراد الاكسسوارات النهاردة: <b style="color:#d4af37">' + money(S.acc || 0) + '</b></div>' +
          '</div></div>' +
          '<div class="bottombar"><button id="accsave">حفظ</button></div>';
     return h;
   }
 
   function bindAcc(){
-    document.getElementById('back').onclick = function(){ S.screen = 'daily'; S.err = ''; render(); loadDay(); };
+    document.getElementById('back').onclick = function(){ S.screen = 'daily'; S.err = ''; S.accEdit = null; render(); loadDay(); };
+    var cnc = document.getElementById('acccancel');
+    if (cnc) cnc.onclick = function(){ S.accEdit = null; S.err = ''; render(); };
     var btn = document.getElementById('accsave');
     btn.onclick = function(){
+      var edB = S.accEdit || null;
+      if (edB){
+        var selC = document.getElementById('acc_ch');
+        var amtC = document.getElementById('acc_amt');
+        var vC = toAsciiDigits(amtC ? amtC.value : '').trim();
+        if (!(Number(vC) > 0)) { S.err = 'اكتب مبلغ صح'; toast(S.err); render(); return; }
+        var ntC = document.getElementById('acc_note');
+        btn.disabled = true;
+        call('editAcc', { id: edB.id, channel: (selC ? selC.value : edB.channel), amount: vC, note: (ntC ? ntC.value : '').trim() }, function(r){
+          btn.disabled = false;
+          if (r && r.ok){
+            toast('اتعدل ✓');
+            S.err = ''; S.accEdit = null; S.screen = 'daily'; S.accOpen = true; render(); loadDay(); return;
+          }
+          var eC = r && r.error;
+          var mC = (eC === 'amount') ? 'اكتب مبلغ صح'
+            : (eC === 'closed') ? 'اليوم مقفول — مفيش تعديل'
+            : (eC === 'channel') ? 'اختار طريقة الدفع'
+            : (eC === 'auth') ? 'الجلسة خلصت. دخل تاني'
+            : 'مش اتعدل. جرب تاني';
+          S.err = mC; toast(mC); render();
+        });
+        return;
+      }
       var ch = S.accByChannel || [];
       var parts = [], any = false;
       for (var i = 0; i < ch.length; i++){
@@ -1973,6 +2049,30 @@ select:focus{border-color:#d4af37}
         S.err = m; toast(m); render();
       });
     };
+    var ebs = document.querySelectorAll('.editacc');
+    for (var ebi = 0; ebi < ebs.length; ebi++){
+      ebs[ebi].onclick = function(){
+        var aid = this.getAttribute('data-aid'), listE = S.accList || [];
+        for (var q = 0; q < listE.length; q++){
+          if (listE[q].id === aid){
+            S.accEdit = { id: aid, channel: listE[q].channel, amount: listE[q].amount, note: listE[q].note };
+            S.err = ''; render(); return;
+          }
+        }
+      };
+    }
+    var dbs = document.querySelectorAll('.delacc');
+    for (var dbi = 0; dbi < dbs.length; dbi++){
+      dbs[dbi].onclick = function(){
+        var aid2 = this.getAttribute('data-aid'), self2 = this;
+        self2.disabled = true;
+        call('delAcc', { id: aid2 }, function(r){
+          self2.disabled = false;
+          if (r && r.ok){ toast('اتحذف ✓'); S.accEdit = null; render(); loadDay(); return; }
+          toast('مش اتحذف. جرب تاني');
+        });
+      };
+    }
   }
 
   function viewExp(){
@@ -3102,15 +3202,15 @@ select:focus{border-color:#d4af37}
          '<div class="bar"><div>الإجمالي</div><b>' + money(r.revenue) + '</b></div></div>';
     if (r.acc){
       var ach2 = r.accByChannel || [];
-      h += '<div class="sec"><h2>مبيعات الاكسسوارات</h2>';
+      h += '<div class="sec"><h2>إيراد الاكسسوارات (منفصل)</h2>';
       for (var achI = 0; achI < ach2.length; achI++){
         if (!ach2[achI].total) continue;
         h += '<div class="bar"><div>' + esc(ach2[achI].label) + '</div><b>' + money(ach2[achI].total) + '</b></div>';
       }
-      h += '<div class="bar"><div>إجمالي الاكسسوارات</div><b>' + money(r.acc) + '</b></div>';
-      if (r.revenueAll != null) h += '<div class="bar"><div><b>إجمالي الشهر مع الاكسسوارات والإيرادات الأخرى</b></div><b>' + money(r.revenueAll) + '</b></div>';
+      h += '<div class="bar"><div><b>إجمالي إيراد الاكسسوارات (منفصل)</b></div><b style="color:#d4af37">' + money(r.acc) + '</b></div>';
       h += '</div>';
     }
+    if (r.revenueAll != null) h += '<div class="bar"><div><b>إجمالي الشهر (عمليات + إيرادات أخرى)</b></div><b>' + money(r.revenueAll) + '</b></div>';
     if (r.byType && r.byType.length){
       h += '<div class="sec"><h2>حسب النوع</h2>';
       for (var bt2 = 0; bt2 < r.byType.length; bt2++){
