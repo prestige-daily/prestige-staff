@@ -3542,7 +3542,7 @@ select:focus{border-color:#d4af37}
       '</div>' +
       '<label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;color:#e8eef2"><input type="checkbox" id="f_motor" style="width:20px;height:20px"' + (f.motor ? ' checked' : '') + '> كيماوي موتور (زيادة على الخدمة)</label>' +
       '<div class="field"><label>طريقة الدفع</label><div class="seg" id="f_method">' + seg + '</div></div>' +
-      '<div class="field" id="f_bankwrap" style="display:' + (bankNeeded ? 'block' : 'none') + '"><label>التحويل راح لأي حساب بنكي</label>' +
+      '<div class="field" id="f_bankwrap" style="display:block"><label>التحويل راح لأي حساب بنكي (لو الدفع تحويل)</label>' +
       '<input id="f_bank" autocomplete="off" placeholder="اسم البنك أو آخر 4 أرقام" value="' + esc((S.form && S.form.bank) || '') + '"></div>' +
       '<button class="secondary" id="splitToggle">' + (f.split ? '− طريقة دفع تانية' : '+ طريقة دفع تانية') + '</button>' +
       '<div id="splitBox" style="display:' + (f.split ? 'block' : 'none') + '">' +
