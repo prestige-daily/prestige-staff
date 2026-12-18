@@ -1048,9 +1048,8 @@ select:focus{border-color:#d4af37}
     h += '<div class="branchrow">' + bsel +
          '<input type="date" id="daydate" class="daydate ' + dayState() + '" value="' + esc(S.day) + '"></div>';
     h += '<div class="dayhead"><div class="dlab d' + dayState() + '">' + esc(S.dayAr || 'النهاردة') + '</div>' +
-         '<div class="big">' + money(t.grand == null ? t.total : t.grand) + '</div>' +
+         '<div class="big">' + money(t.total) + '</div>' +
          '<div class="dsub">' + (S.jobs.length ? (S.jobs.length + ' عملية') : 'لسه مفيش عمليات') +
-         ((S.other || 0) ? (' + إيرادات أخرى ' + money(S.other)) : '') +
          ' · مصروفات ' + money(t.spent || t.petty || 0) +
          (t.advances ? (' · سلف ' + money(t.advances)) : '') +
          ' · صافي الكاش ' + money(t.netCash) + '</div>' +
@@ -1101,7 +1100,7 @@ select:focus{border-color:#d4af37}
          '<select id="ot_method">' + otOpts + '</select></div>' +
          '<div class="field" id="ot_bankwrap" style="display:' + (bankSel ? 'block' : 'none') + '"><label>التحويل راح لأي حساب بنكي</label>' +
          '<input id="ot_bank" autocomplete="off" placeholder="اسم البنك أو آخر 4 أرقام" value="' + esc(otE ? (otE.bank || '') : '') + '"></div>' +
-         '<div class="tiny" style="margin:6px 0">' + (othL.length ? ('إجمالي إيرادات أخرى: <b>' + money(S.other || 0) + '</b> · إجمالي اليوم مع الإيرادات الأخرى: <b>' + money(t.grand == null ? t.total : t.grand) + '</b>') : 'مفيش إيرادات أخرى النهاردة') + '</div>';
+         '<div class="tiny" style="margin:6px 0">' + (othL.length ? ('إجمالي إيرادات أخرى: <b>' + money(S.other || 0) + '</b>') : 'مفيش إيرادات أخرى النهاردة') + '</div>';
     for (var oi2 = 0; oi2 < othL.length; oi2++){
       otBody += '<div class="bar"><div>' + esc(othL[oi2].item) +
            '<div class="tiny">' + esc(othL[oi2].methodLabel || 'كاش') + '</div>' +
@@ -1177,12 +1176,9 @@ select:focus{border-color:#d4af37}
     }
     if (S.jobs.length || othL.length || (S.accList || []).length){
       ob += '<div class="bar" style="margin-top:10px"><div>إجمالي العمليات</div><b>' + money(t.total) + '</b></div>';
-      if (S.other) ob += '<div class="bar"><div>إيرادات أخرى</div><b>' + money(S.other) + '</b></div>';
-      if (S.acc) ob += '<div class="bar"><div>إيراد الاكسسوارات (منفصل)</div><b style="color:#d4af37">' + money(S.acc) + '</b></div>';
-      ob += '<div class="bar"><div><b>إجمالي اليوم</b></div><b>' + money(t.grand == null ? t.total : t.grand) + '</b></div>';
     }
     h += fold('ops', 'عمليات اليوم',
-      (S.jobs.length ? (S.jobs.length + ' عملية · ' + money(t.grand == null ? t.total : t.grand)) : 'لسه مفيش عمليات'),
+      (S.jobs.length ? (S.jobs.length + ' عملية · ' + money(t.total)) : 'لسه مفيش عمليات'),
       !!S.opsOpen, ob);
     if (t.services.length){
       var svb = '', svSum = 0;
@@ -1339,7 +1335,7 @@ select:focus{border-color:#d4af37}
   function waDayText(c){
     var L = [];
     L.push('يومية ' + (c.branch || '') + ' - ' + (c.dateAr || c.date));
-    L.push(c.count + ' عملية · إجمالي ' + money(c.grand == null ? c.total : c.grand));
+    L.push(c.count + ' عملية · إجمالي ' + money(c.total));
     if (c.other) L.push('منها إيرادات أخرى ' + money(c.other));
     if (c.acc) L.push('اكسسوارات ' + money(c.acc));
     var bits = [];
