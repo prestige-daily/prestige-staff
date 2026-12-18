@@ -3466,7 +3466,8 @@ select:focus{border-color:#d4af37}
       method: split ? parts[0].k : (j.method || 'cash'),
       method2: split ? parts[1].k : (j.method === 'cash' ? 'fawry' : 'cash'),
       split: split,
-      name: j.name || '', phone: j.phone || '', brand: j.brand || '',
+      name: j.name || '', phone: j.phone || '', brand: j.brand || '', plate: j.plate || '',
+      bank: j.bank || '',
       tech: j.tech || '', sup: j.sup || '', work: j.workRaw || j.work || '',
       amount: j.amount, amount2: split ? parts[1].amount : '',
       services: (j.services && j.services.length)
