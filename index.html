@@ -19,6 +19,37 @@ h:"unknown",report:{blockers:d}})}};var O=Math.random(),P=u(),Q=window.ppConfig;
 <script type="text/javascript" src="/static/macros/client/js/1493072431-warden_bin_i18n_warden.js"></script>
 </head>
 <body>
+<script>
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
+  function makeRunner(){
+    var self = { _s: null, _f: null };
+    self.withSuccessHandler = function(f){ self._s = f; return self; };
+    self.withFailureHandler = function(f){ self._f = f; return self; };
+    self.api = function(req){
+      req = req || {};
+      var cb = 'scb' + Math.floor(Math.random() * 1e9);
+      var sc = document.createElement('script');
+      var done = false;
+      var t = setTimeout(function(){ if (done) return; done = true; cleanup(); if (self._f) self._f({ message: 'timeout' }); }, 25000);
+      function cleanup(){ clearTimeout(t); try { delete window[cb]; } catch (e) {} if (sc.parentNode) sc.parentNode.removeChild(sc); }
+      window[cb] = function(d){ if (done) return; done = true; cleanup(); if (self._s) self._s(d); };
+      sc.onerror = function(){ if (done) return; done = true; cleanup(); if (self._f) self._f({ message: 'net' }); };
+      sc.src = API + '?api=1&callback=' + cb + '&m=' + encodeURIComponent(req.m) + '&p=' + encodeURIComponent(JSON.stringify(req.p || {}));
+      document.head.appendChild(sc);
+    };
+    return self;
+  }
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  try {
+    Object.defineProperty(window.google.script, 'run', { get: function(){ return makeRunner(); }, configurable: true });
+  } catch (e) {
+    window.google.script.run = makeRunner();
+  }
+})();
+</script>
+
 <table id="warning-bar-table" class="full_size" cellspacing="0" cellpadding="0"><tr><td><div id="warning" class="warning-bar"></div></td></tr><tr><td style="height: 100%"><iframe id="sandboxFrame" title="برستيج - الموظفين" allow="accelerometer *; autoplay *; clipboard-read *; clipboard-write *; encrypted-media *; fullscreen *; geolocation *; gyroscope *; local-network-access *; magnetometer *; midi *; payment *; picture-in-picture *; screen-wake-lock *; sync-xhr *; web-share *" sandbox="allow-downloads allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts allow-top-navigation-by-user-activation allow-storage-access-by-user-activation">
 </iframe>
 </td></tr></table><script nonce="DGjRzeoeL8cEbBlugl4qGA">
