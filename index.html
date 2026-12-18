@@ -885,7 +885,7 @@ select:focus{border-color:#d4af37}
     document.getElementById('app').innerHTML = '<div class="spin"></div>';
     loadMeta(function(){
       /* الافتراضي: اليوم اللي التطبيق يفتح عليه (النهاردة أو أول يوم مفتوح بعده) */
-      if (!S.day && S.meta) S.day = S.meta.openDay || S.meta.today || '';
+      if (!S.day && S.meta) S.day = S.meta.today || S.meta.openDay || '';
       call('day', { date: S.day, branch: S.branch }, function(r){
         if (r && r.ok) { S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals; }
         render();
@@ -932,6 +932,7 @@ select:focus{border-color:#d4af37}
 
   function unlockNoteHtml(){
     if (!S.closedDay) return '';
+    var todayBit = ((S.meta && S.day === S.meta.today) ? '<div class="tiny" style="color:#f0d585">ده تاريخ النهاردة — لو محتاج تسجل فيه، اضغط «فتح اليوم للتشغيل مرة أخرى» تحت.</div>' : '');
     var autoBit = S.closedAuto ? '<div class="tiny" style="color:#f0d585">إقفال تلقائي — اليوم اتقفل لوحده الساعة 6 الصبح.</div>' : '';
     if (dayUnlocked()){
       return '<div class="closednote" style="border-color:rgba(212,175,55,.75);line-height:1.9">' +
@@ -944,6 +945,7 @@ select:focus{border-color:#d4af37}
     }
     return '<div class="closednote" style="line-height:1.9">' + (S.closedOff ? 'اليوم ده <b>يوم أجازة</b> — اتقفل كأجازة، مفيش عمليات ولا مبيعات فيه.' : 'اليوم مقفول \u2713 — مفيش تعديل على عمليات اليوم ده.') +
       autoBit +
+      todayBit +
       '<div class="tiny">لو محتاج تعدّل فيه، باسورد الإدارة بتفتح التعديل بس، واليوم يفضل مقفول.</div>' +
       '<button class="secondary" id="unlockday" style="margin-top:10px">فتح اليوم للتعديل (باسورد الإدارة)</button>' +
       '<button class="secondary" id="reopenday" style="margin-top:8px">فتح اليوم للتشغيل مرة أخرى</button>' +
@@ -1468,7 +1470,7 @@ select:focus{border-color:#d4af37}
       /* كل فرع له يوم فتح افتراضي، فبنعيد نحسبه لما يتغيّر الفرع */
       S.meta = null; S.day = ''; S.closed = null; S.unlockTok = null; S.dayUnlock = false;
       loadMeta(function(){
-        if (!S.day && S.meta) S.day = S.meta.openDay || S.meta.today || '';
+        if (!S.day && S.meta) S.day = S.meta.today || S.meta.openDay || '';
         loadDay();
       });
     };
@@ -4471,7 +4473,7 @@ select:focus{border-color:#d4af37}
       S.day = d.date; S.dayAr = d.dateAr; S.jobs = d.jobs || []; S.totals = d.totals;
       S.deds = d.deductions || []; S.closedDay = !!d.closed; S.advs = d.advances || [];
     } else if (S.meta) {
-      S.day = S.day || S.meta.openDay || S.meta.today || '';
+      S.day = S.day || S.meta.today || S.meta.openDay || '';
     }
   }
   boot();
