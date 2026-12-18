@@ -211,22 +211,32 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
+  var TIMEOUT_MS = 90000;
+  var MAX_TRIES = 2;
   function makeRunner(){
     var self = { _s: null, _f: null };
     self.withSuccessHandler = function(f){ self._s = f; return self; };
     self.withFailureHandler = function(f){ self._f = f; return self; };
-    self.api = function(req){
-      req = req || {};
+    function attempt(req, n){
       var cb = 'scb' + Math.floor(Math.random() * 1e9);
       var sc = document.createElement('script');
       var done = false;
-      var t = setTimeout(function(){ if (done) return; done = true; cleanup(); if (self._f) self._f({ message: 'timeout' }); }, 25000);
+      var t = setTimeout(function(){
+        if (done) return; done = true; cleanup();
+        if (n < MAX_TRIES) { attempt(req, n + 1); return; }
+        if (self._f) self._f({ message: 'timeout' });
+      }, TIMEOUT_MS);
       function cleanup(){ clearTimeout(t); try { delete window[cb]; } catch (e) {} if (sc.parentNode) sc.parentNode.removeChild(sc); }
       window[cb] = function(d){ if (done) return; done = true; cleanup(); if (self._s) self._s(d); };
-      sc.onerror = function(){ if (done) return; done = true; cleanup(); if (self._f) self._f({ message: 'net' }); };
+      sc.onerror = function(){
+        if (done) return; done = true; cleanup();
+        if (n < MAX_TRIES) { attempt(req, n + 1); return; }
+        if (self._f) self._f({ message: 'net' });
+      };
       sc.src = API + '?api=1&callback=' + cb + '&m=' + encodeURIComponent(req.m) + '&p=' + encodeURIComponent(JSON.stringify(req.p || {}));
       document.head.appendChild(sc);
-    };
+    }
+    self.api = function(req){ attempt(req || {}, 1); };
     return self;
   }
   window.google = window.google || {};
@@ -4250,7 +4260,7 @@ select:focus{border-color:#d4af37}
           : (e === 'inactive') ? 'الحساب لسه موقوف. الإدارة لازم تشغّله الأول'
           : (e === 'branch') ? 'الموظف ده مش على الفرع ده'
           : (e === 'auth') ? 'الجلسة خلصت. دخل باسورد الفرع تاني'
-          : 'مش قادر أدخلك. جرب تاني';
+          : ('مش قادر أدخلك (' + (e || 'unknown') + '). جرب تاني');
         S.err = m; err.textContent = m;
         if (p) p.value = '';
       });
