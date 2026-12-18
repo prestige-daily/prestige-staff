@@ -1879,13 +1879,15 @@ select:focus{border-color:#d4af37}
     /* تعديل وحذف بنود المصروفات والسلف — شغالين واليوم مفتوح بس */
     function findIn(list, id){ for (var q = 0; q < (list || []).length; q++) if (list[q].id === id) return list[q]; return null; }
     var exEds = document.querySelectorAll('[data-exed]');
-    for (var ie = 0; ie < exEds.length; ie++) exEds[ie].onclick = function(){
+    for (var ie = 0; ie < exEds.length; ie++) exEds[ie].onclick = function(evE){
+      if (evE && evE.stopPropagation) evE.stopPropagation();
       var row = findIn(S.expList, this.getAttribute('data-exed'));
       if (!row) { toast('مش لاقي المصروف'); return; }
       S.expEdit = row; S.screen = 'exp'; S.err = ''; render();
     };
     var exDels = document.querySelectorAll('[data-exdel]');
-    for (var id2 = 0; id2 < exDels.length; id2++) exDels[id2].onclick = function(){
+    for (var id2 = 0; id2 < exDels.length; id2++) exDels[id2].onclick = function(evX){
+      if (evX && evX.stopPropagation) evX.stopPropagation();
       var idv = this.getAttribute('data-exdel');
       var row2 = findIn(S.expList, idv);
       if (!row2) { toast('مش لاقي المصروف'); return; }
@@ -1896,13 +1898,15 @@ select:focus{border-color:#d4af37}
       });
     };
     var advEds = document.querySelectorAll('[data-adved]');
-    for (var ia = 0; ia < advEds.length; ia++) advEds[ia].onclick = function(){
+    for (var ia = 0; ia < advEds.length; ia++) advEds[ia].onclick = function(evA){
+      if (evA && evA.stopPropagation) evA.stopPropagation();
       var rowA = findIn(S.advList, this.getAttribute('data-adved'));
       if (!rowA) { toast('مش لاقي السلفة'); return; }
       S.advEdit = rowA; S.screen = 'adv'; S.err = ''; render();
     };
     var advDels = document.querySelectorAll('[data-advdel]');
-    for (var id3 = 0; id3 < advDels.length; id3++) advDels[id3].onclick = function(){
+    for (var id3 = 0; id3 < advDels.length; id3++) advDels[id3].onclick = function(evD){
+      if (evD && evD.stopPropagation) evD.stopPropagation();
       var idv2 = this.getAttribute('data-advdel');
       var rowA2 = findIn(S.advList, idv2);
       if (!rowA2) { toast('مش لاقي السلفة'); return; }
