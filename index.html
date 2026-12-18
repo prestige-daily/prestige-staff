@@ -1805,7 +1805,7 @@ select:focus{border-color:#d4af37}
     var nd = document.getElementById('newded');
     if (nd) nd.onclick = function(){ S.screen = 'ded'; S.err = ''; render(); };
     var ne = document.getElementById('newexp');
-    if (ne) ne.onclick = function(){ S.screen = 'exp'; S.err = ''; render(); };
+    if (ne) ne.onclick = function(){ S.expEdit = null; S.screen = 'exp'; S.err = ''; render(); };
     var cd = document.getElementById('closeday');
     if (cd) cd.onclick = function(){
       /* تأكيد قبل الإقفال: بعد القفل التعديل مش هينفع */
@@ -1882,7 +1882,7 @@ select:focus{border-color:#d4af37}
     for (var ie = 0; ie < exEds.length; ie++) exEds[ie].onclick = function(){
       var row = findIn(S.expList, this.getAttribute('data-exed'));
       if (!row) { toast('مش لاقي المصروف'); return; }
-      S.expEdit = row; S.screen = 'expense'; S.err = ''; render();
+      S.expEdit = row; S.screen = 'exp'; S.err = ''; render();
     };
     var exDels = document.querySelectorAll('[data-exdel]');
     for (var id2 = 0; id2 < exDels.length; id2++) exDels[id2].onclick = function(){
