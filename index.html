@@ -1111,7 +1111,6 @@ select:focus{border-color:#d4af37}
              '<button class="rowbtn editother" data-oid="' + esc(othL[oi2].id) + '" data-amount="' + esc(String(othL[oi2].amount)) + '" data-item="' + esc(othL[oi2].item) + '" data-method="' + esc(othL[oi2].method || 'cash') + '" data-bank="' + esc(othL[oi2].bank || '') + '" style="margin-inline-start:4px">تعديل</button>') +
            '</div>';
     }
-    h += fold('oth', 'إيرادات أخرى', (S.other ? money(S.other) : ''), (!!S.otOpen || !!otE), otBody);
     /* مبيعات الاكسسوارات: بند منفصل بيتضاف على إجمالي اليوم، مش بيلخبط أرقام العمليات */
     var accL2 = S.accList || [], accCh2 = S.accByChannel || [];
     var accBody = '<div class="tiny" style="margin:6px 0">' +
@@ -1133,6 +1132,7 @@ select:focus{border-color:#d4af37}
         '</div>';
     }
     h += fold('acc', 'إيراد الاكسسوارات', (S.acc ? money(S.acc) : ''), !!S.accOpen, accBody);
+    h += fold('oth', 'إيرادات أخرى', (S.other ? money(S.other) : ''), (!!S.otOpen || !!otE), otBody);
     var ob = '';
     if (!S.jobs.length){
       ob += '<div class="empty">مفيش عمليات متسجلة النهاردة.<br>اضغط «عملية جديدة» تحت.</div>';
