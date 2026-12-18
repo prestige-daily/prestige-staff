@@ -886,10 +886,7 @@ select:focus{border-color:#d4af37}
     loadMeta(function(){
       /* الافتراضي: اليوم اللي التطبيق يفتح عليه (النهاردة أو أول يوم مفتوح بعده) */
       if (!S.day && S.meta) S.day = S.meta.today || S.meta.openDay || '';
-      call('day', { date: S.day, branch: S.branch }, function(r){
-        if (r && r.ok) { S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals; }
-        render();
-      });
+      loadDay();
     });
   }
 
