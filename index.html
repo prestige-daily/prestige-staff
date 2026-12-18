@@ -1466,8 +1466,10 @@ select:focus{border-color:#d4af37}
     return '<div class="closed">' +
       '<div class="cname">التقرير جاهز · ' + esc(c.name) + '</div>' +
       pdfBlock + xlsBlock +
-      '<div class="tiny" style="text-align:center;margin-top:10px;line-height:1.8">«تنزيل» بينزّل الملف على الجهاز، و«إرسال واتساب» بيبعت الملف نفسه مع ملخص اليوم. ' +
-      'مفيش أي لينك بيتحفظ على الدرايف.</div>' +
+      '<div class="tiny" style="text-align:center;margin:12px 0 4px;color:#d4af37">رسالة واتساب</div>' +
+      '<button class="primary" id="shmsg">إرسال الرسالة</button>' +
+      '<div class="tiny" style="text-align:center;margin-top:10px;line-height:1.8">«تنزيل» بينزّل الملف على الجهاز، و«إرسال واتساب» بيبعت الملف نفسه مع ملخص اليوم، ' +
+      'و«إرسال الرسالة» بيبعت ملخص اليوم نص بس من غير أي ملف. مفيش أي لينك بيتحفظ على الدرايف.</div>' +
       '<button class="back" id="closebox" style="width:100%;text-align:center">× قفل الرسالة</button>' +
       '</div>';
   }
@@ -1970,6 +1972,22 @@ select:focus{border-color:#d4af37}
       }
       fallback();
     }
+    /* الرسالة لوحدها: نص من غير ملف */
+    function sendMsgWa(){
+      var c = S.closed || {};
+      var msg = c.waText || waDayText(c);
+      function openWa(){ try { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); } catch (eW2) {} }
+      if (navigator.share) {
+        navigator.share({ text: msg }).catch(function(err){
+          if (err && err.name === 'AbortError') return;
+          openWa();
+        });
+        return;
+      }
+      openWa();
+    }
+    var sm = document.getElementById('shmsg');
+    if (sm) sm.onclick = function(){ sendMsgWa(); };
     var sp2 = document.getElementById('shpdf2');
     if (sp2) sp2.onclick = function(){ sendFileWa('pdf'); };
     var sx2 = document.getElementById('shxlsx2');
@@ -3688,52 +3706,76 @@ select:focus{border-color:#d4af37}
       if (on) document.getElementById('f_petty').focus();
     };
     document.getElementById('save').onclick = submitJob;
+    /* الاسم بيتكتب لوحده أول ما رقم التليفون يتكتب: بحث أثناء الكتابة،
+       وبرضه أول ما الرقم يخلص. مش بنكتب فوق اسم الموظف كتبه بإيده،
+       بس بنقدر نغيّر الاسم اللي إحنا كتبناه لو الرقم اتغيّر. */
     var phEl = document.getElementById('f_phone');
     if (phEl) {
-      var phT = null;
-      phEl.oninput = function(){
+      var phT = null, lastQ = '', nameAuto = false;
+      var nameEl0 = document.getElementById('f_name');
+      if (nameEl0) nameEl0.addEventListener('input', function(){ nameAuto = false; });
+      function fillName(nmv){
+        var n1 = document.getElementById('f_name');
+        if (!n1) return;
+        if (n1.value.trim() && !nameAuto) return;   /* اسمه هو — منلمسوش */
+        if (n1.value === nmv) return;
+        n1.value = nmv;
+        nameAuto = true;
+        if (S.form) S.form.name = nmv;               /* يفضل موجود لو الشاشة اتعادت */
+      }
+      function lookupPhone(){
         var digits = toAsciiDigits(phEl.value).replace(/[^0-9]/g, '');
         var hint = document.getElementById('f_hint');
         var pick = document.getElementById('f_pick');
         if (pick) pick.innerHTML = '';
         if (digits.length < 8) { if (hint) hint.textContent = ''; return; }
-        clearTimeout(phT);
-        phT = setTimeout(function(){
-          call('custByPhone', { phone: digits }, function(r){
-            if (!r || !r.ok) return;
-            var list = r.list || [];
-            var h2 = document.getElementById('f_hint');
-            var pk = document.getElementById('f_pick');
-            if (!h2 || !pk) return;
-            if (!list.length) { h2.textContent = 'التليفون ده جديد — اكتب الاسم'; return; }
-            if (list.length === 1) {
-              var n1 = document.getElementById('f_name');
-              if (n1 && !n1.value.trim()) n1.value = list[0].name;
-              h2.textContent = 'العميل: ' + list[0].name + ' · غسلاته ' + (list[0].count || 0) + ' من 6' +
-                (list[0].free_pending ? ' · الغسلة الجاية مجاناً' : '');
-              return;
-            }
-            h2.textContent = 'فيه ' + list.length + ' عملاء بالتليفون ده — اختار واحد:';
-            var hh = '';
-            for (var q = 0; q < list.length; q++) {
-              hh += '<button class="secondary" data-cn="' + esc(list[q].name) + '" data-cc="' + (list[q].count || 0) + '">' +
-                esc(list[q].name) + ' · ' + (list[q].count || 0) + ' من 6</button>';
-            }
-            pk.innerHTML = hh;
-            var bs = pk.querySelectorAll('button');
-            for (var z = 0; z < bs.length; z++) bs[z].onclick = function(){
-              var n2 = document.getElementById('f_name');
-              if (n2) n2.value = this.getAttribute('data-cn');
-              var h3 = document.getElementById('f_hint');
-              if (h3) h3.textContent = 'العميل: ' + this.getAttribute('data-cn') + ' · غسلاته ' + this.getAttribute('data-cc') + ' من 6';
-              pk.innerHTML = '';
-            };
-          });
-        }, 350);
-      };
+        if (digits === lastQ) return;
+        lastQ = digits;
+        call('custByPhone', { phone: digits }, function(r){
+          if (!r || !r.ok) return;
+          var list = r.list || [];
+          var h2 = document.getElementById('f_hint');
+          var pk = document.getElementById('f_pick');
+          if (!h2 || !pk) return;
+          if (!list.length) { h2.textContent = 'التليفون ده جديد — اكتب الاسم'; return; }
+          var names = [], seen = {};
+          for (var i2 = 0; i2 < list.length; i2++) {
+            var nmv = String(list[i2].name || '').trim();
+            if (nmv && !seen[nmv]) { seen[nmv] = 1; names.push(nmv); }
+          }
+          var c0 = list[0];
+          if (names.length === 1) {
+            fillName(names[0]);
+            h2.textContent = 'العميل: ' + names[0] + ' · غسلاته ' + (c0.count || 0) + ' من 6' +
+              (c0.free_pending ? ' · الغسلة الجاية مجاناً' : '');
+            return;
+          }
+          h2.textContent = 'فيه ' + names.length + ' عملاء بالتليفون ده — اختار واحد:';
+          var hh = '';
+          for (var q = 0; q < list.length; q++) {
+            hh += '<button class="secondary" data-cn="' + esc(list[q].name) + '" data-cc="' + (list[q].count || 0) + '">' +
+              esc(list[q].name) + ' · ' + (list[q].count || 0) + ' من 6</button>';
+          }
+          pk.innerHTML = hh;
+          var bs = pk.querySelectorAll('button');
+          for (var z = 0; z < bs.length; z++) bs[z].onclick = function(){
+            var n2 = document.getElementById('f_name');
+            if (n2) n2.value = this.getAttribute('data-cn');
+            nameAuto = true;
+            if (S.form) S.form.name = this.getAttribute('data-cn');
+            var h3 = document.getElementById('f_hint');
+            if (h3) h3.textContent = 'العميل: ' + this.getAttribute('data-cn') + ' · غسلاته ' + this.getAttribute('data-cc') + ' من 6';
+            pk.innerHTML = '';
+          };
+        });
+      }
+      phEl.oninput = function(){ clearTimeout(phT); phT = setTimeout(lookupPhone, 200); };
+      phEl.onchange = lookupPhone;
+      phEl.onblur = lookupPhone;
     }
+    /* التركيز على رقم التليفون الأول، لأن الاسم بقى بيتكتب لوحده منه */
     var nm = document.getElementById('f_name');
-    if (nm && !nm.value) nm.focus();
+    if (nm && !nm.value) { var ph2 = document.getElementById('f_phone'); if (ph2) ph2.focus(); else nm.focus(); }
   }
 
   function splitSummary(){
