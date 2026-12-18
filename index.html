@@ -3224,18 +3224,37 @@ select:focus{border-color:#d4af37}
          '<div class="big">' + money(r.balance || 0) + '</div>' +
          '<div class="dsub">ايراد ' + money(r.inTotal || 0) + ' · مصروفات ' + money(r.outTotal || 0) +
          ' · ' + ((r.rows || []).length) + ' حركة</div></div>';
-    h += '<div class="sec"><h2>حركات العهدة</h2>';
-    var rows = (r.rows || []).slice();
+    /* العهدة استثناء: الحركة ممكن تتسجل بتاريخ قديم، فبنوضح جنب تاريخ
+       الحركة تاريخ التسجيل الفعلي ومين سجلها، وزرار يجيب اللي بتاريخ مختلف */
+    var allRows = (r.rows || []).slice();
+    function isoDay(iso){ return String(iso || '').slice(0, 10); }
+    function shortDay(v){ v = String(v || ''); return v.length === 10 ? (v.slice(8, 10) + '/' + v.slice(5, 7)) : v; }
+    function isBack(x){ var c = isoDay(x.created); return !!(c && x.date && c !== String(x.date)); }
+    var backN = 0;
+    for (var bz = 0; bz < allRows.length; bz++) if (isBack(allRows[bz])) backN++;
+    var rows = allRows.slice();
+    if (S.petyBackdated) rows = rows.filter(isBack);
     rows.reverse();
-    if (!rows.length) h += '<div class="empty">مفيش حركات عهدة لسه</div>';
+    h += '<div class="sec" style="padding:12px 14px">' +
+         '<button class="' + (S.petyBackdated ? 'primary' : 'secondary') + '" id="pt_back" style="width:100%">' +
+         (S.petyBackdated ? 'كل الحركات' : ('الحركات بتاريخ مختلف (' + backN + ')')) + '</button>' +
+         (S.petyBackdated ? '<div class="tiny" style="margin-top:8px;text-align:center">بوريك الحركات اللي اتسجلت بتاريخ غير تاريخها</div>' : '') +
+         '</div>';
+    h += '<div class="sec"><h2>حركات العهدة</h2>';
+    if (!rows.length) h += '<div class="empty">' + (S.petyBackdated ? 'مفيش حركات بتاريخ مختلف' : 'مفيش حركات عهدة لسه') + '</div>';
     else {
       h += '<table class="movetbl"><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>';
       for (var i = 0; i < rows.length; i++){
         var x = rows[i];
         var dd = String(x.date || '');
         var short = dd.length === 10 ? (dd.slice(8, 10) + '/' + dd.slice(5, 7)) : dd;
+        var ent = isoDay(x.created);
         h += '<tr' + (x.auto ? ' class="auto"' : '') + '>' +
-             '<td class="n" title="' + esc(dd) + '">' + esc(short) + '</td>' +
+             '<td class="n" title="' + esc(dd) + '">' + esc(short) +
+             (ent ? ('<div class="tiny" style="font-weight:400">اتسجلت ' + esc(shortDay(ent)) +
+               (x.by ? (' · ' + esc(x.by)) : '') + '</div>') : '') +
+             (isBack(x) ? '<span class="tag">بتاريخ مختلف</span>' : '') +
+             '</td>' +
              '<td class="b">' + esc(x.item) +
              (x.auto ? '<span class="tag">تلقائي</span>' : '') +
              (x.note ? ('<div class="tiny">' + esc(x.note) + '</div>') : '') +
@@ -3357,6 +3376,8 @@ select:focus{border-color:#d4af37}
     if (pcl) pcl.onclick = function(){ S.petyFile = null; render(); };
     var cn = document.getElementById('pt_cancel');
     if (cn) cn.onclick = function(){ S.petyEdit = null; S.petyNew = false; render(); };
+    var pb = document.getElementById('pt_back');
+    if (pb) pb.onclick = function(){ S.petyBackdated = !S.petyBackdated; render(); };
     var pn = document.getElementById('pt_new');
     if (pn) pn.onclick = function(){ S.petyEdit = null; S.petyNew = true; S.petyType = 'in'; render(); };
     var tin = document.getElementById('pt_tin'), tout = document.getElementById('pt_tout');
