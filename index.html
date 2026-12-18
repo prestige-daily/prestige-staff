@@ -2454,6 +2454,19 @@ select:focus{border-color:#d4af37}
         }.bind(this));
       };
     }
+    var rests = document.querySelectorAll('[data-pmact="rest"]');
+    for (var rr = 0; rr < rests.length; rr++){
+      rests[rr].onclick = function(){
+        var kk = this.getAttribute('data-pmk');
+        var selfR = this;
+        selfR.disabled = true;
+        call('admMethodRestore', { adm: S.adm, k: kk }, function(r){
+          selfR.disabled = false;
+          if (r && r.ok) { toast('رجعت ✓'); loadAdmLists(); return; }
+          toast('مش قادر أرجّعها. جرب تاني');
+        });
+      };
+    }
     var dels = document.querySelectorAll('[data-pmact="del"]');
     for (var d = 0; d < dels.length; d++){
       dels[d].onclick = function(){
@@ -2470,7 +2483,7 @@ select:focus{border-color:#d4af37}
         };
         if (used > 0) {
           askConfirm({ title: 'حذف طريقة دفع',
-            body: 'الطريقة <b>' + esc(lbl) + '</b> عليها <b>' + used + '</b> صف قديم. مش هتتشال من التقارير، بس هتختفي من الإدخال. تأكد؟',
+            body: 'الطريقة <b>' + esc(lbl) + '</b> عليها <b>' + used + '</b> صف قديم. هتختفي من شاشات الإدخال، وصفوفها القديمة تفضل زي ما هي في الشيت والتقارير باسمها. تأكد؟',
             run: function(){ go(true); } });
           return;
         }
@@ -2495,12 +2508,14 @@ select:focus{border-color:#d4af37}
     /* طرق الدفع: نفس القايمة اللي شاشات الإدخال بتقرا منها */
     var pms = S.admMethods || [];
     h += '<div class="sec"><h2>طرق الدفع (' + pms.length + ')</h2>' +
-         '<p class="tiny" style="line-height:1.8">اللي بتشيله بيختفي من شاشات الإدخال بس. أي طريقة عليها عمليات قديمة مش بتتشال غير لما تأكد.</p>';
+         '<p class="tiny" style="line-height:1.8">تقدر تحذف أي طريقة — حتى الأساسية. الحذف بيخفيها من شاشات الإدخال بس: صفوفها القديمة بتفضل في الشيت وبتتحسب وبتتطبع باسمها زي ما هي، ومفيش أي صف بيتغير. ولو غلطت، «رجّع» بترجّعها تاني.</p>';
     for (var pmi = 0; pmi < pms.length; pmi++){
       var pm = pms[pmi];
       h += '<div class="admrow"><div style="flex:1"><b>' + esc(pm.label) + '</b>' +
            '<div class="tiny">' + (pm.hidden ? 'مخفية · ' : '') + (pm.bank ? 'تحويل بنكي · ' : '') + 'مستخدمة في ' + (pm.used || 0) + ' صف</div></div>' +
-           (pm.builtin ? '<span class="tiny">أساسية</span>' : '<button class="del" data-pmact="del" data-pmk="' + esc(pm.k) + '" data-pml="' + esc(pm.label) + '" data-pmused="' + (pm.used || 0) + '">حذف</button>') +
+           (pm.hidden
+             ? '<button data-pmact="rest" data-pmk="' + esc(pm.k) + '" data-pml="' + esc(pm.label) + '">رجّع</button>'
+             : '<button class="del" data-pmact="del" data-pmk="' + esc(pm.k) + '" data-pml="' + esc(pm.label) + '" data-pmused="' + (pm.used || 0) + '">حذف</button>') +
            '</div>';
     }
     h += '<div class="admrow" style="margin-top:12px">' +
