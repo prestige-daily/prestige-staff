@@ -1105,7 +1105,7 @@ select:focus{border-color:#d4af37}
     }
     if (accL2.length) accBody += '<div class="tiny" style="margin:10px 0 2px;opacity:.85">المسجل بالتفصيل</div>';
     for (var aqz = 0; aqz < accL2.length; aqz++){
-      accBody += '<div class="bar" style="border-style:dashed"><div>' + esc(accLabelOf(accL2[aqz].channel)) +
+      accBody += '<div class="bar" style="border-style:dashed"><div>' + esc(accL2[aqz].label || accL2[aqz].channel) +
         (accL2[aqz].note ? ('<div class="tiny">' + esc(accL2[aqz].note) + '</div>') : '') +
         (accL2[aqz].emp ? ('<div class="tiny">' + esc(accL2[aqz].emp) + '</div>') : '') +
         '</div><b>' + money(accL2[aqz].amount) + '</b>' +
