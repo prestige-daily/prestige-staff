@@ -233,7 +233,7 @@ select:focus{border-color:#d4af37}
         if (n < MAX_TRIES) { attempt(req, n + 1); return; }
         if (self._f) self._f({ message: 'net' });
       };
-      sc.src = API + '?api=1&callback=' + cb + '&m=' + encodeURIComponent(req.m) + '&p=' + encodeURIComponent(JSON.stringify(req.p || {}));
+      sc.src = API + '?api=1&callback=' + cb + '&m=' + encodeURIComponent(req.m) + '&p=' + encodeURIComponent(JSON.stringify(req.p || {})) + '&_=' + (new Date().getTime());
       document.head.appendChild(sc);
     }
     self.api = function(req){ attempt(req || {}, 1); };
@@ -4472,6 +4472,8 @@ select:focus{border-color:#d4af37}
     if (d && d.ok) {
       S.day = d.date; S.dayAr = d.dateAr; S.jobs = d.jobs || []; S.totals = d.totals;
       S.deds = d.deductions || []; S.closedDay = !!d.closed; S.advs = d.advances || [];
+      S.acc = d.acc || 0; S.accByChannel = d.accByChannel || []; S.accList = d.accList || [];
+      S.accCash = d.accCash || 0; S.cashTotal = d.cashTotal || 0; S.closedOff = !!d.closedOff;
     } else if (S.meta) {
       S.day = S.day || S.meta.today || S.meta.openDay || '';
     }
