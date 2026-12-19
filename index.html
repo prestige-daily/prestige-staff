@@ -91,6 +91,9 @@ body{min-height:100vh;min-height:100dvh}
 @keyframes askpulse{0%,100%{opacity:.25}50%{opacity:1}}
 .askwait{text-align:center;line-height:1.9;margin-top:10px;color:#8f8a7d}
 .asklocal{color:#8f8a7d;font-size:11.5px;line-height:1.8;margin-top:8px;border-top:1px dashed rgba(255,255,255,.12);padding-top:6px}
+.askhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.askhead .back{width:auto !important;margin:0}
+.askqbtn{background:transparent;border:1px solid rgba(212,175,55,.5);color:#d4af37;font-family:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer}
 .askchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .askchip{background:#141414;border:1px solid #2a2a2a;color:#c9c2b4;border-radius:999px;padding:10px 14px;font-size:13.5px;font-family:inherit;line-height:1.4}
 .askchip:active{border-color:#d4af37;color:#f0d585}
@@ -458,7 +461,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261220-004900';
+  var BUILD = 'b20261220-005000';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1788,7 +1791,7 @@ select:focus{border-color:#d4af37}
         if (t === 'search'){ S.screen = 'search'; S.dq = ''; S.hres = []; render(); return; }
         if (t === 'admlist'){ S.err = ''; if (S.admLists) { S.screen = 'admlist'; render(); } else { loadAdmLists(); } return; }
         if (t === 'about'){ _closeM(); S.screen = 'about'; render(); return; }
-        if (t === 'ask'){ _closeM(); askStopPoll(); S.screen = 'ask'; S.askErr = ''; render(); loadAsk(false); askStartPoll(); return; }
+        if (t === 'ask'){ _closeM(); askStopPoll(); S.askFrom = S.screen || 'daily'; S.askChips = false; S.screen = 'ask'; S.askErr = ''; render(); loadAsk(false); askStartPoll(); return; }
         if (t === 'mypin'){ _closeM(); openMyPin(); return; }
         if (t === 'backup'){ _closeM(); askBackup(); return; }
         if (t === 'logout'){ _closeM(); askLogout(); return; }
@@ -6328,21 +6331,30 @@ select:focus{border-color:#d4af37}
       if (S.screen === 'ask') render();
     });
   }
+  function askChipsHtml(){
+    return '<div class="askchips" id="askchips">' +
+      ['إزاي أسجل عملية جديدة؟', 'إزاي أنزل تقرير اليوم PDF؟', 'إزاي أعمل سلفة لموظف؟'].map(function(q){
+        return '<button type="button" class="askchip" data-q="' + esc(q) + '">' + esc(q) + '</button>';
+      }).join('') + '</div>';
+  }
   function viewAsk(){
     var items = (S.askItems || []).concat(S.askLocal || []);
     var h = topBar() + '<div class="sheet">' +
-      '<button class="back" id="back">‹ رجوع</button>' +
+      '<div class="askhead"><button class="back" id="back">‹ رجوع</button>' +
+      (items.length ? ('<button type="button" class="askqbtn" id="askmore">' + (S.askChips ? 'إخفاء الأسئلة' : 'الأسئلة') + '</button>') : '') +
+      '</div>' +
       '<div class="card askcard"><h1 style="font-size:20px">أسأل المساعد الذكي للبرنامج</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.9">اكتب سؤالك عن البرنامج وأنا أرد عليك هنا. أسئلة كتير بترد عليها الشاشة على طول من غير ما تستنى.</p>';
     if (!items.length){
       h += '<div class="sec"><div class="empty" style="padding:24px 10px;font-size:14px;line-height:1.9">' +
         'اسأل عن أي حاجة في البرنامج: العمليات، السلف، التقارير، أو أي شاشة مش واضحة.' +
-        '</div><div class="askchips" id="askchips">' +
-        ['إزاي أسجل عملية جديدة؟', 'إزاي أنزل تقرير اليوم PDF؟', 'إزاي أعمل سلفة لموظف؟'].map(function(q){
-          return '<button type="button" class="askchip" data-q="' + esc(q) + '">' + esc(q) + '</button>';
-        }).join('') + '</div></div>';
+        '</div>' + askChipsHtml() + '</div>';
     } else {
       h += '<div class="sec" id="askthread">' + askBubbles(items) + '</div>';
+      /* قايمة الأسئلة بتفتح وتتقفل من زرار «الأسئلة» فوق، والمحادثة بتفضل زي ما هي */
+      if (S.askChips) h += '<div class="sec" style="padding:12px 14px">' +
+        '<div class="tiny" style="line-height:1.9;margin-bottom:4px">اختار سؤال أو اكتب سؤالك</div>' +
+        askChipsHtml() + '</div>';
     }
     h += '<div class="err" id="askerr">' + esc(S.askErr || '') + '</div>' +
       '<div class="askbar"><input id="askq" autocomplete="off" placeholder="اكتب سؤالك…" value="' + esc(S.askDraft || '') + '">' +
@@ -6354,7 +6366,7 @@ select:focus{border-color:#d4af37}
   }
   function bindAsk(){
     var b = document.getElementById('back');
-    if (b) b.onclick = function(){ askStopPoll(); S.screen = 'daily'; render(); };
+    if (b) b.onclick = function(){ askStopPoll(); S.screen = S.askFrom || 'daily'; render(); };
     var inp = document.getElementById('askq');
     var btn = document.getElementById('asksend');
     function sync(){ if (btn) btn.disabled = !!S.askSending || !(inp && inp.value.trim()); }
@@ -6364,6 +6376,8 @@ select:focus{border-color:#d4af37}
       sync();
     }
     if (btn) btn.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); askSend(); };
+    var more = document.getElementById('askmore');
+    if (more) more.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); S.askChips = !S.askChips; render(); };
     var chips = document.querySelectorAll('.askchip');
     for (var i = 0; i < chips.length; i++){
       chips[i].onclick = function(ev){
