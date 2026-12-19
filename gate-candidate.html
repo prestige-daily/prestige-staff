@@ -90,6 +90,7 @@ body{min-height:100vh;min-height:100dvh}
 .boots{text-align:center;color:#d4af37;font-size:15px;font-weight:700;letter-spacing:0;margin-top:8px}
 /* زرار التحديث: صندوق ثابت قبل وأثناء وبعد — مفيش أي حركة في الهيدر */
 #refresh{min-width:92px;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
+.outstrip{margin:0 0 10px;padding:9px 12px;border:1px solid rgba(240,213,133,.45);border-radius:12px;background:rgba(240,213,133,.10);color:#f0d585;font-size:13px;line-height:1.8}
 #refresh .rspin{width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
 
 /* ================= نسخة الكمبيوتر =================
@@ -228,7 +229,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-190335';
+  var BUILD = 'b20261219-191130';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -464,6 +465,87 @@ select:focus{border-color:#d4af37}
         .api(payload);
     } catch (e) { finish({ok:false, error:'offline'}); }
   }
+  /* ===== طابور العمليات من غير نت =====
+     العملية بتتكتب على الجهاز الأول (بالـcid بتاعها)، وبتتشال من الطابور
+     بس لما السيرفر يأكد إنها اتحفظت. السيرفر عنده نفس الـcid، فإعادة
+     المحاولة مستحيل تعمل صف تاني. */
+  var OUTKEY = 'pz_outbox_v1';
+  function newCid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function outboxRead(){
+    try { var a = JSON.parse(localStorage.getItem(OUTKEY) || '[]'); return (a && a.length) ? a : []; } catch (e) { return []; }
+  }
+  function outboxWrite(list){
+    try { localStorage.setItem(OUTKEY, JSON.stringify(list || [])); } catch (e) {}
+    paintOutbox();
+  }
+  function outboxAdd(kind, payload, cid){
+    var list = outboxRead();
+    var id = cid || newCid();
+    for (var i = 0; i < list.length; i++) if (list[i].cid === id) return list[i];
+    var item = { cid: id, kind: kind, payload: payload || {}, at: new Date().toISOString(), tries: 0, blocked: '' };
+    list.push(item); outboxWrite(list); return item;
+  }
+  function outboxDrop(cid){
+    outboxWrite(outboxRead().filter(function(x){ return x.cid !== cid; }));
+  }
+  function outboxCount(){
+    return outboxRead().filter(function(x){ return !x.blocked; }).length;
+  }
+  /* شريط صغير فوق: فيه كام عملية مستنية */
+  function paintOutbox(){
+    var el = document.getElementById('outbar');
+    if (!el) return;
+    var n = outboxCount();
+    var blk = outboxRead().filter(function(x){ return !!x.blocked; }).length;
+    if (!n && !blk) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = '<div class="outstrip">' +
+      (n ? ('فيه ' + n + ' عملية مستنية النت — هتتبعت لوحدها أول ما يرجع') : '') +
+      (blk ? ((n ? '<br>' : '') + blk + ' عملية مستنية فتح اليوم من الإدارة') : '') +
+      '</div>';
+  }
+  var _draining = false;
+  function outboxDrain(){
+    if (_draining) return;
+    var list = outboxRead().filter(function(x){ return !x.blocked; });
+    if (!list.length) { paintOutbox(); return; }
+    var item = list[0];
+    var route = (item.kind === 'close') ? 'closeDay' : 'saveJob';
+    var payload = {};
+    for (var k in item.payload) payload[k] = item.payload[k];
+    payload.cid = item.cid;
+    _draining = true;
+    var settled = false;
+    function done(r){
+      if (settled) return;
+      settled = true; _draining = false;
+      var cur = outboxRead(), it = null;
+      for (var i = 0; i < cur.length; i++) if (cur[i].cid === item.cid) it = cur[i];
+      if (!it) { paintOutbox(); return; }
+      if (r && r.ok) { outboxDrop(item.cid); toast('اتبعتت ✓'); setTimeout(outboxDrain, 400); return; }
+      var err = String((r && r.error) || '');
+      if (err === 'closed') {
+        it.blocked = 'closed';
+        outboxWrite(cur);
+        toast('اليوم اتقفل — العملية مستنية فتح اليوم من الإدارة');
+        return;
+      }
+      it.tries = (it.tries || 0) + 1;
+      outboxWrite(cur);
+      setTimeout(outboxDrain, Math.min(60000, 3000 * Math.pow(2, Math.min(4, it.tries))));
+    }
+    /* لو النداء اتعلّق من غير رد، بنعتبره فشل ونعيد المحاولة */
+    setTimeout(function(){ done({ ok: false, error: 'timeout' }); }, 15000);
+    try { call(route, payload, done); } catch (e) { done({ ok: false, error: 'offline' }); }
+  }
+  function outboxBoot(){
+    paintOutbox();
+    if (outboxCount()) outboxDrain();
+    try {
+      window.addEventListener('online', function(){ paintOutbox(); outboxDrain(); });
+    } catch (e) {}
+    setInterval(function(){ if (outboxCount()) outboxDrain(); }, 20000);
+  }
   function toast(msg){
     var t = document.getElementById('toast');
     t.textContent = msg; t.className = 'show';
@@ -480,7 +562,8 @@ select:focus{border-color:#d4af37}
       : '';
     var right = (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
     return '<div class="top" style="display:flex;align-items:center;justify-content:space-between"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
-      '<div class="btxt">برستيج<small>لوحة التشغيل</small></div></div>' + right + '</div>' + banner;
+      '<div class="btxt">برستيج<small>لوحة التشغيل</small></div></div>' + right + '</div>' + banner +
+      '<div id="outbar" style="display:none"></div>';
   }
 
   function render(){
@@ -1226,6 +1309,7 @@ select:focus{border-color:#d4af37}
       if (!S.day) S.day = (S._homeRes.day && S._homeRes.day.date) || '';
       render();
       restoreRefreshScreen();
+      try { outboxBoot(); } catch (eQ1) {}
       return;
     }
     document.getElementById('app').innerHTML = '<div class="spin"></div>';
@@ -1234,6 +1318,7 @@ select:focus{border-color:#d4af37}
       if (!S.day && S.meta) S.day = S.meta.today || S.meta.openDay || '';
       loadDay();
       restoreRefreshScreen();
+      try { outboxBoot(); } catch (eQ2) {}
     });
   }
 
@@ -2297,9 +2382,20 @@ select:focus{border-color:#d4af37}
         run: function(){
           var btn = document.getElementById('closeday');
           if (btn) { btn.disabled = true; btn.textContent = 'بجهّز الملف...'; }
-          call('closeDay', { date: S.day, branch: S.branch }, function(r){
+          var cpay = { date: S.day, branch: S.branch };
+          cpay.cid = newCid();
+          call('closeDay', cpay, function(r){
             var b2 = document.getElementById('closeday');
             if (b2) { b2.disabled = false; b2.textContent = 'اقفال اليوم وتحميل الإكسل'; }
+            var ce = String((r && r.error) || '');
+            if (ce === 'network' || ce === 'offline' || ce === 'no_response' || ce === 'timeout') {
+              /* النت قطع: الإقفال بيتحفظ على الجهاز وبيتبعت لوحده بعد العمليات اللي قبله */
+              outboxAdd('close', cpay, cpay.cid);
+              S.cf = null;
+              toast('مفيش نت — اقفال اليوم اتحفظ على الجهاز وهتتبعت لوحده');
+              render();
+              return;
+            }
             if (r && r.ok) {
               S.cf = null;
               S.closed = r;
@@ -5064,12 +5160,14 @@ select:focus{border-color:#d4af37}
       });
       return;
     }
-    call('saveJob', {
+    var jpay = {
       date: date, branch: S.branch, name: name, phone: phone, brand: brand, plate: plate, type: S.form.type || 'سيارة', motor: motorBox(),
       work: work, services: svcList, amount: amount, method: S.form.method, parts: parts, tech: tech, sup: sup,
       bank: ((document.getElementById('f_bank') || {}).value || ''),
       petty: petty, pettyNote: pettyNote, notes: notes
-    }, function(r){
+    };
+    jpay.cid = newCid();
+    call('saveJob', jpay, function(r){
       btn.disabled = false;
       if (r && r.ok){
         try{ localStorage.setItem(TECHKEY, tech); }catch(e){}
@@ -5098,6 +5196,15 @@ select:focus{border-color:#d4af37}
                     method: 'اختار طريقة الدفع', tech: 'اختار الفني', sup: 'المشرف غلط',
                     pettynote: 'اكتب تفاصيل المصروف', date: 'التاريخ غلط', branch: 'اختار الفرع',
                     closed: 'اليوم مقفول — مفيش تسجيل فيه' };
+        var ne = String((r && r.error) || '');
+        if (ne === 'network' || ne === 'offline' || ne === 'no_response' || ne === 'timeout') {
+          /* النت قطع: العملية بتتحفظ على الجهاز وبتتبعت لوحدها أول ما يرجع */
+          outboxAdd('job', jpay, jpay.cid);
+          err.textContent = '';
+          toast('مفيش نت — العملية اتحفظت على الجهاز وهتتبعت لوحدها');
+          S.closed = null;
+          return;
+        }
         var msg = (r && map[r.error]) ? map[r.error] : 'مش اتحفظت. جرب تاني';
         err.textContent = msg; toast(msg);
       }
