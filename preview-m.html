@@ -5647,10 +5647,13 @@ select:focus{border-color:#d4af37}
   if (ADMQ) {
     var _tries = 0;
     var _go = function(){
-      S.adm = ADMQ; S.mode = 'admin'; S.branch = '';
-      if (SCQ === 'admlist') { S.admLists = null; loadAdmLists(); }
-      else { S.screen = 'ratings'; S.ratings = null; render(); loadRatings(); }
-      if (++_tries < 3) setTimeout(_go, 3000);
+      var done = (SCQ === 'admlist') ? (S.screen === 'admlist' && !!S.admLists) : (S.screen === 'ratings' && !!S.ratings);
+      if (!done && _tries < 4) {
+        S.adm = ADMQ; S.mode = 'admin'; S.branch = '';
+        if (SCQ === 'admlist') { S.admLists = null; loadAdmLists(); }
+        else { S.screen = 'ratings'; S.ratings = null; render(); loadRatings(); }
+      }
+      if (++_tries < 4) setTimeout(_go, 2500);
     };
     setTimeout(_go, 1500);
   }
