@@ -77,6 +77,23 @@ body{min-height:100vh;min-height:100dvh}
 .pickrow{display:block;width:calc(100% - 12px);text-align:right;background:#141414;border:1px solid #262626;border-radius:14px;color:#f5f1e8;font-family:inherit;font-size:17px;padding:15px 14px;margin:8px 6px}
 .pickrow:active{background:#1c1c1c;border-color:#d4af37}
 .pickrow.on{border-color:#d4af37;color:#f0d585;background:#1b1707}
+.askbar{display:flex;gap:8px;margin-top:14px;align-items:stretch}
+.askbar input{flex:1 1 auto;min-width:0;background:#141414;border:1px solid #2a2a2a;border-radius:16px;color:#f5f1e8;font-size:17px;padding:15px 16px;font-family:inherit;outline:none}
+.askbar input:focus{border-color:#d4af37}
+.askbar button{flex:0 0 auto;background:#d4af37;color:#0a0a0a;border:0;border-radius:16px;padding:0 22px;font-size:17px;font-weight:800;font-family:inherit}
+.askbar button[disabled]{opacity:.45}
+.askq{background:#1b1707;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:12px 14px;margin:12px 0 6px;font-size:15px;line-height:1.8;color:#f5f1e8}
+.askq .tiny{color:#a99a63;margin-top:4px}
+.aska{background:#141414;border:1px solid #262626;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.9;color:#d8d2c6;margin:0 0 12px;white-space:pre-line}
+.aska .askwho{color:#d4af37;font-weight:700;font-size:12px;margin-bottom:4px}
+.aska.pending{display:flex;align-items:center;gap:8px;color:#f0d585;font-size:14px;font-weight:700}
+.askdot{width:8px;height:8px;border-radius:50%;background:#d4af37;animation:askpulse 1.1s ease-in-out infinite}
+@keyframes askpulse{0%,100%{opacity:.25}50%{opacity:1}}
+.askwait{text-align:center;line-height:1.9;margin-top:10px;color:#8f8a7d}
+.asklocal{color:#8f8a7d;font-size:11.5px;line-height:1.8;margin-top:8px;border-top:1px dashed rgba(255,255,255,.12);padding-top:6px}
+.askchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.askchip{background:#141414;border:1px solid #2a2a2a;color:#c9c2b4;border-radius:999px;padding:10px 14px;font-size:13.5px;font-family:inherit;line-height:1.4}
+.askchip:active{border-color:#d4af37;color:#f0d585}
 .lenson{border-color:#d4af37 !important;color:#f0d585 !important;box-shadow:0 0 0 3px rgba(212,175,55,.16)}
 #v_picklist{scrollbar-width:thin;scrollbar-color:#4a3a12 #161616}
 #v_picklist::-webkit-scrollbar{width:8px}
@@ -314,6 +331,9 @@ body{min-height:100vh;min-height:100dvh}
   #app .card p{font-size:17px}
   #app .card .secondary{font-size:16.5px;padding:13px 24px}
   #app .card .primary{font-size:21px;padding:18px 36px;min-width:300px}
+  #app .askq,#app .aska{font-size:16.5px}
+  #app .askbar input,#app .askbar button{font-size:19px}
+  #app .askchip{font-size:15px}
   #app .bottombar button{font-size:21px;padding:18px 40px;min-width:400px}
   #app .back{font-size:18px}
   #app .movetbl{font-size:16px}
@@ -325,6 +345,13 @@ body{min-height:100vh;min-height:100dvh}
   #app .seg button{font-size:17px;padding:14px 8px}
   #app .lock .foot{font-size:14px}
 }
+  /* شاشة المساعد على الكمبيوتر: عمود واحد في النص مش شبكة أقسام */
+  #app .card.askcard:has(> .sec){display:block}
+  #app .card.askcard > .sec{max-width:900px;margin:16px auto 0;padding:16px 18px;
+    background:#111;border:1px solid #232323;border-radius:16px}
+  #app .card.askcard > .askbar,#app .card.askcard > .err{max-width:900px;margin-inline:auto}
+  #app .card.askcard > .askbar{margin-top:16px}
+  #app .card.askcard .empty{font-size:15px}
 /* --- اليومية --- */
 #app{padding-bottom:96px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:#0c0c0c;border-top:1px solid #242424;display:flex;padding:2px 0 max(6px,env(safe-area-inset-bottom));z-index:60}
@@ -431,7 +458,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-230200';
+  var BUILD = 'b20261220-004000';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -907,6 +934,7 @@ select:focus{border-color:#d4af37}
     else if (S.screen === 'hist') { html = viewHist(); after = bindHist; }
     else if (S.screen === 'notes') { html = viewNotes(); after = bindNotes; }
     else if (S.screen === 'about') { html = viewAbout(); after = bindAbout; }
+    else if (S.screen === 'ask') { html = viewAsk(); after = bindAsk; }
     else if (S.screen === 'main') { html = viewMain() + tabs('main'); after = bindMain; }
     else if (S.screen === 'cust') { html = viewCust(); after = bindCust; }
     else if (S.screen === 'add') { html = viewAdd(); after = bindAdd; }
@@ -1413,7 +1441,7 @@ select:focus{border-color:#d4af37}
     return h;
   }
 
-  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); items.push(['about', 'عن البرنامج']); items.push(['backup', 'نسخة احتياطية']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } h += '<button class="tab" data-tab="logout" style="margin-top:16px">خروج</button>'; return h + '</div>'; } 
+  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); items.push(['about', 'عن البرنامج']); items.push(['backup', 'نسخة احتياطية']); items.push(['ask', 'أسأل المساعد الذكي للبرنامج']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } h += '<button class="tab" data-tab="logout" style="margin-top:16px">خروج</button>'; return h + '</div>'; } 
 
   /* الخروج بينضف كل حاجة متذكّرة: التوكن، الموظف اللي كان داخل، صلاحية الإدارة،
      والفرع المحفوظ في المتصفح. بعد كده مفيش أي أثر لحساب قديم. */
@@ -1756,6 +1784,7 @@ select:focus{border-color:#d4af37}
         if (t === 'search'){ S.screen = 'search'; S.dq = ''; S.hres = []; render(); return; }
         if (t === 'admlist'){ S.err = ''; if (S.admLists) { S.screen = 'admlist'; render(); } else { loadAdmLists(); } return; }
         if (t === 'about'){ _closeM(); S.screen = 'about'; render(); return; }
+        if (t === 'ask'){ _closeM(); askStopPoll(); S.screen = 'ask'; S.askErr = ''; render(); loadAsk(false); askStartPoll(); return; }
         if (t === 'mypin'){ _closeM(); openMyPin(); return; }
         if (t === 'backup'){ _closeM(); askBackup(); return; }
         if (t === 'logout'){ _closeM(); askLogout(); return; }
@@ -6154,6 +6183,196 @@ select:focus{border-color:#d4af37}
   /* ================= ملاحظات =================
      شاشة واحدة لملاحظات شخصية: ملهاش علاقة باليوم ولا بالفرع ولا بأي عملية.
      بتتحفظ على السيرفر وبتفضل موجودة، وبتتمسح من نفس الشاشة في أي وقت. */
+  /* ===== أسأل المساعد الذكي للبرنامج =====
+     محادثة الموظف مع المساعد. كل موظف ليه خيطه لوحده على السيرفر
+     (شيت INSTINCT_QA). الشاشة بتقرا وتبعت سؤال بس — مفيش أي كتابة تانية،
+     ومفيش أي حاجة بتتخزن على الجهاز. */
+  var _askTimer = null;
+  function askStopPoll(){ if (_askTimer) { clearInterval(_askTimer); _askTimer = null; } }
+  function askStartPoll(){
+    askStopPoll();
+    _askTimer = setInterval(function(){
+      if (S.screen !== 'ask') { askStopPoll(); return; }
+      loadAsk(true);
+    }, 30000);
+  }
+  function askNowLocal(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function askTime(iso){
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    return m ? (m[4] + ':' + m[5]) : '';
+  }
+  function askBubbles(items){
+    var h = '';
+    for (var i = 0; i < items.length; i++){
+      var it = items[i];
+      h += '<div class="askq"><div>' + esc(it.q) + '</div>' +
+           (askTime(it.ts) ? '<div class="tiny">' + esc(askTime(it.ts)) + '</div>' : '') + '</div>';
+      if (it.a) h += '<div class="aska"><div class="askwho">' + (it.local ? 'إجابة فورية من البرنامج' : 'المساعد الذكي') + '</div><div>' + esc(it.a) + '</div>' +
+        (it.local ? '<div class="asklocal">دي إجابة فورية من البرنامج نفسه. ولو عندك سؤال تاني اكتبه وأنا أرد عليك.</div>' : '') + '</div>';
+      else h += '<div class="aska pending"><span class="askdot"></span><span>جاري الرد…</span></div>';
+    }
+    return h;
+  }
+  function loadAsk(silent){
+    if (!silent) S.askLoading = true;
+    call('instinctThread', {}, function(r){
+      S.askLoading = false;
+      if (r && r.ok){
+        var items = r.items || [];
+        var changed = JSON.stringify(items) !== JSON.stringify(S.askItems || []);
+        S.askItems = items;
+        S.askErr = '';
+        if (silent && !changed) return;
+        var ae = document.activeElement;
+        if (silent && ae && ae.id === 'askq') return;   /* ما نعيدش الرسم وهو بيكتب */
+        if (S.screen === 'ask') render();
+        return;
+      }
+      if (!silent){
+        S.askErr = (r && r.error === 'auth') ? 'الجلسة خلصت — سجّل دخول تاني' : 'مش قادر أجيب المحادثة دلوقتي';
+        if (S.screen === 'ask') render();
+      }
+    });
+  }
+  /* ================= إجابات فورية من البرنامج =================
+     أسئلة متكررة بترد عليها الشاشة على طول من غير أي نداء للسيرفر.
+     النص هنا مكتوب من شاشات البرنامج الحقيقية، ومفيش أي زرار مش موجود. */
+  var ASK_KB = [
+    { k: ['عملية جديدة','عمليه جديده','اسجل عملية','تسجيل عملية','اضيف عملية','أضيف عملية','امر عمل جديد','أمر شغل جديد','ازاي اسجل عمليه'],
+      a: 'من اليومية دوس «+ عملية جديدة»:\n١) اكتب كود العميل (٦ أرقام) أو اسمه أو تليفونه، وبعدين دوس البحث.\n٢) في «الخدمات» اختار الخدمة واكتب سعرها، ولو فيه أكتر من خدمة دوس «+ خدمة تانية» — الإجمالي بيتحسب لوحده.\n٣) اختار طريقة الدفع والفني والمشرف.\n٤) اكتب نوع السيارة ورقمها لو مطلوبين.\n٥) دوس «حفظ العملية» — هيظهرلك رقم أمر العمل.' },
+    { k: ['خدمة جديدة','خدمه جديده','اضافة خدمة','إضافة خدمة','اضيف خدمة','اضيف خدمه','سعر خدمة','اسعار الخدمات','أضافة سعر','اعدل سعر','تعديل سعر','ازود خدمة'],
+      a: 'قايمة الخدمات في «القوائم» (باسورد الإدارة):\n١) من القايمة ☰ دوس «القوائم» واكتب باسورد الإدارة.\n٢) نزل لقسم «الخدمات».\n٣) خدمة جديدة: اكتب اسمها في خانة «ضيف الخدمة جديد» ودوس «إضافة».\n٤) تعديل اسم خدمة: عدّله ودوس «حفظ».\nسعر الخدمة بيتكتب في العملية نفسها جنب اسم الخدمة (خانة «السعر»).\nولو بتظبط قايمة تطبيق العملاء، فيه قسم «خدمات وأسعار العملاء» فيه السعر و«يبدأ من» والوصف.' },
+    { k: ['سلفة','سلفه','سلف لموظف','اسلف','سلفة موظف'],
+      a: 'من اليومية دوس «− سلفة»:\n١) اختار الموظف.\n٢) اكتب المبلغ.\n٣) اكتب ملاحظة لو حبت (مثال: سلفة نص الشهر).\n٤) دوس «حفظ السلفة».\nالسلفة بتتخصم من كاش اليوم، وفيها حد أقصى بيتحسب من مرتب الموظف واليوم اللي عدّى.' },
+    { k: ['تقرير اليوم','تقرير pdf','بي دي اف','pdf','تنزيل التقرير','التقرير اليومي'],
+      a: 'من اليومية دوس «تقرير اليوم»:\n١) استنى لحد ما التقرير يجهز.\n٢) دوس «تنزيل الـ PDF» — الملف بيتنزل على الجهاز.\n٣) أو دوس «إرسال الـ PDF على واتساب» لو عايز تبعته على طول.\nوفي «تقرير الإدارة PDF» في اليومية كمان، وده بيبان للإدارة بس.' },
+    { k: ['اقرار شهري','الإقرار الشهري','تقرير الشهر','التقرير الشهري','اقرار الشهر'],
+      a: 'الإقرار الشهري من اليومية: دوس «الإقرار الشهري»، اختار الشهر، اكتب باسورد الإدارة، وبعدين دوس «افتح التقرير» — ومن هناك فيه كمان «تقييمات العملاء».\nالتقرير ده للإدارة بس: من غير باسورد الإدارة مش بيتفتح ولا بيتنزّل.' },
+    { k: ['excel','اكسل','إكسل','اكسيل','xlsx','شيت','تقرير اكسل'],
+      a: 'الاكسل من نفس مكان التقرير: من اليومية دوس «تقرير اليوم» وبعدها «تنزيل الإكسل».\nوفيه كمان «تقرير الإدارة Excel» و«Excel خدمة العملاء» في اليومية، و«تقرير العهدة Excel» في تبويب العهدة.\nالملف بيتنزل على الجهاز، وفيه زرار يبعته على واتساب.' },
+    { k: ['بحث','ادور على عميل','أدور على عميل','الاقي عميل','دور على عميل','رقم امر العمل','امر الشغل'],
+      a: 'من القايمة ☰ دوس «بحث عميل أو أمر عمل»:\n١) اختار «عميل» أو «أمر عمل».\n٢) عميل: اكتب الاسم أو التليفون أو نوع السيارة أو رقمها.\n٣) أمر عمل: اكتب رقمه (مثال 13 أو #13).\nالبحث بيدور في كل الأيام، مش النهاردة بس.' },
+    { k: ['باسورد','رقم سري','الرقم السري','تغيير الرقم','ادخل البرنامج','ازاي ادخل','login','نسيت الرقم'],
+      a: 'الدخول: افتح البرنامج واكتب باسورد الموظفين في خانة «الباسورد» ودوس «دخول».\nتغيير الرقم: من القايمة ☰ دوس «تغيير رقمي السري»، اكتب القديم وبعده الجديد مرتين ودوس «غيّر». الرقم من ٤ لـ ٦ أرقام.\nولو الرقم اتنسي، كلّم الإدارة — هي اللي بتظبط حساب الموظف من «القوائم».' },
+    { k: ['من غير نت','بدون نت','اوفلاين','أوفلاين','النت قطع','مفيش نت','offline','النت واقف'],
+      a: 'البرنامج بيشتغل من غير نت: بتشوف آخر بيانات محفوظة، والشريط اللي فوق بيقول «مفيش نت — دي آخر بيانات محفوظة».\nأي عملية بتحفظها من غير نت بتتحفظ على الجهاز وبتدخل الطابور، والشريط بيقول «فيه كذا عملية مستنية النت — هتتبعت لوحدها أول ما يرجع».\nأول ما النت يرجع بتتبعت لوحدها ومش بتتكرر، ولو عايز تجرب على طول دوس «جرب النت» في الشريط.' },
+    { k: ['عهدة','العهدة','رصيد العهدة','حركة عهدة','حركه عهده'],
+      a: 'تبويب «العهدة» فيه الرصيد وكل الحركات:\n١) دوس «حركة جديدة».\n٢) اختار «إيراد (داخل)» أو «مصروف (خارج)».\n٣) اكتب التاريخ والبيان والمبلغ، وملاحظة لو حبت.\n٤) دوس «إضافة».\nوللتقرير: «تقرير العهدة Excel» أو «تقرير العهدة PDF» لأي مدى تاريخ. والعهدة حساب لوحده، مش داخل في إجمالي اليوم.' },
+    { k: ['نسخة احتياطية','نسخه احتياطيه','باكب','backup','نسخة من البيانات'],
+      a: 'من القايمة ☰ دوس «نسخة احتياطية» وبعدها «نسخة احتياطية دلوقتي».\nالنسخة بتتاخد على جوجل درايف في فولدر «نسخ احتياطي برستيج»، وفيه كل الشيت.\nنسخة واحدة في اليوم: لو فيه نسخة النهاردة هتقولك إنها موجودة. والشيت الأصلي مش بيتغير.' }
+  ];
+  function askNorm(t){
+    var s = String(t || '').toLowerCase();
+    s = s.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+    s = s.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+    s = s.replace(/[^\u0621-\u064Aa-z0-9]+/g, ' ');
+    s = ' ' + s.replace(/\s+/g, ' ').replace(/^ | $/g, '') + ' ';
+    /* «ال» في أول الكلمة مش بتفرق: الاكسل = اكسل، الباسورد = باسورد */
+    s = s.replace(/(^| )ال(?=[\u0621-\u064A])/g, '$1');
+    return s;
+  }
+  function askLocalAnswer(t){
+    var q = askNorm(t), best = null, bestScore = 0;
+    for (var i = 0; i < ASK_KB.length; i++){
+      var it = ASK_KB[i], sc = 0;
+      for (var j = 0; j < it.k.length; j++){
+        var key = askNorm(it.k[j]);
+        if (key.length > 2 && q.indexOf(key) >= 0) sc += key.length;
+      }
+      if (sc > bestScore) { bestScore = sc; best = it.a; }
+    }
+    return best;
+  }
+  function askSend(){
+    var inp = document.getElementById('askq');
+    var txt = ((inp && inp.value) || '').trim();
+    var errEl = document.getElementById('askerr');
+    function bad(m){ if (errEl) errEl.textContent = m; }
+    if (!txt) { bad('اكتب سؤالك الأول'); return; }
+    if (txt.length > 500) { bad('السؤال طويل — قصّره شوية'); return; }
+    /* سؤال متكرر؟ الشاشة بترد على طول ومن غير أي نداء للسيرفر */
+    var localA = null;
+    try { localA = askLocalAnswer(txt); } catch (eL) { localA = null; }
+    if (localA){
+      S.askLocal = S.askLocal || [];
+      S.askLocal.push({ q: txt, a: localA, local: true, ts: askNowLocal() });
+      S.askDraft = ''; S.askErr = ''; S.askScroll = true;
+      if (S.screen === 'ask') render();
+      return;
+    }
+    S.askSending = true; S.askDraft = txt;
+    var btn = document.getElementById('asksend');
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    bad('');
+    call('instinctAsk', { text: txt }, function(r){
+      S.askSending = false;
+      if (r && r.ok){
+        S.askDraft = ''; S.askErr = ''; S.askScroll = true;
+        loadAsk(false);
+        return;
+      }
+      var e = (r && r.error) || 'net';
+      S.askErr = (e === 'auth') ? 'الجلسة خلصت — سجّل دخول تاني'
+        : (e === 'rate') ? 'استنى شوية قبل ما تسأل تاني'
+        : (e === 'long') ? 'السؤال طويل — قصّره شوية'
+        : (e === 'busy') ? 'في زحمة دلوقتي — جرب تاني بعد شوية'
+        : 'مش اتبعت — اتأكد من النت وجرب تاني';
+      if (S.screen === 'ask') render();
+    });
+  }
+  function viewAsk(){
+    var items = (S.askItems || []).concat(S.askLocal || []);
+    var h = topBar() + '<div class="sheet">' +
+      '<button class="back" id="back">‹ رجوع</button>' +
+      '<div class="card askcard"><h1 style="font-size:20px">أسأل المساعد الذكي للبرنامج</h1>' +
+      '<p class="tiny" style="margin-top:6px;line-height:1.9">اكتب سؤالك عن البرنامج وأنا أرد عليك هنا. أسئلة كتير بترد عليها الشاشة على طول من غير ما تستنى.</p>';
+    if (!items.length){
+      h += '<div class="sec"><div class="empty" style="padding:24px 10px;font-size:14px;line-height:1.9">' +
+        'اسأل عن أي حاجة في البرنامج: العمليات، السلف، التقارير، أو أي شاشة مش واضحة.' +
+        '</div><div class="askchips" id="askchips">' +
+        ['إزاي أسجل عملية جديدة؟', 'إزاي أنزل تقرير اليوم PDF؟', 'إزاي أعمل سلفة لموظف؟'].map(function(q){
+          return '<button type="button" class="askchip" data-q="' + esc(q) + '">' + esc(q) + '</button>';
+        }).join('') + '</div></div>';
+    } else {
+      h += '<div class="sec" id="askthread">' + askBubbles(items) + '</div>';
+    }
+    h += '<div class="err" id="askerr">' + esc(S.askErr || '') + '</div>' +
+      '<div class="askbar"><input id="askq" autocomplete="off" placeholder="اكتب سؤالك…" value="' + esc(S.askDraft || '') + '">' +
+      '<button type="button" id="asksend"' + ((S.askSending || !String(S.askDraft || '').trim()) ? ' disabled' : '') + '>' +
+      (S.askSending ? '…' : 'ابعت') + '</button></div>' +
+      '<div class="tiny askwait">الرد ممكن ياخد لحد ٨ دقايق — الشاشة بتتحدّث لوحدها، مش محتاج تعمل حاجة.</div>' +
+      '</div></div>' + tabs('ask');
+    return h;
+  }
+  function bindAsk(){
+    var b = document.getElementById('back');
+    if (b) b.onclick = function(){ askStopPoll(); S.screen = 'daily'; render(); };
+    var inp = document.getElementById('askq');
+    var btn = document.getElementById('asksend');
+    function sync(){ if (btn) btn.disabled = !!S.askSending || !(inp && inp.value.trim()); }
+    if (inp){
+      inp.oninput = function(){ S.askDraft = inp.value; sync(); };
+      inp.onkeydown = function(ev){ if (ev && ev.key === 'Enter'){ ev.preventDefault(); askSend(); } };
+      sync();
+    }
+    if (btn) btn.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); askSend(); };
+    var chips = document.querySelectorAll('.askchip');
+    for (var i = 0; i < chips.length; i++){
+      chips[i].onclick = function(ev){
+        if (ev && ev.preventDefault) ev.preventDefault();
+        var q = this.getAttribute('data-q') || '';
+        if (inp) inp.value = q;
+        S.askDraft = q; sync(); askSend();
+      };
+    }
+    askStartPoll();
+    if (S.askScroll){ S.askScroll = false; try { window.scrollTo(0, document.body.scrollHeight); } catch (eS) {} }
+  }
+
   function viewAbout(){
     var ver = '';
     try { ver = window.__thisBuild || ''; } catch (e0) {}
