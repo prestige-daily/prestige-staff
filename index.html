@@ -357,7 +357,12 @@ select:focus{border-color:#d4af37}
     adminSetBranchPass:'admin', adminResetBranchPass:'admin', adminChpass:'admin',
     chpass:'admin', setup:'admin', adminSetBonusTiers:'admin', adminEmpAdd:'admin',
     adminEmpSave:'admin', adminEmpPin:'admin', adminAutoClose:'admin',
-    adminSetPetyBasis:'admin', adminResetData:'admin' };
+    adminSetPetyBasis:'admin', adminResetData:'admin',
+    admBonusTierOff:'admin', admBonusSwitch:'admin', admBonusTopSave:'admin',
+    admExpTypeAdd:'admin', admExpTypeDel:'admin', admExpTypeRestore:'admin',
+    admSalarySet:'admin', admMethodAdd:'admin', admMethodDel:'admin', admMethodRestore:'admin',
+    saveAcc:'save', editAcc:'edit', delAcc:'del', saveOther:'save',
+    editExpense:'edit', delExpense:'del', editAdvance:'edit', delAdvance:'del' };
 
   function call(m, p, cb){
     var done = false;
@@ -391,7 +396,7 @@ select:focus{border-color:#d4af37}
             S.screen = 'lock'; S.err = ''; render(); finish({ok:false, error:'auth'}); return;
           }
           /* جرس التنبيه: أي عملية خلصت بنجاح. لو الصوت مش متاح، مفيش أي أثر. */
-          try { if (r && r.ok && RING_OK[m]) bell(RING_OK[m]); } catch (eB) {}
+          try { if (RING_OK[m]) { if (r && r.ok) bell(RING_OK[m]); else bell('fail'); } } catch (eB) {}
           finish(r);
         })
         .withFailureHandler(function(e){ finish({ok:false, error:(e && e.message) || 'network'}); })
@@ -1305,7 +1310,9 @@ select:focus{border-color:#d4af37}
     expense:  [[440, 0, 0.25, 'sine'], [330, 0.14, 0.32, 'sine']],
     petyIn:   [[1174.7, 0, 0.3, 'triangle'], [1568, 0.14, 0.4, 'triangle']],
     petyOut:  [[587.33, 0, 0.3, 'sine'], [440, 0.16, 0.35, 'sine']],
-    admin:    [[988, 0, 0.35, 'sine']]
+    admin:    [[988, 0, 0.35, 'sine']],
+    /* نغمة الفشل: واطية وقصيرة، مسموعة من غير ما تزعج */
+    fail:     [[196, 0, 0.32, 'square'], [147, 0.17, 0.45, 'square']]
   };
   function bell(kind){
     try {
