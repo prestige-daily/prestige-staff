@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-142907';
+  var BUILD = 'b20261219-143412';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4504,6 +4504,7 @@ select:focus{border-color:#d4af37}
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
       '<h1 style="font-size:20px">' + (S.edit ? ('تعديل عملية #' + esc(S.edit.order)) : 'عملية جديدة') + '</h1>' +
+      '<div class="field"><label>بحث بالكود</label><input id="f_code" inputmode="numeric" autocomplete="off" placeholder="كود العميل (6 أرقام) — من تطبيق العملاء"></div>' +
       '<div class="frow">' +
       '<div class="field"><label>اسم العميل</label><input id="f_name" autocomplete="off" value="' + esc(f.name || '') + '"></div>' +
       '<div class="field"><label>رقم التليفون' + reqTag('phone') + '</label><input id="f_phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" value="' + esc(f.phone || '') + '"></div>' +
@@ -4643,6 +4644,63 @@ select:focus{border-color:#d4af37}
     var phEl = document.getElementById('f_phone');
     if (phEl) {
       var phT = null, lastQ = '', nameAuto = false;
+      /* بحث بكود العميل: العميل بيسجل نفسه في تطبيق العملاء وبياخد كود 6 أرقام،
+         وبيقوله للموظف. الكود بيوصل للعميل نفسه ويتملا الاسم والتليفون والعربية
+         لو معروفة. لو الكود طابق أكتر من عميل، الموظف هو اللي يختار. */
+      var cdEl = document.getElementById('f_code');
+      if (cdEl) {
+        var cdT = null, lastC = '';
+        cdEl.addEventListener('input', function(){
+          var q = toAsciiDigits(cdEl.value).replace(/[^0-9]/g, '');
+          var hC = document.getElementById('f_hint');
+          if (cdT) clearTimeout(cdT);
+          if (q.length !== 6) { if (hC && q.length === 0) hC.textContent = ''; return; }
+          if (q === lastC) return;
+          lastC = q;
+          cdT = setTimeout(function(){
+            call('custByCode', { code: q, branch: S.branch }, function(r){
+              var h3 = document.getElementById('f_hint'), pk3 = document.getElementById('f_pick');
+              if (!h3) return;
+              if (!r || !r.ok) { h3.textContent = 'الكود لازم 6 أرقام'; return; }
+              var list = r.list || [];
+              if (!list.length) { h3.textContent = 'مفيش عميل بالكود ' + q + ' — اتأكد من الكود، أو سجله بالتليفون'; return; }
+              if (list.length === 1) {
+                var c1 = list[0];
+                var n1 = document.getElementById('f_name');
+                if (n1) { n1.value = c1.name || ''; nameAuto = true; }
+                if (phEl) phEl.value = c1.phone || '';
+                if (S.form) { S.form.name = c1.name || ''; S.form.phone = c1.phone || ''; }
+                if (r.car) {
+                  var b1e = document.getElementById('f_brand'), p1e = document.getElementById('f_plate');
+                  if (b1e && !b1e.value) b1e.value = r.car.brand || '';
+                  if (p1e && !p1e.value) p1e.value = r.car.plate || '';
+                }
+                h3.textContent = 'العميل: ' + (c1.name || '') + ' · غسلاته ' + (c1.count || 0) + ' من 6' + (c1.free_pending ? ' · الغسلة الجاية مجاناً' : '');
+                if (pk3) pk3.innerHTML = '';
+                return;
+              }
+              h3.textContent = 'الكود ده بيطابق أكتر من عميل — اختار الصح:';
+              if (pk3) {
+                var hh = '';
+                for (var i4 = 0; i4 < list.length; i4++) {
+                  hh += '<button class="secondary" data-pickc="' + i4 + '" style="margin-top:6px">' + esc(list[i4].name || 'بدون اسم') + ' · ' + esc(list[i4].phone || '') + '</button>';
+                }
+                pk3.innerHTML = hh;
+                var pb = pk3.querySelectorAll('[data-pickc]');
+                for (var j4 = 0; j4 < pb.length; j4++) pb[j4].onclick = function(){
+                  var c2 = list[Number(this.getAttribute('data-pickc'))];
+                  var n2 = document.getElementById('f_name');
+                  if (n2) { n2.value = c2.name || ''; nameAuto = true; }
+                  if (phEl) phEl.value = c2.phone || '';
+                  if (S.form) { S.form.name = c2.name || ''; S.form.phone = c2.phone || ''; }
+                  h3.textContent = 'العميل: ' + (c2.name || '') + ' · ' + (c2.phone || '');
+                  pk3.innerHTML = '';
+                };
+              }
+            });
+          }, 250);
+        });
+      }
       var nameEl0 = document.getElementById('f_name');
       if (nameEl0) nameEl0.addEventListener('input', function(){ nameAuto = false; });
       function clearAutoName(){
