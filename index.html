@@ -71,6 +71,16 @@ body{min-height:100vh;min-height:100dvh}
 .field label{display:block;font-size:13px;color:#8f8a7d;margin-bottom:8px}
 .field input{width:100%;background:#141414;border:1px solid #2a2a2a;border-radius:16px;color:#f5f1e8;font-size:17px;padding:15px 16px;font-family:inherit;outline:none}
 .field input:focus{border-color:#d4af37}
+.field .pickfield{width:100%;background:#141414;border:1px solid #2a2a2a;border-radius:16px;color:#8f8a7d;font-size:17px;padding:15px 16px;font-family:inherit;outline:none;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;line-height:1.4}
+.field .pickfield:active{border-color:#d4af37}
+.pickcaret{color:#8f8a7d;font-size:13px;line-height:1}
+.pickrow{display:block;width:calc(100% - 12px);text-align:right;background:#141414;border:1px solid #262626;border-radius:14px;color:#f5f1e8;font-family:inherit;font-size:17px;padding:15px 14px;margin:8px 6px}
+.pickrow:active{background:#1c1c1c;border-color:#d4af37}
+.pickrow.on{border-color:#d4af37;color:#f0d585;background:#1b1707}
+#v_picklist{scrollbar-width:thin;scrollbar-color:#4a3a12 #161616}
+#v_picklist::-webkit-scrollbar{width:8px}
+#v_picklist::-webkit-scrollbar-track{background:#161616;border-radius:8px}
+#v_picklist::-webkit-scrollbar-thumb{background:#4a3a12;border-radius:8px}
 .lock{padding:34px 22px}
 .lock .logo{font-size:30px;font-weight:800;color:#d4af37;text-align:center;letter-spacing:1px}
 .lock .sub{text-align:center;color:#8f8a7d;font-size:13px;margin:8px 0 28px;letter-spacing:1px}
@@ -173,6 +183,7 @@ body{min-height:100vh;min-height:100dvh}
   #app .field{margin-top:16px}
   #app .field label{font-size:12.5px;margin-bottom:7px}
   #app .field input,#app .admrow input,#app select{font-size:15px;padding:12px 14px;border-radius:12px}
+  #app .field .pickfield{font-size:15px;padding:12px 14px;border-radius:12px}
   #app .field input:focus,#app .admrow input:focus,#app select:focus{border-color:#d4af37}
   #app .card .secondary{display:inline-block;width:auto;padding:10px 18px;font-size:13.5px;
     border-radius:12px;margin-top:14px}
@@ -362,7 +373,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-223000';
+  var BUILD = 'b20261219-223600';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -2872,7 +2883,7 @@ select:focus{border-color:#d4af37}
     var mr = document.getElementById('monthrep');
     if (mr) mr.onclick = function(){ S.report = null; S.repMonth = (S.day || '').slice(0, 7); S.screen = 'report'; render(); loadReport(); };
     var na = document.getElementById('newadv');
-    if (na) na.onclick = function(){ S.advEdit = null; S.screen = 'adv'; S.err = ''; render(); };
+    if (na) na.onclick = function(){ S.advEdit = null; S.advWorker = ''; S.screen = 'adv'; S.err = ''; render(); };
     var wr = document.querySelectorAll('.bar[data-worker]');
     for (var w3 = 0; w3 < wr.length; w3++){
       wr[w3].onclick = function(){ openWorker(this.getAttribute('data-worker')); };
@@ -4620,11 +4631,10 @@ select:focus{border-color:#d4af37}
       '<p class="tiny" style="margin-top:6px;line-height:1.8">السلفة بتتخصم من كاش اليوم.</p>' +
       '<div class="field"><label>الموظف</label>' +
       '<div style="display:flex;gap:8px;align-items:stretch">' +
-      '<input id="v_find" autocomplete="off" placeholder="اكتب اسم الموظف أو جزء منه" style="flex:1 1 auto;min-width:0">' +
-      '<button type="button" id="v_findsrch" aria-label="بحث باسم الموظف" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
+      '<button type="button" id="v_pick" class="pickfield"><span id="v_pickname">' + esc(edA ? (edA.worker || 'اختار الموظف') : (S.advWorker || 'اختار الموظف')) + '</span><span class="pickcaret">▾</span></button>' +
+      '<button type="button" id="v_findsrch" aria-label="قائمة الموظفين" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
       '</div>' +
-      '<div id="v_matches"></div>' +
-      '<select id="v_worker" style="margin-top:8px">' + opts(people, edA ? (edA.worker || '') : '', 'اختار الموظف') + '</select></div>' +
+      '<select id="v_worker" style="display:none">' + opts(people, edA ? (edA.worker || '') : (S.advWorker || ''), 'اختار الموظف') + '</select></div>' +
       '<div id="v_hist"></div>' +
       '<div class="frow">' +
       '<div class="field"><label>المبلغ (جنيه)</label><input id="v_amount" inputmode="decimal" placeholder="0" value="' + (edA ? esc(String(edA.amount)) : '') + '"></div>' +
@@ -4707,16 +4717,10 @@ select:focus{border-color:#d4af37}
     var advPeople = ((S.meta || {}).techs || []).concat((S.meta || {}).sups || []).concat((S.meta || {}).admins || []);
     if (selW) selW.onchange = function(){ refreshCap(); paintHist(this.value || ''); };
 
-    /* ================= سلف الموظف + البحث بالاسم =================
-       السلف بتتقرا من سجلات الموظف نفسها (workerAccount) — مفيش أي تخزين
-       جديد. البحث بالاسم بيشتغل زي عدسة الكود والتليفون في شاشة العملية:
-       نفس الشكل ونفس الفكرة، بس بيدوّر في أسماء الموظفين. */
-    function advNorm(t){
-      var x = String(t || '');
-      try { x = x.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, ''); } catch (e0) {}
-      x = x.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
-      return x.replace(/\s+/g, ' ').trim().toLowerCase();
-    }
+    /* ================= سلف الموظف: اختيار باللمس =================
+       مفيش كتابة خالص: خانة الاسم بتفتح قائمة الموظفين (أبجدي،
+       بتتسحب بالإصبع) والعدسة بتفتح نفس القائمة. السلف بتتقرا من
+       سجلات الموظف نفسه (workerAccount) — مفيش أي تخزين جديد. */
     function advMonth(){
       var d = String(S.day || '');
       return /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : '';
@@ -4760,42 +4764,68 @@ select:focus{border-color:#d4af37}
         b2.innerHTML = h2;
       });
     }
+    function pickName(name){
+      var el = document.getElementById('v_pickname');
+      if (el) el.textContent = name || 'اختار الموظف';
+      var pb = document.getElementById('v_pick');
+      if (pb) pb.style.color = name ? '#f5f1e8' : '#8f8a7d';
+    }
+    function closeSheet(){
+      var w = document.getElementById('v_picksheet');
+      if (w && w.parentNode) w.parentNode.removeChild(w);
+    }
     function pickWorker(name){
       var sel = document.getElementById('v_worker');
       if (sel) sel.value = name;
-      var box = document.getElementById('v_matches');
-      if (box) box.innerHTML = '';
-      var f = document.getElementById('v_find');
-      if (f) f.value = '';
+      S.advWorker = name || '';
+      pickName(name);
+      closeSheet();
       refreshCap();
       paintHist(name);
     }
-    function advSearch(){
-      var f = document.getElementById('v_find');
-      var box = document.getElementById('v_matches');
-      if (!f || !box) return;
-      var q = advNorm(f.value);
-      if (!q) { box.innerHTML = ''; return; }
-      var hits = [];
-      for (var i = 0; i < advPeople.length; i++) if (advNorm(advPeople[i]).indexOf(q) >= 0) hits.push(advPeople[i]);
-      if (!hits.length) { box.innerHTML = '<div class="tiny" style="margin:8px 0;color:#ff9c8a">مفيش موظف بالاسم ده</div>'; return; }
-      if (hits.length === 1) { pickWorker(hits[0]); return; }
-      var h3 = '<div class="seg" style="margin:8px 0;flex-wrap:wrap">';
-      for (var j = 0; j < hits.length; j++) h3 += '<button type="button" data-w="' + esc(hits[j]) + '">' + esc(hits[j]) + '</button>';
-      h3 += '</div>';
-      box.innerHTML = h3;
-      var bs = box.getElementsByTagName('button');
-      for (var k = 0; k < bs.length; k++) bs[k].onclick = function(){ pickWorker(this.getAttribute('data-w') || ''); };
+    /* قائمة الموظفين: كل الأسماء مرة واحدة، أبجدي، والسكرول جوه القائمة
+       نفسها عشان الإصبع يلف فيها من غير ما الصفحة كلها تتحرك. */
+    function advSheetOpen(){
+      closeSheet();
+      var names = advPeople.slice().sort(function(a, b){
+        try { return String(a).localeCompare(String(b), 'ar'); }
+        catch (e) { return String(a) < String(b) ? -1 : (String(a) > String(b) ? 1 : 0); }
+      });
+      var rows = '', curW = '';
+      try { var selNow = document.getElementById('v_worker'); curW = selNow ? (selNow.value || '') : ''; } catch (eW) {}
+      for (var i = 0; i < names.length; i++){
+        rows += '<button type="button" class="pickrow' + (names[i] === curW ? ' on' : '') + '" data-w="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
+      }
+      if (!rows) rows = '<div class="empty">مفيش موظفين مسجلين</div>';
+      var w = document.createElement('div');
+      w.className = 'cfwrap'; w.id = 'v_picksheet';
+      w.innerHTML = '<div class="cfbox" style="display:flex;flex-direction:column;max-height:min(82vh,620px)">' +
+        '<div class="cft">اختار الموظف</div>' +
+        '<div id="v_picklist" style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0;margin:0 -6px">' + rows + '</div>' +
+        '<div class="cfr"><button type="button" class="secondary" id="v_pickcancel">إلغاء</button></div>' +
+        '</div>';
+      document.body.appendChild(w);
+      w.onclick = function(ev){ if (ev.target === w) closeSheet(); };
+      var cancel = document.getElementById('v_pickcancel');
+      if (cancel) cancel.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); closeSheet(); };
+      var list = document.getElementById('v_picklist');
+      if (list) list.onclick = function(ev){
+        var t = ev.target;
+        while (t && t !== list && String(t.className || '').indexOf('pickrow') < 0) t = t.parentNode;
+        if (!t || t === list) return;
+        if (ev.preventDefault) ev.preventDefault();
+        pickWorker(t.getAttribute('data-w') || '');
+      };
+      try { var l0 = document.getElementById('v_picklist'); if (l0) l0.scrollTop = 0; } catch (e0) {}
     }
-    var findB = document.getElementById('v_findsrch');
-    if (findB) findB.onclick = function(ev){ if (ev && ev.preventDefault) ev.preventDefault(); advSearch(); };
-    var findI = document.getElementById('v_find');
-    if (findI) findI.onkeydown = function(ev){ if (ev && ev.key === 'Enter') { ev.preventDefault(); advSearch(); } };
-    if (selW) paintHist(selW.value || '');
+    var pickB = document.getElementById('v_pick');
+    if (pickB) pickB.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); advSheetOpen(); };
+    var lensB = document.getElementById('v_findsrch');
+    if (lensB) lensB.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); advSheetOpen(); };
+    if (selW) { pickName(selW.value || ''); paintHist(selW.value || ''); }
     var dIn = document.getElementById('v_date');
     if (dIn) dIn.onchange = function(){ refreshCap(); };
     refreshCap();
-    document.getElementById('v_amount').focus();
   }
 
 
