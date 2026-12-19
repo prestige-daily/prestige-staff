@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycby4FMNYLs2jJSCmxfFbhXRHuarIUrX4BvrbzPmkcFoIMMnVNLAy6CJDHpuMZvxDzyZl_g/exec';
-  var BUILD = 'b20261219-053038';
+  var BUILD = 'b20261219-054357';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -683,7 +683,7 @@ select:focus{border-color:#d4af37}
     var last = c.last_wash_ar ? ('آخر غسلة: ' + c.last_wash_ar) : 'مفيش غسلات متسجلة قبل كده';
     var btn = free
       ? '<button class="primary" id="stamp">غسيل هدية (مجانية)</button>' +
-        '<button class="secondary" id="stamp_paid">غسلة عادية مدفوعة (الهدية تفضل)</button>'
+        '<button class="secondary" id="stamp_paid">غسلة عادية مدفوعة</button>'
       : '<button class="primary" id="stamp">اختم غسلة</button>';
     return topBar() +
       '<div class="sheet">' +
@@ -718,7 +718,7 @@ select:focus{border-color:#d4af37}
       S.busy = true; bp.disabled = true;
       call('stamp', { id: S.cur.id, paid: true }, function(r){
         S.busy = false;
-        if (r.ok && r.customer){ S.cur = r.customer; S.justStamped = true; toast('اتختمت عادية ✓ والهدية لسه مستحقة'); render(); return; }
+        if (r.ok && r.customer){ S.cur = r.customer; S.justStamped = true; toast('اتختمت عادية ✓ الدورة خلصت والعداد رجع صفر'); render(); return; }
         bp.disabled = false; toast('مش اتحفظت. جرب تاني');
       });
     };
@@ -4361,7 +4361,7 @@ select:focus{border-color:#d4af37}
             if (c0.free_pending && c0.id) {
               pk.innerHTML = '<div class="tiny" style="color:#d4af37;font-weight:700;margin:6px 0">العميل خلص ٦ غسلات — الغسلة دي هدية ولا عادية؟</div>' +
                 '<button class="primary" data-gift="1" data-cid="' + esc(c0.id) + '">غسيل هدية (مجانية)</button>' +
-                '<button class="secondary" data-gift="0" style="margin-top:6px">غسلة عادية مدفوعة (الهدية تفضل)</button>';
+                '<button class="secondary" data-gift="0" style="margin-top:6px">غسلة عادية مدفوعة</button>';
               var gb = pk.querySelectorAll('[data-gift]');
               for (var gi = 0; gi < gb.length; gi++) gb[gi].onclick = function(){
                 var isGift = this.getAttribute('data-gift') === '1';
@@ -4369,8 +4369,8 @@ select:focus{border-color:#d4af37}
                 var nt = document.getElementById('f_notes');
                 if (!isGift) {
                   if (nt && nt.value.indexOf('غسيل هدية') < 0) { /* مدفوعة: مفيش ملاحظة */ }
-                  pk.innerHTML = '<div class="tiny" style="color:#d4af37">تمام — الغسلة عادية والهدية هتفضل مستحقة للمرة الجاية.</div>';
-                  toast('الهدية لسه مستحقة ✓');
+                  pk.innerHTML = '<div class="tiny" style="color:#d4af37">تمام — الغسلة عادية، والدورة خلصت والعداد رجع صفر.</div>';
+                  toast('اتسجلت عادية ✓ الدورة خلصت');
                   return;
                 }
                 var self2 = this;
