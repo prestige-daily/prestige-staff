@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-035541';
+  var BUILD = 'b20261219-042843';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -1147,6 +1147,9 @@ select:focus{border-color:#d4af37}
          (t.advances ? (' · سلف ' + money(t.advances)) : '') +
          ' · صافي الكاش ' + money(t.netCash) + '</div>' +
          '</div>' + bonusLine(t);
+    /* اليوم المقفول: التنبيه وزراير الفتح/القفل بيفتحوا الشاشة — أول حاجة
+       بيشوفها الموظف قبل ما يحاول يعدّل أي حاجة */
+    if (S.closedDay) h += unlockNoteHtml();
     if (S.dayLoading) h += '<div class="tiny" style="margin:2px 0 0">بجيب بيانات اليوم…</div>';
     /* ملخص اليوم: رقم لكل طريقة دفع = عمليات + اكسسوارات مع بعض،
        وبعده إجمالي الاكسسوارات لوحده عشان نسبتها تبان */
@@ -1175,8 +1178,6 @@ select:focus{border-color:#d4af37}
            (accChips ? '<div class="chips">' + accChips + '</div>' : '') + '</div>';
     }
     h += actsHtml();
-    /* اليوم المقفول: الفتح/القفل بيبان على طول من غير ما يفتح أي قسم */
-    if (S.closedDay) h += unlockNoteHtml();
     h += '</div><div class="colR">';
     var othL = S.otherList || [];
     var otE = S.otEdit || null;
