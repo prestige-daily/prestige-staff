@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta name="robots" content="noindex, nofollow">
 <title>برستيج - الموظفين</title>
 <style>
@@ -461,13 +463,19 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261220-005000';
+  var BUILD = 'b20261220-0120';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
+  var _cbAt = 0;
   function checkBuild(){
+    /* الرسم بيحصل مع كل دوسة، والفحص ده كان بيتبعت مع كل رسم.
+       مرة كل ٥ دقايق كفاية لاكتشاف نسخة جديدة. */
+    var _now = Date.now();
+    if (_cbAt && (_now - _cbAt) < 300000) return;
+    _cbAt = _now;
     try {
-      fetch('build.txt?t=' + Date.now(), { cache: 'no-store' })
+      fetch('build.txt?t=' + _now, { cache: 'no-store' })
         .then(function(r){ return r.ok ? r.text() : ''; })
         .then(function(t){
           var v = String(t || '').trim().split('\n')[0].trim();
@@ -2089,19 +2097,36 @@ select:focus{border-color:#d4af37}
   var _msgTimer = null;
   function startMsgPoll(){
     if (_msgTimer) clearInterval(_msgTimer);
+    if (document.hidden) return;      /* البرنامج في الخلفية: مفيش نداءات */
     pollMsgs();
     _msgTimer = setInterval(pollMsgs, 60000);
   }
+  (function msgWatch(){
+    try {
+      document.addEventListener('visibilitychange', function(){
+        if (document.hidden){ if (_msgTimer){ clearInterval(_msgTimer); _msgTimer = null; } }
+        else if (S.token || (S.mode === 'admin' && S.adm)) startMsgPoll();
+      });
+    } catch (e) {}
+  })();
   function pollMsgs(){
     if (!S.token && !(S.mode === 'admin' && S.adm)) return;
+    if (document.hidden) return;      /* مفيش نداء والبرنامج مش ظاهر */
     if (S.mode === 'admin' && S.adm) {
       call('msgListAdmin', { adm: S.adm }, function(r){
-        if (r && r.ok) { S.msgAdmin = r; if (S.screen === 'admlist') render(); }
+        if (!r || !r.ok) return;
+        var changedA = JSON.stringify(r) !== JSON.stringify(S.msgAdmin || null);
+        S.msgAdmin = r;
+        if (changedA && S.screen === 'admlist') render();
       });
       return;
     }
     call('msgInbox', {}, function(r){
-      if (r && r.ok) { S.msgs = r.messages || []; render(); }
+      if (!r || !r.ok) return;
+      var list = r.messages || [];
+      var changed = JSON.stringify(list) !== JSON.stringify(S.msgs || []);
+      S.msgs = list;
+      if (changed) render();          /* مفيش إعادة رسم لو مفيش جديد */
     });
   }
   function msgCardHtml(){
