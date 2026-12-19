@@ -94,34 +94,167 @@ body{min-height:100vh;min-height:100dvh}
 #refresh .rspin{width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
 
 /* ================= نسخة الكمبيوتر =================
-   من 1000 بكسل وطالع: البرنامج بيملا الشاشة، اليومية عمودين
-   (الملخص والأزرار على جنب، والعمليات والقوايم جنبها)، والتبويبات
-   تحت بعرض الشاشة. كل السطور هنا بادئة بـ#app عشان تغلب تنسيق الموبايل.
-   على الموبايل مفيش أي تغيير. */
+   من 1000 بكسل وطالع: البرنامج بيملا الشاشة، التبويبات شريط أفقي فوق،
+   اليومية عمودين (الملخص على جنب والقوايم في عمودين)، والفورم عمودين،
+   والأزرار بحجم الماوس. كل السطور هنا بادئة بـ#app عشان تغلب تنسيق
+   الموبايل، وكلها جوه @media — يعني الموبايل زي ما هو بالحرف. */
 @media (min-width:1000px){
-  #app{max-width:none;padding:0 30px 90px}
-  #app .top{max-width:1560px;margin:0 auto;padding:20px 0 8px}
-  #app .pad{max-width:1180px;margin:0 auto}
-  #app .pad.daypad{max-width:1560px;display:grid;grid-template-columns:minmax(320px,380px) minmax(0,1fr);gap:22px;align-items:start}
-  #app .colL{position:sticky;top:14px}
-  #app .colR{min-width:0}
-  #app .acts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #app .act{padding:15px 10px;font-size:13.5px}
-  #app .pad .sec{background:#111;border:1px solid #232323;border-radius:18px;margin-top:14px;overflow:hidden}
-  #app .colR .sec:first-child{margin-top:0}
-  #app .sec{max-width:1560px;margin:18px auto 0;background:#111;border:1px solid #232323;border-radius:18px;padding:16px 18px}
-  #app .sec h2{font-size:14px;color:#d4af37;margin:0 0 10px;letter-spacing:.4px}
-  #app .bar,#app .job{padding:12px 0}
-  #app .tabbar{max-width:1560px;margin:0 auto;padding:6px 0 10px}
-  #app .tab{font-size:14px;padding:14px 10px}
-  #app .sheet{max-width:900px;margin:0 auto;padding-bottom:120px}
-  #app .bottombar{max-width:900px}
-  #app .card{max-width:980px;margin:0 auto}
-  #app .row{padding:16px 18px}
-  #app .big{font-size:46px}
-  #app .job .ja{font-size:20px}
-  #app .hint,#app .empty{font-size:13.5px}
-  #toast{bottom:80px}
+  /* --- الإطار: هيدر عريض وشريط تبويبات ثابت فوق --- */
+  #app{max-width:none;padding:0 0 30px}
+  #app .top{max-width:1560px;margin:0 auto;padding:18px 34px 10px}
+  #app .brand{font-size:24px;gap:12px}
+  #app .brand .lg{height:44px}
+  #app .brand small{font-size:11.5px;letter-spacing:2.4px;margin-top:5px}
+  #app .ghost{padding:9px 16px;font-size:13.5px;cursor:pointer}
+  #app .ghost:hover{background:#1a1a1a;border-color:#3a3a3a;color:#f5f1e8}
+  #app button,#app .tab,#app .act,#app .row{cursor:pointer}
+
+  /* شريط التبويبات: بيتنقل تحت الهيدر (الكود بيعمله) وبيفضل ظاهر مع السكرول */
+  #app .tabbar{position:sticky;top:0;bottom:auto;left:auto;right:auto;max-width:none;margin:0;
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;
+    background:rgba(10,10,10,.96);border-top:0;border-bottom:1px solid #242424;
+    padding:8px 34px;z-index:60}
+  #app .tab{flex:0 0 auto;padding:9px 16px;border-radius:11px;border:1px solid transparent;
+    font-size:14px;font-weight:700;color:#a8a29a}
+  #app .tab:hover{color:#f5f1e8;background:#171717}
+  #app .tab.on{color:#d4af37;background:#1b1707;border-color:rgba(212,175,55,.45)}
+  #app .tab.on:before{display:none}
+  #app #menuBtn{position:static;width:36px;height:36px;border-radius:10px;font-size:16px;margin-inline-end:8px}
+  #app #menuBtn:hover{background:#1c1c1c}
+  #app #menuOv{background:transparent}
+  #app #menuDr{position:absolute;top:calc(100% + 8px);left:34px;right:auto;bottom:auto;
+    width:270px;max-width:270px;height:auto;max-height:72vh;padding:12px;
+    border:1px solid #2a2a2a;border-radius:14px;box-shadow:0 20px 44px rgba(0,0,0,.65);
+    transform:none;opacity:0;pointer-events:none;transition:opacity .14s ease}
+  #app #menuDr.on{transform:none;opacity:1;pointer-events:auto}
+  #app #menuDr .tab{display:block;width:100%;text-align:right;margin:5px 0;padding:11px 14px;
+    font-size:15px;border-radius:11px;background:#141414;border:1px solid #2a2a2a}
+  #app #menuDr .tab.on{background:#161410;border-color:#d4af37}
+
+  /* --- شاشة اليوم: ملخص على جنب + قوايم في عمودين --- */
+  #app .pad{max-width:1560px;margin:0 auto;padding:0 34px}
+  #app .pad.daypad{display:grid;grid-template-columns:minmax(330px,370px) minmax(0,1fr);
+    gap:26px;align-items:start;padding-top:16px}
+  #app .colL{position:sticky;top:76px}
+  #app .colR{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  #app .colR > .sec{margin-top:0;background:#111;border:1px solid #232323;border-radius:16px;overflow:hidden}
+  #app .colR > .sec:has(#opsh){grid-column:1/-1;order:-1}
+  #app .dayhead{padding:12px 4px 2px}
+  #app .dayhead .big{font-size:46px}
+  #app .dayhead .dsub{font-size:12.5px;line-height:1.8}
+  #app .chips{justify-content:flex-start}
+  #app .chip{min-width:0;flex:1 1 auto;max-width:230px}
+  #app .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #app .act{min-height:58px;font-size:13.5px}
+  #app .act:hover{background:#1c1c1c;border-color:#3d3d3d}
+  #app .act.main:hover{background:#e3bf46}
+  /* عمليات اليوم لما تفتح: كروت في عمودين بدل سطر طويل */
+  #app #opsb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+  #app #opsb > .job{margin:0}
+  #app #opsb > .bar,#app #opsb > .tiny,#app #opsb > .empty{grid-column:1/-1}
+
+  /* --- شاشات الفورم: كارت أعرض وعمودين للخانات --- */
+  #app .sheet{max-width:1240px;margin:0 auto;padding:10px 34px 30px}
+  #app .back{font-size:14px;padding:8px 2px}
+  #app .back:hover{color:#f5f1e8}
+  #app .card{max-width:none;margin:8px 0 0;padding:24px 28px;border-radius:20px}
+  #app .card h1{font-size:22px;margin-bottom:10px}
+  #app .card .tel{margin-bottom:12px}
+  #app .frow{display:flex;gap:18px}
+  #app .frow .field{flex:1 1 0;min-width:0}
+  #app .card:has(> .field){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:26px;align-items:start}
+  #app .card:has(> .field) > *{grid-column:1/-1}
+  #app .card:has(> .field) > .field{grid-column:auto}
+  #app .card:has(> .field) > .frow{display:contents}
+  #app .card:has(> .field) > .field:has(.seg),
+  #app .card:has(> .field) > .field:has(#svcrow),
+  #app .card:has(> .field) > .field:has(textarea){grid-column:1/-1}
+  #app .field{margin-top:16px}
+  #app .field label{font-size:12.5px;margin-bottom:7px}
+  #app .field input,#app .admrow input,#app select{font-size:15px;padding:12px 14px;border-radius:12px}
+  #app .field input:focus,#app .admrow input:focus,#app select:focus{border-color:#d4af37}
+  #app .card .secondary{display:inline-block;width:auto;padding:10px 18px;font-size:13.5px;
+    border-radius:12px;margin-top:14px}
+  #app .card .secondary:hover{background:#1a1a1a;border-color:#3a3a3a;color:#f5f1e8}
+  #app .card .primary{max-width:360px;min-width:240px;padding:15px 30px;font-size:17px;
+    border-radius:14px;margin-top:20px}
+  #app .card .primary:hover{background:#e3bf46}
+  #app .card p,#app .sheet .tiny{max-width:88ch}
+  #app .seg button{font-size:14px;padding:11px 6px;border-radius:12px}
+  #app .seg button:hover{border-color:#3d3d3d;color:#f5f1e8}
+  #app .splitline,#app .err{text-align:start}
+  /* شريط الحفظ: شريط ثابت تحت الكارت ومش بعرض الشاشة كله */
+  #app .bottombar{position:sticky;bottom:0;left:auto;transform:none;width:auto;max-width:1240px;
+    margin:0 auto;padding:12px 34px calc(14px + env(safe-area-inset-bottom));
+    display:flex;justify-content:center;
+    background:linear-gradient(to top,#0a0a0a 68%,rgba(10,10,10,.85))}
+  #app .bottombar button{width:auto;min-width:340px;padding:15px 34px;font-size:17px}
+  #app .bottombar button:hover{background:#e3bf46}
+
+  /* --- شاشات الدخول --- */
+  #app .lock{max-width:470px;margin:8vh auto 0;background:#111;border:1px solid #232323;
+    border-radius:20px;padding:34px 30px}
+  #app .lock .foot{padding-top:18px}
+
+  /* شاشة العهدة: الرصيد فوق، وبعده أقسام بعرض مريح في النص — مش سطور بعرض الشاشة */
+  #app .pad:has(> .dayhead) > .sec,
+  #app > .sec{max-width:1100px;margin:14px auto 0;background:#111;border:1px solid #232323;
+    border-radius:16px;padding:16px 18px}
+  #app > .sec h2,#app .pad > .sec h2{margin-bottom:8px}
+  /* الزراير جوه الأقسام (العهدة) بتتشد لعرضها الطبيعي بدل سطر بعرض الشاشة */
+  #app > .sec .primary,#app > .sec .secondary,#app .pad > .sec .primary,#app .pad > .sec .secondary{
+    display:inline-block !important;width:auto !important;min-width:240px;padding:14px 30px;
+    font-size:17px;border-radius:14px}
+  #app .sec .primary:hover,#app > .sec .primary:hover{background:#e3bf46}
+  /* الأقسام اللي فيها خانات (فورم الحركة وتقرير العهدة): عمودين */
+  #app > .sec:has(> .field),#app .pad > .sec:has(> .field){display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px;align-items:start}
+  #app > .sec:has(> .field) > *,#app .pad > .sec:has(> .field) > *{grid-column:1/-1}
+  #app > .sec:has(> .field) > .field,#app .pad > .sec:has(> .field) > .field{grid-column:auto}
+  /* كارت العميل: بياناته على جنب والأزرار على الجنب التاني */
+  #app .card:has(.custmain){display:grid;grid-template-columns:minmax(0,1fr) 340px;
+    column-gap:32px;align-items:start;max-width:980px;margin:8px auto 0}
+  #app .custmain{grid-column:1;min-width:0}
+  #app .custacts{grid-column:2;min-width:0;display:flex;flex-direction:column}
+  #app .custacts .primary{width:100%;min-width:0;margin-top:0}
+  #app .custacts .secondary{width:100%;margin-top:10px}
+  #app .custacts .tiny{margin-top:12px}
+
+  /* --- القوايم والنتايج والجداول --- */
+  #app #results,#app #hres,#app #wores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;align-items:start}
+  #app #results > .row,#app #hres > .row,#app #wores > .row,
+  #app #hres > .job,#app #wores > .job{margin-top:0}
+  #app #results > .empty,#app #hres > .empty,#app #wores > .empty{grid-column:1/-1}
+  #app .row{padding:15px 18px}
+  #app .row:hover{background:#191919;border-color:#3a3325}
+  #app .bar{font-size:14.5px;padding:12px 4px}
+  #app .movetbl{font-size:13px}
+  #app .movetbl th{font-size:11.5px}
+  #app .movetbl th,#app .movetbl td{padding:10px 8px}
+  #app .sec h2{font-size:13.5px}
+  #app .empty{padding:48px 20px;font-size:14.5px}
+  /* أقسام الإدارة والملفات: عمودين */
+  #app .card:has(> .sec){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:26px;align-items:start}
+  #app .card:has(> .sec) > .sec{grid-column:auto;margin-top:16px;padding:16px 18px;
+    border:1px solid #232323;border-radius:16px;background:#111}
+  #app .card:has(> .sec) > :not(.sec){grid-column:1/-1}
+  #app .card > .sec h2{margin-bottom:8px}
+
+  /* --- المدخلات والبحث --- */
+  #app .search{max-width:820px}
+  #app .search input{font-size:15px;padding:13px 16px}
+  #app .addbtn{width:auto;flex:0 0 auto;padding:0 22px;font-size:22px}
+  #app .addbtn:hover{background:#e3bf46}
+  #app .hint{font-size:12.5px}
+  #app .foot{max-width:820px;margin:0 auto}
+  #app .cfbox{max-width:520px}
+  #toast{bottom:104px}
+  /* مؤشر التركيز بالكيبورد واضح */
+  #app button:focus-visible,#app input:focus-visible,#app select:focus-visible,
+  #app a:focus-visible,#app [tabindex]:focus-visible{outline:2px solid #d4af37;outline-offset:2px}
 }
 /* --- اليومية --- */
 #app{padding-bottom:96px}
@@ -229,7 +362,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-195807';
+  var BUILD = 'b20261219-200500';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -492,17 +625,27 @@ select:focus{border-color:#d4af37}
     return outboxRead().filter(function(x){ return !x.blocked; }).length;
   }
   /* شريط صغير فوق: فيه كام عملية مستنية */
-  function paintOutbox(){
-    var el = document.getElementById('outbar');
+  /* شريط واحد بس فوق الشاشة بيجمع الاتنين: «مفيش نت — آخر بيانات محفوظة»
+     والعمليات المستنية. عشان مايبقاش فيه شريطين فوق بعض. */
+  function paintOutbox(){ paintTopStrips(); }
+  function paintTopStrips(){
+    var el = document.getElementById('offbar');
     if (!el) return;
     var n = outboxCount();
     var blk = outboxRead().filter(function(x){ return !!x.blocked; }).length;
-    if (!n && !blk) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    var parts = [];
+    if (S.offline) parts.push('مفيش نت — دي آخر بيانات محفوظة' + (S.offlineAt ? (' من ' + offlineClock(S.offlineAt)) : ''));
+    if (n) parts.push('فيه ' + n + ' عملية مستنية النت — هتتبعت لوحدها أول ما يرجع');
+    if (blk) parts.push(blk + ' عملية مستنية فتح اليوم من الإدارة');
+    if (!parts.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
     el.style.display = 'block';
-    el.innerHTML = '<div class="outstrip">' +
-      (n ? ('فيه ' + n + ' عملية مستنية النت — هتتبعت لوحدها أول ما يرجع') : '') +
-      (blk ? ((n ? '<br>' : '') + blk + ' عملية مستنية فتح اليوم من الإدارة') : '') +
+    el.innerHTML = '<div class="outstrip" style="display:flex;align-items:center;gap:10px' +
+      (S.offline ? ';border-color:rgba(255,138,128,.55);background:rgba(255,138,128,.10);color:#ffd9d5' : '') + '">' +
+      '<div style="flex:1 1 auto;min-width:0;line-height:1.8">' + parts.join('<br>') + '</div>' +
+      (S.offline ? '<button class="primary" id="offretry" style="flex:0 0 auto;width:auto;max-width:42%;padding:8px 14px;font-size:13px;white-space:nowrap">جرب النت</button>' : '') +
       '</div>';
+    var ofr = document.getElementById('offretry');
+    if (ofr) ofr.onclick = function(){ ofr.disabled = true; ofr.textContent = 'بيحاول…'; S.offline = false; paintTopStrips(); boot(0); };
   }
   var _draining = false;
   function outboxDrain(){
@@ -563,7 +706,7 @@ select:focus{border-color:#d4af37}
     var right = (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
     return '<div class="top" style="display:flex;align-items:center;justify-content:space-between"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
       '<div class="btxt">برستيج<small>لوحة التشغيل</small></div></div>' + right + '</div>' + banner +
-      '<div id="outbar" style="display:none"></div>';
+      '<div id="offbar" style="display:none"></div>';
   }
 
   function render(){
@@ -624,6 +767,8 @@ select:focus{border-color:#d4af37}
     if (after) after();
     try { applyBonusMsgs(); } catch (eBM) {}
     bindChrome();
+    /* الشريط العلوي (أوفلاين/طابور) بيترسم مع كل شاشة */
+    try { paintTopStrips(); } catch (eOF) {}
     /* مفيش أي كتابة للسكرول بعد الرسم: التبديل الذري فوق بيحافظ على مكان
        الصفحة زي ما هو، وأي كتابة هنا كانت هي سبب القفز. */
     S.rkey = rkey;
@@ -796,17 +941,23 @@ select:focus{border-color:#d4af37}
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
+      /* custmain / custacts: غلافين من غير أي تنسيق على الموبايل.
+         على الكمبيوتر بس بينقسموا عمودين: بيانات العميل يمين والأزرار شمال. */
+      '<div class="custmain">' +
       '<h1>' + esc(c.name) + '</h1>' +
       '<div class="tel">' + esc(c.phone) + '</div>' +
       '<div class="dots">' + dots + '</div>' +
       '<div class="count"><span>' + n + '</span> من 6 غسلات</div>' +
       note +
       '<div class="meta">' + esc(last) + '<br>إجمالي الغسلات من الأول: ' + Number(c.total_washes || 0) + '<br>غسلات مجانية اتاخدت: ' + Number(c.free_total || 0) + '</div>' +
+      '</div>' +
+      '<div class="custacts">' +
       btn +
       '<button class="secondary wa' + (S.justStamped ? ' hot' : '') + '" id="wa">' + (S.justStamped ? 'ابعت للعميل واتساب ←' : 'ابعت للعميل رسالة واتساب') + '</button>' +
       '<button class="secondary" id="copywa">انسخ الرسالة</button>' +
       '<a class="secondary" href="tel:' + esc(c.phone) + '">اتصل بالعميل</a>' +
       '<div class="tiny" style="text-align:center;margin-top:8px;line-height:1.8">واتساب بيفتح برسالة جاهزة — الإرسال بإيدك إنت.</div>' +
+      '</div>' +
       '</div></div>';
   }
   function bindCust(){
@@ -1163,7 +1314,87 @@ select:focus{border-color:#d4af37}
   try { window.__gateRun = gateSelfTest; } catch (eG) {}
   if (location.search.indexOf('gate=1') >= 0) { try { setTimeout(gateSelfTest, 600); } catch (eGS) {} }
 
+  /* ===== شريط التبويبات على الكمبيوتر =====
+     على الموبايل التبويبات جوه الدرج (☰) زي ما هي. على الشاشات العريضة
+     بننقل نفس الأزرار (بنفس معالجاتها، مش نسخة منها) لشريط أفقي تحت الهيدر،
+     والدرج بيفضل فيه «خروج». أي تغيير في المقاس بيرجع يرسم الشاشة من جديد،
+     فالوضعين مش بيتلخبطوا. */
+  function placeNav(){
+    try {
+      var wide = window.matchMedia && window.matchMedia('(min-width:1000px)').matches;
+      var top = document.querySelector('#app .top');
+      var dr = document.getElementById('menuDr');
+      if (!top || !dr) return;
+      var bar = document.getElementById('dnav');
+      if (wide){
+        if (!bar){ bar = document.createElement('div'); bar.id = 'dnav'; bar.className = 'tabbar'; }
+        if (bar.parentNode !== top.parentNode || bar.previousSibling !== top) top.parentNode.insertBefore(bar, top.nextSibling);
+        var mb0 = document.getElementById('menuBtn');
+        if (mb0 && mb0.parentNode !== bar) bar.appendChild(mb0);
+        /* الدرج والغلاف بيتبعوا الشريط، عشان قايمة ☰ تفتح تحته بالظبط */
+        var ov0 = document.getElementById('menuOv');
+        if (ov0 && ov0.parentNode !== bar) bar.appendChild(ov0);
+        if (dr.parentNode !== bar) bar.appendChild(dr);
+        var t0 = dr.querySelectorAll('.tab');
+        for (var i = 0; i < t0.length; i++){
+          if (t0[i].getAttribute('data-tab') === 'logout') continue;
+          bar.appendChild(t0[i]);
+        }
+      } else if (bar){
+        var lo = dr.querySelector('.tab[data-tab="logout"]');
+        var t1 = bar.querySelectorAll('.tab');
+        for (var j = 0; j < t1.length; j++){
+          if (lo) dr.insertBefore(t1[j], lo); else dr.appendChild(t1[j]);
+        }
+        var mb1 = document.getElementById('menuBtn');
+        if (mb1 && mb1.parentNode !== dr.parentNode) dr.parentNode.insertBefore(mb1, dr);
+        var ov1 = document.getElementById('menuOv');
+        if (ov1 && ov1.parentNode === bar) dr.parentNode.insertBefore(ov1, dr);
+        if (dr.parentNode === bar) dr.parentNode.insertBefore(dr, mb1 || null);
+        if (bar.parentNode) bar.parentNode.removeChild(bar);
+      }
+    } catch (eNav) {}
+  }
+  /* لو المقاس عدّى حد الكمبيوتر/الموبايل، بنرسم من جديد عشان الشريط يروح مكانه الصح */
+  (function(){
+    try {
+      var lastWide = window.matchMedia ? window.matchMedia('(min-width:1000px)').matches : false;
+      var t = null;
+      window.addEventListener('resize', function(){
+        clearTimeout(t);
+        t = setTimeout(function(){
+          var w = window.matchMedia ? window.matchMedia('(min-width:1000px)').matches : false;
+          if (w === lastWide) return;
+          lastWide = w;
+          try { S._paintNow = true; render(); } catch (eR) {}
+        }, 220);
+      });
+    } catch (eRS) {}
+  })();
+  /* Enter في أي خانة على الكمبيوتر = زرار الحفظ الأساسي في الشاشة.
+     مربوط مرة واحدة على المستند، وبيدوس الزرار الحقيقي (اللي بيعطّل نفسه
+     وقت الحفظ) فمفيش حفظ مرتين. على الموبايل مش شغال خالص. */
+  document.addEventListener('keydown', function(ev){
+    try {
+      if (!ev || ev.key !== 'Enter' || ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      if (!window.matchMedia || !window.matchMedia('(min-width:1000px)').matches) return;
+      var t = ev.target;
+      if (!t || t.tagName !== 'INPUT') return;
+      if (t.type === 'checkbox' || t.type === 'radio' || t.type === 'date' || t.type === 'file') return;
+      var ids = ['save', 'xsave', 'ksave', 'vsave', 'accsave', 'go'];
+      var btn = null;
+      for (var i = 0; i < ids.length; i++){
+        var b = document.getElementById(ids[i]);
+        if (b && !b.disabled && b.offsetParent !== null){ btn = b; break; }
+      }
+      if (!btn) return;
+      ev.preventDefault();
+      btn.click();
+    } catch (eEn) {}
+  });
+
   function bindChrome(){
+    placeNav();
     var nb = document.getElementById('newvergo');
     if (nb) nb.onclick = function(){ try { location.replace(location.pathname + '?b=' + encodeURIComponent(S.newBuild || Date.now())); } catch (eNB) { location.reload(); } };
     checkBuild();
@@ -6073,7 +6304,58 @@ select:focus{border-color:#d4af37}
     }, 60);
   });
 
+  /* ================= أوفلاين (غلاف + آخر بيانات) =================
+     حاجتين بس، ومفيش أي تدخّل في نداءات السيرفر:
+     1) service worker بيكاش الصفحة نفسها (الغلاف) على الاستضافة الثابتة،
+        فالصفحة بتفتح من غير نت. على script.google.com مفيش تسجيل لأن
+        العنوان بينتهي بـ/exec ومش بيقدّر يخدم ملف JS — الصفحة هناك زي ما هي.
+     2) آخر رد ناجح من «home» بيتحفظ على الجهاز، ولو البرنامج فتح من غير نت
+        بيرجع يعرضه بعلامة واضحة إنه آخر بيانات محفوظة. */
+  var HOME_KEY = 'PS_HOME_CACHE_V1';
+  function saveHomeCache(r){
+    try {
+      if (!r || !r.ok) return;
+      localStorage.setItem(HOME_KEY, JSON.stringify({ at: new Date().getTime(), r: r }));
+    } catch (e) {}
+  }
+  function readHomeCache(){
+    try {
+      var raw = localStorage.getItem(HOME_KEY);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (!d || !d.r || !d.r.ok) return null;
+      /* الكاش ما يقدمش بيانات أقدم من 10 أيام */
+      if (!d.at || (new Date().getTime() - d.at) > 10 * 24 * 60 * 60 * 1000) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  function offlineClock(ms){
+    try {
+      var d = new Date(ms);
+      var h = d.getHours(), m = d.getMinutes();
+      var ap = h >= 12 ? 'م' : 'ص';
+      h = h % 12; if (!h) h = 12;
+      return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+    } catch (e) { return ''; }
+  }
+  function registerShell(){
+    try {
+      if (!('serviceWorker' in navigator)) return;
+      var p = location.pathname || '';
+      /* بنسجل بس لما الصفحة تبقى ملف ثابت (…/ أو …/index.html)،
+         مش على /exec بتاع Apps Script اللي مش بيخدم ملفات JS. */
+      if (!(/\/(index\.html)?$/.test(p))) return;
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+      window.addEventListener('load', function(){
+        try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  registerShell();
+
   function boot(tries){
+    /* أي محاولة دخول جديدة بتفترض إن فيه نت لحد ما تثبت العكس */
+    S.offline = false; S.offlineAt = 0;
     if (!tries && window.checkBuild) window.checkBuild();
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
@@ -6089,6 +6371,23 @@ select:focus{border-color:#d4af37}
            غير لما السيرفر يرد بنفسه إن مفيش باسورد */
         var n = (tries || 0) + 1;
         if (n <= 2) { S.screen = 'boot'; render(); setTimeout(function(){ boot(n); }, 2000 * n); return; }
+        /* مفيش نت خالص: لو في بيانات محفوظة من آخر مرة، بنفتح عليها
+           بعلامة واضحة إنها آخر بيانات محفوظة — مش بنعرض شاشة فاضية. */
+        var cached = readHomeCache();
+        if (cached && (S.token || '')) {
+          S.hasPass = true;
+          S.offline = true;
+          S.offlineAt = cached.at;
+          S.mode = 'staff';
+          S.kind = (cached.r && cached.r.kind) || 'branch';
+          S.branch = (cached.r && cached.r.branch) || S.branch || '';
+          applyHome(cached.r);
+          if (!S.day) S.day = (cached.r.day && cached.r.day.date) || '';
+          S.screen = 'daily';
+          S.err = '';
+          render();
+          return;
+        }
         S.hasPass = true; S.screen = 'offline'; S.err = ''; render(); return;
       }
       S.hasPass = !!(r && r.hasPass);
@@ -6108,6 +6407,7 @@ select:focus{border-color:#d4af37}
   }
   /* بيملا الحالة باللي رجع من نداء الفتح الواحد */
   function applyHome(r){
+    saveHomeCache(r);
     if (r.meta && r.meta.ok) S.meta = r.meta;
     if (r.list && r.list.ok) S.results = r.list.list || [];
     var d = r.day;
