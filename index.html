@@ -77,6 +77,7 @@ body{min-height:100vh;min-height:100dvh}
 .pickrow{display:block;width:calc(100% - 12px);text-align:right;background:#141414;border:1px solid #262626;border-radius:14px;color:#f5f1e8;font-family:inherit;font-size:17px;padding:15px 14px;margin:8px 6px}
 .pickrow:active{background:#1c1c1c;border-color:#d4af37}
 .pickrow.on{border-color:#d4af37;color:#f0d585;background:#1b1707}
+.lenson{border-color:#d4af37 !important;color:#f0d585 !important;box-shadow:0 0 0 3px rgba(212,175,55,.16)}
 #v_picklist{scrollbar-width:thin;scrollbar-color:#4a3a12 #161616}
 #v_picklist::-webkit-scrollbar{width:8px}
 #v_picklist::-webkit-scrollbar-track{background:#161616;border-radius:8px}
@@ -373,7 +374,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-223600';
+  var BUILD = 'b20261219-224800';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -2883,7 +2884,7 @@ select:focus{border-color:#d4af37}
     var mr = document.getElementById('monthrep');
     if (mr) mr.onclick = function(){ S.report = null; S.repMonth = (S.day || '').slice(0, 7); S.screen = 'report'; render(); loadReport(); };
     var na = document.getElementById('newadv');
-    if (na) na.onclick = function(){ S.advEdit = null; S.advWorker = ''; S.screen = 'adv'; S.err = ''; render(); };
+    if (na) na.onclick = function(){ S.advEdit = null; S.advWorker = ''; S.advLoaded = false; S.screen = 'adv'; S.err = ''; render(); };
     var wr = document.querySelectorAll('.bar[data-worker]');
     for (var w3 = 0; w3 < wr.length; w3++){
       wr[w3].onclick = function(){ openWorker(this.getAttribute('data-worker')); };
@@ -4634,6 +4635,7 @@ select:focus{border-color:#d4af37}
       '<button type="button" id="v_pick" class="pickfield"><span id="v_pickname">' + esc(edA ? (edA.worker || 'اختار الموظف') : (S.advWorker || 'اختار الموظف')) + '</span><span class="pickcaret">▾</span></button>' +
       '<button type="button" id="v_findsrch" aria-label="قائمة الموظفين" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
       '</div>' +
+      '<div id="v_hint" class="tiny" style="color:#f0d585;font-weight:700;margin-top:8px;line-height:1.7"></div>' +
       '<select id="v_worker" style="display:none">' + opts(people, edA ? (edA.worker || '') : (S.advWorker || ''), 'اختار الموظف') + '</select></div>' +
       '<div id="v_hist"></div>' +
       '<div class="frow">' +
@@ -4715,7 +4717,7 @@ select:focus{border-color:#d4af37}
     };
     var selW = document.getElementById('v_worker');
     var advPeople = ((S.meta || {}).techs || []).concat((S.meta || {}).sups || []).concat((S.meta || {}).admins || []);
-    if (selW) selW.onchange = function(){ refreshCap(); paintHist(this.value || ''); };
+    if (selW) selW.onchange = function(){ S.advLoaded = false; setPending(true); };
 
     /* ================= سلف الموظف: اختيار باللمس =================
        مفيش كتابة خالص: خانة الاسم بتفتح قائمة الموظفين (أبجدي،
@@ -4774,14 +4776,51 @@ select:focus{border-color:#d4af37}
       var w = document.getElementById('v_picksheet');
       if (w && w.parentNode) w.parentNode.removeChild(w);
     }
+    /* لسه محدّدش / اختار بس لسه ماداسش العدسة / البيانات محمّلة */
+    function setPending(on){
+      var b = document.getElementById('v_findsrch');
+      if (b){
+        b.className = 'secondary' + (on ? ' lenson' : '');
+        b.setAttribute('aria-label', on ? 'اجيب بيانات الموظف' : 'قائمة الموظفين');
+      }
+      var h = document.getElementById('v_hint');
+      if (h) h.textContent = on ? 'الاسم اتاختار — دوس على العدسة تجيب سلف الشهر والحد الأقصى' : '';
+      if (on){
+        var cb = document.getElementById('v_capbox');
+        if (cb) cb.style.display = 'none';
+        var hb = document.getElementById('v_hist');
+        if (hb) hb.innerHTML = '';
+        if (btn){ btn.disabled = true; btn.style.opacity = '.55'; }
+      }
+    }
+    /* اختيار الاسم بيملا الخانة بس — مفيش أي تحميل بيانات */
     function pickWorker(name){
       var sel = document.getElementById('v_worker');
       if (sel) sel.value = name;
       S.advWorker = name || '';
+      S.advLoaded = false;
       pickName(name);
       closeSheet();
+      setPending(true);
+    }
+    /* مفيش اسم لسه: مفيش أي بيانات على الشاشة والزر مقفول */
+    function setIdle(){
+      setPending(false);
+      var cb = document.getElementById('v_capbox');
+      if (cb) cb.style.display = 'none';
+      var hb = document.getElementById('v_hist');
+      if (hb) hb.innerHTML = '';
+      if (btn){ btn.disabled = true; btn.style.opacity = '.55'; }
+    }
+    /* العدسة هي اللي بتجيب البيانات */
+    function loadAdv(name){
+      var sel = document.getElementById('v_worker');
+      var w = name || (sel ? (sel.value || '') : '');
+      if (!w){ advSheetOpen(); return; }
+      S.advLoaded = true;
+      setPending(false);
       refreshCap();
-      paintHist(name);
+      paintHist(w);
     }
     /* قائمة الموظفين: كل الأسماء مرة واحدة، أبجدي، والسكرول جوه القائمة
        نفسها عشان الإصبع يلف فيها من غير ما الصفحة كلها تتحرك. */
@@ -4821,11 +4860,15 @@ select:focus{border-color:#d4af37}
     var pickB = document.getElementById('v_pick');
     if (pickB) pickB.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); advSheetOpen(); };
     var lensB = document.getElementById('v_findsrch');
-    if (lensB) lensB.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); advSheetOpen(); };
-    if (selW) { pickName(selW.value || ''); paintHist(selW.value || ''); }
+    if (lensB) lensB.onclick = function(ev){ if (ev.preventDefault) ev.preventDefault(); loadAdv(); };
+    if (selW){
+      pickName(selW.value || '');
+      if (selW.value && (edCap || S.advLoaded)) loadAdv(selW.value);
+      else if (selW.value) setPending(true);
+      else setIdle();
+    }
     var dIn = document.getElementById('v_date');
-    if (dIn) dIn.onchange = function(){ refreshCap(); };
-    refreshCap();
+    if (dIn) dIn.onchange = function(){ if (S.advLoaded) refreshCap(); };
   }
 
 
