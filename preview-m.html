@@ -3366,7 +3366,7 @@ select:focus{border-color:#d4af37}
           self.disabled = true;
           call('adminSetBonusTiers', { adm: S.adm, tiers: tiers }, function(r){
             self.disabled = false;
-            if (r && r.ok) { S.admLists = null; loadAdmLists(); toast('الشرائح اتحفظت ✓'); return; }
+            if (r && r.ok) { loadAdmLists(); toast('الشرائح اتحفظت ✓'); return; }
             var e2 = r && r.error;
             var m2 = (e2 === 'pair') ? 'كل شريحة لازم يكون فيها الإيراد والبونص مع بعض'
               : (e2 === 'order') ? 'الإيراد لازم يزيد من شريحة للتانية'
@@ -3392,7 +3392,7 @@ select:focus{border-color:#d4af37}
           var stepS = function(){
             if (idxS >= listS.length || badS){
               self.disabled = false;
-              if (!badS){ toast('المرتبات اتحفظت ✓'); S.admLists = null; loadAdmLists(); }
+              if (!badS){ toast('المرتبات اتحفظت ✓'); loadAdmLists(); }
               return;
             }
             var one = listS[idxS++];
@@ -3418,7 +3418,7 @@ select:focus{border-color:#d4af37}
                  فالخانات تفضل فيها الأرقام المحفوظة مش فاضية */
               if (S.admLists && r.bonusTop) S.admLists.bonusTop = r.bonusTop;
               toast('بونص الدوري اتحفظ ✓');
-              S.admLists = null; loadAdmLists();
+              loadAdmLists();
               return;
             }
             var e3 = r && r.error;
@@ -3434,7 +3434,7 @@ select:focus{border-color:#d4af37}
           self.disabled = true;
           call('admBonusSwitch', { adm: S.adm, off: nowOff }, function(r){
             self.disabled = false;
-            if (r && r.ok) { S.admLists = null; loadAdmLists(); toast(nowOff ? 'البونص اتوقف ✓' : 'البونص رجع شغال ✓'); return; }
+            if (r && r.ok) { if (S.admLists) S.admLists.bonusOff = nowOff; loadAdmLists(); toast(nowOff ? 'البونص اتوقف ✓' : 'البونص رجع شغال ✓'); return; }
             toast('مش اتنفذ. جرب تاني');
           });
           return;
@@ -3670,7 +3670,7 @@ select:focus{border-color:#d4af37}
           call('adminSetWoStart', { adm: S.adm, start: wv, branch: wbr }, function(r){ self.disabled = false; done(r, 'رقم البداية اتحدد ✓'); });
           return;
         }
-        if (act === 'csave'){ var on = this.getAttribute('data-old'); var pEl = document.querySelector('.cp[data-old="' + on + '"]'); var fEl = document.querySelector('.cf[data-old="' + on + '"]'); var dEl = document.querySelector('.cd[data-old="' + on + '"]'); this.disabled = true; call('adminCustSvcSave', { adm: S.adm, name: on, price: toAsciiDigits((pEl && pEl.value) || ''), desc: (dEl && dEl.value) || '', from: !!(fEl && fEl.checked) }, function(r){ if (r && r.ok) { toast('اتحفظ ✓'); S.admLists = null; loadAdmLists(); return; } toast((r && r.error === 'auth') ? 'الجلسة خلصت. دخل باسورد الإدارة تاني.' : 'مش اتحفظ. جرب تاني'); render(); }); return; } if (act === 'cdel'){ var dn = this.getAttribute('data-old'); askConfirm({ title: 'حذف من قايمة العملاء', body: 'هتشيل <b>' + esc(dn) + '</b> من قايمة تطبيق العملاء.<br><span class="tiny">خدمات الموظفين مش هتتأثر.</span>', ok: 'احذف', run: function(){ call('adminCustSvcDel', { adm: S.adm, name: dn }, function(r){ S.cf = null; if (r && r.ok) { toast('اتشالت'); S.admLists = null; loadAdmLists(); return; } toast('مش اتشالت. جرب تاني'); render(); }); } }); render(); return; } if (act === 'cadd'){ var nE = document.getElementById('cn_name'), pE2 = document.getElementById('cn_price'); var dE = document.getElementById('cn_desc'), fE = document.getElementById('cn_from'); var nm = ((nE && nE.value) || '').replace(/s+/g, ' ').trim(); if (nm.length < 2) { toast('اكتب اسم الخدمة'); return; } this.disabled = true; call('adminCustSvcSave', { adm: S.adm, name: nm, price: toAsciiDigits((pE2 && pE2.value) || ''), desc: (dE && dE.value) || '', from: !!(fE && fE.checked) }, function(r){ if (r && r.ok) { toast('اتضافت ✓'); S.admLists = null; loadAdmLists(); return; } toast((r && r.error === 'auth') ? 'الجلسة خلصت' : 'مش اتنضافت. جرب تاني'); render(); }); return; } if (act === 'goratings'){ S.screen = 'ratings'; S.ratings = null; render(); loadRatings(); return; } if (act === 'add'){
+        if (act === 'csave'){ var on = this.getAttribute('data-old'); var pEl = document.querySelector('.cp[data-old="' + on + '"]'); var fEl = document.querySelector('.cf[data-old="' + on + '"]'); var dEl = document.querySelector('.cd[data-old="' + on + '"]'); this.disabled = true; call('adminCustSvcSave', { adm: S.adm, name: on, price: toAsciiDigits((pEl && pEl.value) || ''), desc: (dEl && dEl.value) || '', from: !!(fEl && fEl.checked) }, function(r){ if (r && r.ok) { toast('اتحفظ ✓'); loadAdmLists(); return; } toast((r && r.error === 'auth') ? 'الجلسة خلصت. دخل باسورد الإدارة تاني.' : 'مش اتحفظ. جرب تاني'); render(); }); return; } if (act === 'cdel'){ var dn = this.getAttribute('data-old'); askConfirm({ title: 'حذف من قايمة العملاء', body: 'هتشيل <b>' + esc(dn) + '</b> من قايمة تطبيق العملاء.<br><span class="tiny">خدمات الموظفين مش هتتأثر.</span>', ok: 'احذف', run: function(){ call('adminCustSvcDel', { adm: S.adm, name: dn }, function(r){ S.cf = null; if (r && r.ok) { toast('اتشالت'); loadAdmLists(); return; } toast('مش اتشالت. جرب تاني'); render(); }); } }); render(); return; } if (act === 'cadd'){ var nE = document.getElementById('cn_name'), pE2 = document.getElementById('cn_price'); var dE = document.getElementById('cn_desc'), fE = document.getElementById('cn_from'); var nm = ((nE && nE.value) || '').replace(/s+/g, ' ').trim(); if (nm.length < 2) { toast('اكتب اسم الخدمة'); return; } this.disabled = true; call('adminCustSvcSave', { adm: S.adm, name: nm, price: toAsciiDigits((pE2 && pE2.value) || ''), desc: (dE && dE.value) || '', from: !!(fE && fE.checked) }, function(r){ if (r && r.ok) { toast('اتضافت ✓'); loadAdmLists(); return; } toast((r && r.error === 'auth') ? 'الجلسة خلصت' : 'مش اتنضافت. جرب تاني'); render(); }); return; } if (act === 'goratings'){ S.screen = 'ratings'; S.ratings = null; render(); loadRatings(); return; } if (act === 'add'){
           var inp = document.getElementById('new_' + type);
           var v = (inp ? inp.value : '').trim();
           if (v.length < 2) { err.textContent = 'اكتب الاسم'; return; }
