@@ -228,7 +228,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-185317';
+  var BUILD = 'b20261219-190335';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4760,6 +4760,7 @@ select:focus{border-color:#d4af37}
                 var c1 = list[0];
                 applyCustomer(c1, r.car);
                 lastQ = '';   /* رقم قديم اتكتب قبل كده لازم يتفحص تاني */
+                showHistory(String(c1.phone || ''), document.getElementById('f_hint'));
                 h3.textContent = 'العميل: ' + (c1.name || '') + ' · غسلاته ' + (c1.count || 0) + ' من 6' + (c1.free_pending ? ' · الغسلة الجاية مجاناً' : '');
                 if (pk3) pk3.innerHTML = '';
                 return;
@@ -4795,6 +4796,29 @@ select:focus{border-color:#d4af37}
           var b2 = document.getElementById('f_brand'), p2 = document.getElementById('f_plate');
           if (b2 && j0.brand) b2.value = j0.brand;
           if (p2 && j0.plate) p2.value = j0.plate;
+        });
+      }
+      /* سطر تاريخ العميل: آخر عملية ودفعها، جوه نفس سطر الهنت — من غير أي بلوك جديد */
+      var _histSeq = 0;
+      function showHistory(phoneDigits, hintEl){
+        if (!hintEl || !phoneDigits) return;
+        var seq = ++_histSeq;
+        call('custJobs', { key: phoneDigits }, function(rj){
+          if (seq !== _histSeq) return;
+          if (!rj || !rj.ok || !rj.jobs || !rj.jobs.length) return;
+          var j0 = rj.jobs[0];
+          var mo = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+          var dtxt = '', m = String(j0.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (m) dtxt = String(Number(m[3])) + ' ' + (mo[Number(m[2]) - 1] || '');
+          var line = 'آخر مرة';
+          if (dtxt) line += ' ' + dtxt;
+          var wk = String(j0.work || j0.workRaw || '').trim();
+          if (wk) line += ' · ' + wk;
+          if (Number(j0.amount) > 0) line += ' · ' + j0.amount + ' ج';
+          var h = document.getElementById('f_hint');
+          if (!h) return;
+          var base = String(h.textContent || '').replace(/\s*·\s*آخر مرة[\s\S]*$/, '');
+          h.textContent = base + ' · ' + line;
         });
       }
       /* زرار العدسة: نفس البحث اللي بيحصل لوحده، بس بالطلب — مش بديل عنه. */
@@ -4860,6 +4884,7 @@ select:focus{border-color:#d4af37}
           if (names.length === 1) {
             applyCustomer({ name: names[0], phone: (c0 && c0.phone) || '', code: (c0 && c0.code) || '' }, r.car);
             fillCarFromHistory(digits, carSeq);
+            showHistory(digits, document.getElementById('f_hint'));
             h2.textContent = 'العميل: ' + names[0] + ' · غسلاته ' + (c0.count || 0) + ' من 6' +
               (c0.free_pending ? ' · الغسلة الجاية مجاناً' : '');
             /* العميل عنده هدية مستحقة: الموظف هو اللي يقرر — مش بتتطبق لوحدها */
