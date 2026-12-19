@@ -362,7 +362,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-201500';
+  var BUILD = 'b20261219-204800';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -556,12 +556,21 @@ select:focus{border-color:#d4af37}
     saveAcc:'save', editAcc:'edit', delAcc:'del', saveOther:'save',
     editExpense:'edit', delExpense:'del', editAdvance:'edit', delAdvance:'del' };
 
+  var _inflight = 0;   /* كام نداء سيرفر شغال دلوقتي — النبضة مابتبعتش وهو شغال */
+  var HB_API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
   function call(m, p, cb){
     /* في وضع البوابة مفيش أي نداء سيرفر: الاختبار بيتحكم في الحالة بنفسه،
        وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
     if (window.__gateMode) return;
     var done = false;
-    function finish(r){ if(done) return; done = true; cb(r || {ok:false, error:'no_response'}); }
+    _inflight++;
+    function finish(r){
+      if(done) return; done = true; _inflight = Math.max(0, _inflight - 1);
+      var res = r || {ok:false, error:'no_response'};
+      /* أي رد ناجح من السيرفر معناه النت رجع — الشريط يتشال على طول */
+      if (res && res.ok === true && S.offline) { try { onlineStripNow(); } catch (eOS) {} }
+      cb(res);
+    }
     var payload = { m: m, p: {} };
     var src = p || {};
     for (var k in src) { if (Object.prototype.hasOwnProperty.call(src, k)) payload.p[k] = src[k]; }
@@ -647,6 +656,86 @@ select:focus{border-color:#d4af37}
     var ofr = document.getElementById('offretry');
     if (ofr) ofr.onclick = function(){ ofr.disabled = true; ofr.textContent = 'بيحاول…'; S.offline = false; paintTopStrips(); boot(0); };
   }
+  /* ================= كشف قطع النت لحظة بلحظة =================
+     الشريط بيظهر لوحده أول ما النت يقطع، من غير تحديث ومن غير ما حد يدوس حاجة:
+     - حدث offline من المتصفح: الشريط على طول على أي شاشة مفتوحة.
+     - الحالة اللي الحدث بيفوتها (واي فاي شغال والنت مقطوع، فـ navigator.onLine
+       بيفضل true): نبضة صغيرة للسيرفر كل 30 ثانية بالكتير، بتشتغل بس والصفحة
+       ظاهرة، وبتقف وهي مخفية أو إحنا أوفلاين أو في عملية بتتحفظ.
+       اتنين فشل ورا بعض = الشريط يظهر.
+     - حدث online: الشريط يتشال ويرجع «N عملية مستنية» لو فيه حاجة في الطابور. */
+  var _hbTimer = null, _hbFails = 0, _hbBusy = false, _hbOn = false;
+
+  function offlineStripNow(){
+    if (S.offline) { try { paintTopStrips(); } catch (e0) {} return; }
+    var cached = null;
+    try { cached = readHomeCache(); } catch (e1) {}
+    S.offline = true;
+    S.offlineAt = (cached && cached.at) ? cached.at : 0;
+    _hbFails = 0;
+    /* مابنوقفش النبضة خالص: هي اللي بتعرف ترجّع الشريط لوحده لما النت يرجع
+       في الحالة اللي المتصفح فيها مش حاسس بقطع (واي فاي شغال ونت مقطوع). */
+    try { paintTopStrips(); } catch (e2) {}
+  }
+  function onlineStripNow(){
+    _hbFails = 0;
+    if (S.offline) { S.offline = false; S.offlineAt = 0; }
+    try { paintTopStrips(); } catch (e1) {}
+    if (S.screen && S.screen !== 'boot' && S.screen !== 'lock' && S.screen !== 'setup') {
+      try { outboxDrain(); } catch (e2) {}
+      hbStart();
+    }
+  }
+  function hbPing(cb){
+    var done = false, to = null, ctl = null;
+    function fin(ok){ if (done) return; done = true; if (to) clearTimeout(to); try { cb(ok); } catch (e) {} }
+    to = setTimeout(function(){ try { if (ctl) ctl.abort(); } catch (e) {} fin(false); }, 8000);
+    try {
+      ctl = window.AbortController ? new AbortController() : null;
+      fetch(HB_API + (HB_API.indexOf('?') < 0 ? '?' : '&') + 'hb=' + Date.now(),
+        { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function(){ fin(true); })
+        .catch(function(){ fin(false); });
+    } catch (e) { fin(false); }
+  }
+  function hbBeat(){
+    if (!_hbOn || document.hidden) return;
+    if (_draining || _hbBusy || _inflight > 0) return;
+    /* على شاشات الدخول مفيش داعي للنبضة إلا لو إحنا أوفلاين (بنحاول نرجع) */
+    if (!S.offline && (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup' || S.screen === 'emp')) return;
+    _hbBusy = true;
+    hbPing(function(ok){
+      _hbBusy = false;
+      if (ok) {
+        _hbFails = 0;
+        if (S.offline) onlineStripNow();   /* النت رجع: الشريط يتشال لوحده */
+        return;
+      }
+      _hbFails++;
+      if (_hbFails >= 2 && !S.offline) offlineStripNow();
+    });
+  }
+  function hbStart(){
+    _hbOn = true;
+    if (_hbTimer || document.hidden) return;
+    _hbTimer = setInterval(hbBeat, 30000);
+  }
+  function hbStop(){
+    _hbOn = false;
+    if (_hbTimer) { clearInterval(_hbTimer); _hbTimer = null; }
+  }
+  (function hbWatch(){
+    try {
+      window.addEventListener('offline', function(){ offlineStripNow(); });
+      window.addEventListener('online', function(){ onlineStripNow(); });
+      document.addEventListener('visibilitychange', function(){
+        if (document.hidden) { if (_hbTimer) { clearInterval(_hbTimer); _hbTimer = null; } }
+        else if (_hbOn && !S.offline) { hbStart(); }
+      });
+    } catch (e) {}
+    hbStart();
+  })();
+
   var _draining = false;
   function outboxDrain(){
     if (_draining) return;
@@ -1677,6 +1766,7 @@ select:focus{border-color:#d4af37}
   /* بعد باسورد الفرع: لو في موظفين مسجلين، بنسأل مين اللي بيدخل.
      الموظف مربوط بالجلسة، وكل عملية بتتسجل باسمه. */
   function enterApp(){
+    try { hbStart(); } catch (eHB) {}
     try { startMsgPoll(); } catch (eMP) {}
     /* نداء واحد بيجيب الميتا واليوم مع بعض (home) وبيتبعت بالتوازي مع
        empSession بدل ما نستنى الأربع نداءات ورا بعض. لو رجع أي حاجة غريبة
