@@ -2673,6 +2673,9 @@ select:focus{border-color:#d4af37}
              '<input class="nm" data-type="' + type + '" data-name="' + esc(list[i]) + '" value="' + esc(list[i]) + '">' +
              '<button data-act="save" data-type="' + type + '" data-name="' + esc(list[i]) + '">حفظ</button>' +
              '<button class="del" data-act="del" data-type="' + type + '" data-name="' + esc(list[i]) + '">حذف</button>' +
+             ((type === 'tech' || type === 'sup' || type === 'admin')
+               ? '<button class="secondary" data-act="acct" data-name="' + esc(list[i]) + '" style="padding:4px 10px">حساب</button>'
+               : '') +
              '</div>';
       }
       h += '<div class="admrow" style="margin-top:12px">' +
@@ -3004,6 +3007,10 @@ select:focus{border-color:#d4af37}
               : 'مش اتحفظت. جرب تاني';
             S.err = m2; err.textContent = m2; toast(m2);
           });
+          return;
+        }
+        if (act === 'acct'){
+          openWorker(self.getAttribute('data-name'), 'admlist');
           return;
         }
         if (act === 'salsave'){
@@ -3360,11 +3367,17 @@ select:focus{border-color:#d4af37}
     }
   }
 
-  function openWorker(name){
+  function openWorker(name, from){
     if (!name) return;
     S.worker = name; S.workerAcc = null; S.err = '';
+    S.workerFrom = from || 'daily';
     S.screen = 'worker'; render();
-    call('workerAccount', { worker: name, month: (S.day || '').slice(0, 7) }, function(r){
+    /* من الإدارة الحساب بيتقري بجلسة الإدارة، فبيفتح في أي وقت حتى لو اليوم مقفول */
+    var mth = (S.workerFrom === 'admlist') ? (function(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); })()
+                                            : (S.day || '').slice(0, 7);
+    var req = (S.workerFrom === 'admlist') ? { adm: S.adm, worker: name, month: mth }
+                                            : { worker: name, month: mth };
+    call('workerAccount', req, function(r){
       if (r && r.ok) { S.workerAcc = r; if (S.screen === 'worker') render(); }
       else { S.err = 'مش قادر أجيب حساب الموظف'; if (S.screen === 'worker') render(); }
     });
@@ -3424,7 +3437,10 @@ select:focus{border-color:#d4af37}
   }
 
   function bindWorker(){
-    document.getElementById('back').onclick = function(){ S.screen = 'daily'; render(); };
+    document.getElementById('back').onclick = function(){
+      if (S.workerFrom === 'admlist') { S.screen = 'admlist'; S.workerFrom = null; render(); return; }
+      S.screen = 'daily'; render();
+    };
   }
 
   function viewAdv(){
