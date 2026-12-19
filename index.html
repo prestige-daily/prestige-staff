@@ -3447,7 +3447,7 @@ select:focus{border-color:#d4af37}
   }
   function bindOffline(){
     var b = document.getElementById('retry');
-    if (b) b.onclick = function(){ b.disabled = true; b.textContent = 'بيحاول…'; boot(); };
+    if (b) b.onclick = function(){ b.disabled = true; b.textContent = 'بيحاول…'; boot(0); };
     var rl = document.getElementById('reload');
     if (rl) rl.onclick = function(){ location.reload(); };
   }
@@ -5203,7 +5203,7 @@ select:focus{border-color:#d4af37}
     }, 60);
   });
 
-  function boot(){
+  function boot(tries){
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
     S.token = saved || '';
@@ -5212,6 +5212,10 @@ select:focus{border-color:#d4af37}
       /* لو النداء نفسه فشل (شبكة/تحميل) مش إن السيرفر قال «مفيش باسورد»،
          منروحش لشاشة أول مرة — بنقول مش قادر أوصل ونحاول تاني */
       if (!r || r.ok === false){
+        /* بنعيد النداء مرتين قبل ما نقول مش قادر — شاشة «أول مرة» مبتظهرش
+           غير لما السيرفر يرد بنفسه إن مفيش باسورد */
+        var n = (tries || 0) + 1;
+        if (n <= 2) { S.screen = 'boot'; render(); setTimeout(function(){ boot(n); }, 2000 * n); return; }
         S.hasPass = true; S.screen = 'offline'; S.err = ''; render(); return;
       }
       S.hasPass = !!(r && r.hasPass);
