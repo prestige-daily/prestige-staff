@@ -362,7 +362,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-204800';
+  var BUILD = 'b20261219-214000';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -3084,11 +3084,19 @@ select:focus{border-color:#d4af37}
       if (!b64) { toast(isPdf ? 'الـ PDF مش جاهز' : 'الإكسل مش جاهز'); return; }
       var msg = c.waText || waDayText(c);
       function fallback(){
-        saveB64(name, b64, mime);
-        setTimeout(function(){
-          try { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); } catch (eW) {}
-          toast('الملف اتنزّل — افتح واتساب وارفق الملف من التنزيلات');
-        }, 600);
+        /* مفيش مشاركة ملفات: بننزّل الملف ونقول للموظف يرفقه بنفسه.
+           لو التنزيل نفسه مش ممكن (WebView من غير جسر) بنقولها بصراحة
+           ومابنفتحش واتساب برسالة من غير الملف. */
+        var ok = false;
+        try { ok = saveB64(name, b64, mime, { quiet: true }); } catch (eS) { ok = false; }
+        if (ok) {
+          setTimeout(function(){
+            try { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); } catch (eW) {}
+            toast('الملف اتنزّل — افتح واتساب وارفق الملف من التنزيلات');
+          }, 600);
+          return;
+        }
+        toast('مش قادر أحفظ الملف جوه التطبيق — استخدم «إرسال الرسالة» للنص، أو افتح البرنامج في المتصفح');
       }
       if (canShareFile()) {
         var f = null;
@@ -4913,19 +4921,42 @@ select:focus{border-color:#d4af37}
     });
   }
 
-  /* تنزيل ملف من نص base64 من غير أي لينك على النت */
-  function saveB64(name, b64, mime){
+  /* تنزيل ملف من نص base64 من غير أي لينك على النت.
+     داخل تطبيق الأندرويد (WebView) مفيش تنزيل من المتصفح، فبنستخدم الجسر
+     بتاع التطبيق لو موجود: PZApp.saveFile(الاسم، النوع، base64).
+     لو مفيش جسر ومفيش تنزيل، بنقول للموظف بصراحة — مش بنحوّل التنزيل رسالة. */
+  function inWebView(){
+    try { return /\bwv\b|; wv\)/.test(navigator.userAgent || '') || (!!window.PZApp && typeof window.PZApp.saveFile === 'function'); } catch (e) { return false; }
+  }
+  function saveB64(name, b64, mime, opts){
+    var quiet = !!(opts && opts.quiet);
+    if (!b64) { if (!quiet) toast('الملف مش جاهز'); return false; }
+    /* 1) جسر التطبيق */
     try {
-      var bin = atob(String(b64 || '')), len = bin.length, bytes = new Uint8Array(len);
-      for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-      var blob = new Blob([bytes], { type: mime });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click();
-      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
-      toast('بيتحمّل ✓');
-    } catch (e) { toast('مش قادر أنزّل الملف'); }
+      if (window.PZApp && typeof window.PZApp.saveFile === 'function') {
+        window.PZApp.saveFile(String(name || 'file'), String(mime || 'application/octet-stream'), String(b64));
+        if (!quiet) toast('اتحفظ في التنزيلات ✓');
+        return true;
+      }
+    } catch (eB) {}
+    /* 2) تنزيل عادي في المتصفح */
+    if (!inWebView()) {
+      try {
+        var bin = atob(String(b64 || '')), len = bin.length, bytes = new Uint8Array(len);
+        for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        var blob = new Blob([bytes], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+        if (!quiet) toast('بيتحمّل ✓');
+        return true;
+      } catch (e) { if (!quiet) toast('مش قادر أنزّل الملف'); return false; }
+    }
+    /* 3) جوه التطبيق ومفيش جسر: بنقول الحقيقة بدل ما نفتح واتساب */
+    if (!quiet) toast('الحفظ جوه التطبيق محتاج تحديث للتطبيق — استخدم «إرسال على واتساب» دلوقتي');
+    return false;
   }
 
   function viewReport(){
