@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-042843';
+  var BUILD = 'b20261219-045315';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -566,7 +566,7 @@ select:focus{border-color:#d4af37}
       '<button class="primary" id="go">دخول</button>' +
       '<button class="back" id="empreg" style="margin-top:14px;width:100%;text-align:center">تسجيل حساب موظف جديد</button>' +
       '<div class="foot">الشاشة دي للموظفين بس.</div>' +
-      '<button class="back" id="admgo" style="margin-top:18px;width:100%;text-align:center">إدارة القوائم</button>' +
+      '<button class="back" id="admgo" style="margin-top:18px;width:100%;text-align:center">إدارة النظام</button>' +
       '</div>';
   }
   function bindLock(){
@@ -2496,7 +2496,7 @@ select:focus{border-color:#d4af37}
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
-      '<h1 style="font-size:20px">إدارة القوائم</h1>' +
+      '<h1 style="font-size:20px">إدارة النظام</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">' +
       (has ? 'دخل باسورد الإدارة (مش باسورد الموظفين).'
            : 'أول مرة: اعمل باسورد للإدارة. ده باسورد تاني غير باسورد الموظفين.') + '</p>' +
@@ -2684,7 +2684,7 @@ select:focus{border-color:#d4af37}
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
-      '<h1 style="font-size:20px">إدارة القوائم</h1>' +
+      '<h1 style="font-size:20px">إدارة النظام</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">اللي بتشيله بيختفي من الفورم الجديد بس. العمليات القديمة بتفضل باسمها زي ما اتحفظت.</p>';
     h += '<button class="primary" data-act="goratings" style="margin:10px 0">تقييمات العملاء</button>';
     /* طرق الدفع: نفس القايمة اللي شاشات الإدخال بتقرا منها */
@@ -3452,7 +3452,7 @@ select:focus{border-color:#d4af37}
     h += '<div class="sec"><h2>حساب الشهر</h2>';
     if (salA === null){
       h += '<div class="bar"><div>المرتب</div><b>مش متسجل</b></div>' +
-           '<div class="tiny" style="line-height:1.8">المستحق مش بيتحسب لحد ما المرتب يتسجل من إدارة القوائم → المرتب الشهري.</div>';
+           '<div class="tiny" style="line-height:1.8">المستحق مش بيتحسب لحد ما المرتب يتسجل من إدارة النظام → المرتب الشهري.</div>';
     } else {
       h += '<div class="bar"><div>المرتب</div><b>' + money(salA) + '</b></div>' +
            '<div class="bar"><div>السلف</div><b>− ' + money(a.advancesTotal) + '</b></div>' +
