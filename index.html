@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-122131';
+  var BUILD = 'b20261219-122755';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -232,10 +232,11 @@ select:focus{border-color:#d4af37}
         .then(function(r){ return r.ok ? r.text() : ''; })
         .then(function(t){
           var v = String(t || '').trim().split('\n')[0].trim();
+          try { window.__cbGot = v; } catch (eG) {}
           if (!v || v === BUILD) { if (S.newBuild) { S.newBuild = ''; S._paintNow = true; render(); } return; }
-          if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); }
+          if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); try { window.__nb = S.newBuild; } catch (eN) {} }
         })
-        .catch(function(){});
+        .catch(function(e){ try { window.__cbErr = String((e && e.message) || e); } catch (eC) {} });
     } catch (e2) {}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
