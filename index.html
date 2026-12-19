@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-064240';
+  var BUILD = 'b20261219-064341';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -518,7 +518,18 @@ select:focus{border-color:#d4af37}
     app.innerHTML = html;
     if (after) after();
     bindChrome();
+    /* استرجاع مكان السكرول: الرسم بيصفّر السكرول، وبعد الرسم المحتوى ممكن يكون
+       لسه مش واخد ارتفاعه الكامل (لوجو/خطوط)، فبنرجّعه على طول وبعد أول فريم
+       وبعد لحظة صغيرة — عشان الموبايل مايفضلش فوق. */
     window.scrollTo(0, keepY);
+    if (keepY > 0) {
+      try {
+        requestAnimationFrame(function(){
+          window.scrollTo(0, keepY);
+          setTimeout(function(){ try { window.scrollTo(0, keepY); } catch (eS) {} }, 80);
+        });
+      } catch (eR) { setTimeout(function(){ try { window.scrollTo(0, keepY); } catch (eS2) {} }, 80); }
+    }
     S.rkey = rkey;
   }
   /* مفتاح الشاشة: لو هو هو، يبقى ده نفس الشاشة وبنرجّع السكرول مكانه.
