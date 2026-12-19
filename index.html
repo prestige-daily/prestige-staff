@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-045315';
+  var BUILD = 'b20261219-051130';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -326,6 +326,7 @@ select:focus{border-color:#d4af37}
             admMethods:null,
             admExpTypes:null,
             admSalaries:null,
+            msgs:null, msgReply:null, msgAdmin:null, msgText:'', msgTo:'',
             advOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
@@ -941,6 +942,7 @@ select:focus{border-color:#d4af37}
   /* بعد باسورد الفرع: لو في موظفين مسجلين، بنسأل مين اللي بيدخل.
      الموظف مربوط بالجلسة، وكل عملية بتتسجل باسمه. */
   function enterApp(){
+    try { startMsgPoll(); } catch (eMP) {}
     /* كل دخول بيسأل السيرفر: مين الموظف مربوط بالجلسة دي؟
        مش بنفتكر حساب من الدخول اللي قبله — عشان كده بعد الخروج
        خطوة الموظف بترجع تظهر دايمًا لو الفرع فيه موظفين. */
@@ -1122,12 +1124,78 @@ select:focus{border-color:#d4af37}
     });
   }
 
+  /* ===== رسايل الإدارة: نداء واحد كل دقيقة، هو نفسه اللي بيعلّم الحضور ===== */
+  var _msgTimer = null;
+  function startMsgPoll(){
+    if (_msgTimer) clearInterval(_msgTimer);
+    pollMsgs();
+    _msgTimer = setInterval(pollMsgs, 60000);
+  }
+  function pollMsgs(){
+    if (!S.token && !(S.mode === 'admin' && S.adm)) return;
+    if (S.mode === 'admin' && S.adm) {
+      call('msgListAdmin', { adm: S.adm }, function(r){
+        if (r && r.ok) { S.msgAdmin = r; if (S.screen === 'admlist') render(); }
+      });
+      return;
+    }
+    call('msgInbox', {}, function(r){
+      if (r && r.ok) { S.msgs = r.messages || []; render(); }
+    });
+  }
+  function msgCardHtml(){
+    var list = S.msgs || [];
+    if (!list.length) return '';
+    var m0 = list[0];
+    var h = '<div class="card" style="border:2px solid #d4af37;background:#171305;margin-bottom:10px">' +
+      '<div class="tiny" style="color:#d4af37;font-weight:700">رسالة من الإدارة</div>' +
+      '<div style="margin-top:6px;font-size:16px;line-height:1.8">' + esc(m0.text) + '</div>';
+    if (S.msgReply === m0.id) {
+      h += '<textarea id="msg_reply" rows="2" style="margin-top:10px;width:100%;background:#141414;border:1px solid #2a2a2a;border-radius:12px;color:#f5f1e8;padding:10px;font-family:inherit" placeholder="اكتب ردك"></textarea>' +
+        '<button class="primary" data-msgact="send" style="margin-top:8px">ابعت الرد</button>' +
+        '<button class="secondary" data-msgact="cancel" style="margin-top:8px">إلغاء</button>';
+    } else {
+      h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
+        '<button class="primary" data-msgact="ok" style="flex:1;min-width:90px">تمام</button>' +
+        '<button class="secondary" data-msgact="no" style="flex:1;min-width:90px">لا</button>' +
+        '<button class="secondary" data-msgact="other" style="flex:1;min-width:90px">رد آخر</button>' +
+        '</div>';
+    }
+    return h + '</div>';
+  }
+  function msgAdminHtml(){
+    var A2 = S.msgAdmin || { msgs: [], online: [] };
+    var h = '<div class="sec"><h2>الرسايل والموجودين دلوقتي</h2>';
+    var on = A2.online || [];
+    h += '<div class="tiny" style="line-height:1.8">موجود دلوقتي (' + on.length + '): ' +
+      (on.length ? on.map(function(o){ return esc(o.user) + (o.branch ? (' · ' + esc(o.branch)) : ''); }).join('، ') : 'مفيش حد فاتح التطبيق') + '</div>';
+    var people = (S.admLists && S.admLists.techs ? [] : []);
+    h += '<div class="admrow" style="margin-top:10px"><input id="msg_to" placeholder="اليوزر (مثال yoyo)" value="' + esc(S.msgTo || '') + '">' +
+         '<input id="msg_txt" placeholder="نص الرسالة" value="' + esc(S.msgText || '') + '"></div>' +
+         '<button class="primary" data-msgact="admin_send" style="margin-top:8px">ابعت للموظف</button>';
+    var L2 = A2.msgs || [];
+    h += '<div style="margin-top:12px">';
+    if (!L2.length) h += '<div class="empty">مفيش رسايل لسه</div>';
+    for (var i = 0; i < L2.length && i < 30; i++){
+      var m = L2[i];
+      var st = m.status === 'answered' ? ('اترد عليها' + (m.answer === 'ok' ? ' · تمام' : m.answer === 'no' ? ' · لا' : ''))
+             : (m.status === 'seen' ? 'اتشافت' : 'لسه ماوصلتش للعين');
+      h += '<div class="bar" style="align-items:flex-start"><div>' +
+        '<b>' + esc(m.to) + '</b> <span class="tiny">' + esc(st) + '</span>' +
+        '<div class="tiny" style="margin-top:2px">' + esc(m.text) + '</div>' +
+        (m.answerText ? ('<div class="tiny" style="color:#d4af37">رد: ' + esc(m.answerText) + '</div>') : '') +
+        '</div><b class="tiny" style="white-space:nowrap">' + esc(String(m.answeredAt || m.ts).slice(11, 16)) + '</b></div>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
   function viewDaily(){
     var t = S.totals || { total: 0, petty: 0, netCash: 0, methods: [], services: [], techs: [] };
     var m = S.meta || { branches: [] };
     /* عمودين على الكمبيوتر: colL الملخص والأزرار، colR العمليات والقوايم.
        على الموبايل زي ما هو بالظبط لأن الغلافين divs من غير تنسيق. */
-    var h = topBar() + '<div class="pad daypad"><div class="colL">';
+    var h = topBar() + '<div class="pad daypad"><div class="colL">' + msgCardHtml();
     var bsel;
     if (S.mode === 'admin') {
       var bl = [{ raw: '', label: 'كل الفروع' }];
@@ -1608,7 +1676,51 @@ select:focus{border-color:#d4af37}
     render();
   }
 
+  function bindMsgActions(){
+    var btns = document.querySelectorAll('[data-msgact]');
+    for (var i = 0; i < btns.length; i++){
+      btns[i].onclick = function(){
+        var act = this.getAttribute('data-msgact');
+        if (act === 'cancel'){ S.msgReply = null; render(); return; }
+        if (act === 'other'){ S.msgReply = (S.msgs && S.msgs[0]) ? S.msgs[0].id : null; render(); return; }
+        if (act === 'send'){
+          var ta = document.getElementById('msg_reply');
+          var txt = (ta && ta.value || '').trim();
+          if (!txt){ toast('اكتب الرد الأول'); return; }
+          this.disabled = true;
+          call('msgAnswer', { id: S.msgReply, answer: 'other', text: txt }, function(r){
+            if (r && r.ok){ S.msgReply = null; S.msgs = null; toast('الرد اتبعت ✓'); pollMsgs(); render(); return; }
+            toast('مش اتبعت. جرب تاني');
+          });
+          return;
+        }
+        if (act === 'ok' || act === 'no'){
+          var id0 = (S.msgs && S.msgs[0]) ? S.msgs[0].id : '';
+          this.disabled = true;
+          call('msgAnswer', { id: id0, answer: act }, function(r){
+            if (r && r.ok){ S.msgs = null; toast('اترد ✓'); pollMsgs(); render(); return; }
+            toast('مش اتبعت. جرب تاني');
+          });
+          return;
+        }
+        if (act === 'admin_send'){
+          var to = (document.getElementById('msg_to') || {}).value || '';
+          var tx = (document.getElementById('msg_txt') || {}).value || '';
+          if (!to.trim() || !tx.trim()){ toast('اكتب اليوزر والرسالة'); return; }
+          this.disabled = true;
+          call('msgSend', { adm: S.adm, to: to.trim().toLowerCase(), text: tx.trim() }, function(r){
+            if (r && r.ok){ toast('اتبعتت ✓'); S.msgAdmin = { msgs: r.msgs || [], online: (S.msgAdmin || {}).online || [] }; render(); return; }
+            var e = r && r.error;
+            toast(e === 'nouser' ? 'مفيش موظف باليوزر ده' : 'مش اتبعتت. جرب تاني');
+          });
+          return;
+        }
+      };
+    }
+  }
+
   function bindDaily(){
+    bindMsgActions();
     var sel = document.getElementById('branch');
     if (sel) sel.onchange = function(){
       S.branch = this.value;
@@ -2680,7 +2792,7 @@ select:focus{border-color:#d4af37}
 
   function custSvcHtml(){ var Lc = (S.admLists && S.admLists.custSvc) || []; var h = '<div class="sec"><h2>خدمات وأسعار العملاء (' + Lc.length + ')</h2><p class="tiny" style="line-height:1.8">قايمة تطبيق العملاء لوحدها — أي تعديل هنا مش بيأثر على خدمات الموظفين.</p>'; for (var i = 0; i < Lc.length; i++){ var x = Lc[i]; h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="flex:1 0 100%;font-weight:700;margin-bottom:4px">' + esc(x.name) + '</span><input class="cp" inputmode="decimal" data-old="' + esc(x.name) + '" placeholder="السعر" style="width:88px" value="' + (x.price ? esc(String(x.price)) : '') + '"><label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" class="cf" data-old="' + esc(x.name) + '"' + (x.from ? ' checked' : '') + '> يبدأ من</label><input class="cd" data-old="' + esc(x.name) + '" placeholder="الوصف" style="flex:1;min-width:120px" value="' + esc(x.desc || '') + '"><button data-act="csave" data-old="' + esc(x.name) + '">حفظ</button><button class="del" data-act="cdel" data-old="' + esc(x.name) + '">حذف</button></div>'; } h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0;margin-top:8px;border-top:1px solid rgba(255,255,255,.15)"><input id="cn_name" placeholder="اسم خدمة جديدة" style="flex:1;min-width:140px"><input id="cn_price" inputmode="decimal" placeholder="السعر" style="width:88px"><label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="cn_from"> يبدأ من</label><input id="cn_desc" placeholder="الوصف" style="flex:1;min-width:120px"><button data-act="cadd">إضافة</button></div></div>'; return h; }  function bindSec(key, h2, sec){ var open = !!(S.admOpen && S.admOpen[key]); h2.style.cursor = 'pointer'; h2.style.display = 'flex'; h2.style.justifyContent = 'space-between'; h2.style.alignItems = 'center'; h2.style.color = '#f5f1e8'; h2.style.fontWeight = '700'; h2.style.padding = '14px 2px'; h2.style.margin = '0'; h2.style.background = 'transparent'; h2.style.borderBottom = '1px solid rgba(255,255,255,.12)'; var _t = String(h2.textContent || ''); var _m = _t.match(/^(.*?)s*((d+))s*$/); if (_m) { h2.textContent = ''; var s1 = document.createElement('span'); s1.textContent = _m[1]; s1.style.color = '#f5f1e8'; var s2 = document.createElement('span'); s2.textContent = ' (' + _m[2] + ')'; s2.style.color = '#f0d585'; s2.style.fontWeight = '700'; h2.appendChild(s1); h2.appendChild(s2); } var arrow = document.createElement('span'); arrow.textContent = open ? '▾' : '▸'; arrow.style.cssText = 'font-size:16px;color:#f0d585;margin-inline-start:10px'; h2.appendChild(arrow); var body = document.createElement('div'); body.style.display = open ? 'block' : 'none'; while (h2.nextSibling) body.appendChild(h2.nextSibling); sec.appendChild(body); h2.addEventListener('click', function(){ S.admOpen = S.admOpen || {}; S.admOpen[key] = !S.admOpen[key]; body.style.display = S.admOpen[key] ? 'block' : 'none'; arrow.textContent = S.admOpen[key] ? '▾' : '▸'; }); } function collapseAdm(){ try{ var card = document.querySelector('.card'); if (!card) return; var secs = card.querySelectorAll('.sec'); for (var i = 0; i < secs.length; i++){ var sec = secs[i]; if (sec.getAttribute('data-col')) continue; var h2 = sec.querySelector('h2'); if (!h2) continue; sec.setAttribute('data-col', '1'); bindSec('c' + i, h2, sec); } }catch(e){} } function stars(n){ var s = ''; for (var i = 1; i <= 5; i++) s += (i <= n ? '★' : '☆'); return s; } function viewRatings(){ var R = S.ratings || { rows: [], mism: 0, total: 0, avgWork: 0, techs: [], sups: [] }; var h = topBar() + '<div class="sheet">' + '<button class="back" id="back">‹ رجوع</button>' + '<div class="card">'; h += '<h1 style="font-size:20px">تقييمات العملاء</h1>'; h += '<div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">' + '<div style="flex:1;min-width:120px;background:#1a1414;border:1px solid #5a2a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#ff8a80">' + R.mism + '</div>' + '<div class="tiny">عميل قال المبلغ مختلف</div></div>' + '<div style="flex:1;min-width:120px;background:#141a14;border:1px solid #2a5a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#a5d6a7">' + R.total + '</div>' + '<div class="tiny">تقييم · متوسط جودة ' + (R.avgWork || '-') + ' من 5</div></div></div>'; if (!R.rows.length) { h += '<p class="tiny" style="line-height:1.9">لسه مفيش تقييمات. أول ما عميل يقيّم خدمة بعد الدفع هيظهر هنا.</p>'; } for (var i = 0; i < R.rows.length; i++){ var r = R.rows[i]; var paid = r.amountPaid ? (r.amountPaid + ' ج') : '-'; var okTxt = r.mismatch ? ('<span style="color:#ff8a80;font-weight:700">مختلف' + (r.diff != null ? (' (' + (r.diff > 0 ? '+' : '') + r.diff + ' ج)') : '') + '</span>') : '<span style="color:#a5d6a7">مطابق ✓</span>'; h += '<div class="sec" style="border-top:1px solid rgba(255,255,255,.08);padding-top:10px;margin-top:10px">' + '<div style="display:flex;justify-content:space-between;font-weight:700;color:#f5f1e8"><span>' + esc(r.id) + '</span><span class="tiny" style="margin-inline-start:10px">' + esc(r.createdAt ? String(r.createdAt).slice(0, 10) : '') + '</span></div>' + '<div class="tiny" style="line-height:1.9;margin-top:4px">' + esc(r.branch) + ' · ' + esc(r.customer || 'عميل') + ' · ' + esc(r.phone) + '</div>' + '<div class="tiny" style="line-height:1.9">فني: ' + esc(r.tech || '-') + ' · مشرف: ' + esc(r.sup || '-') + '</div>' + '<div style="margin-top:6px;font-size:14px">المدفوع: <b>' + paid + '</b> · ' + okTxt + '</div>' + '<div class="tiny" style="line-height:2;margin-top:4px">جودة العمل ' + stars(r.qWork) + ' · تعامل الفني ' + stars(r.qTech) + ' · تعامل المشرف ' + stars(r.qSup) + '</div>' + (r.comment ? '<div class="tiny" style="margin-top:6px;line-height:1.9;color:#f0d585">“' + esc(r.comment) + '”</div>' : '') + '</div>'; } h += '<div class="sec"><h2>متوسطات الفنيين</h2>'; for (var t = 0; t < R.techs.length; t++){ var x = R.techs[t]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(x.name) + '</span><span class="tiny">جودة ' + x.work + ' · تعامل ' + x.tech + ' · ' + x.n + '</span></div>'; } h += '</div><div class="sec"><h2>متوسطات المشرفين</h2>'; for (var u = 0; u < R.sups.length; u++){ var y = R.sups[u]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(y.name) + '</span><span class="tiny" style="margin-inline-start:10px">جودة ' + y.work + ' · تعامل ' + y.sup + ' · ' + y.n + '</span></div>'; } h += '</div>'; return h + '</div></div>'; } function viewAdmList(){ setTimeout(function(){ collapseAdm(); }, 0); 
     var L = S.admLists || { techs: [], sups: [], services: [] };
-    var h = topBar() +
+    var h = topBar() + msgAdminHtml() +
       '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
@@ -2990,6 +3102,7 @@ select:focus{border-color:#d4af37}
   }
 
   function bindAdmList(){
+    bindMsgActions();
     document.getElementById('back').onclick = function(){
       /* حساب الإدارة بيرجع لليومية؛ باب القوائم القديم بيرجع لشاشة الدخول */
       if (S.mode === 'admin' && S.token) { S.screen = 'daily'; S.err = ''; render(); loadDay(); return; }
