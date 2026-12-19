@@ -5594,14 +5594,18 @@ select:focus{border-color:#d4af37}
       S.day = S.day || S.meta.today || S.meta.openDay || '';
     }
   }
-  /* preview-only hook: opens an admin screen with a minted admin token */
   var ADMQ = (location.search.match(/[?&]adm=([^&]+)/) || [])[1];
   var SCQ = (location.search.match(/[?&]screen=([a-z]+)/) || [])[1] || 'ratings';
-  if (ADMQ) setTimeout(function(){
-    S.adm = ADMQ; S.mode = 'admin'; S.branch = '';
-    if (SCQ === 'admlist') { S.admLists = null; loadAdmLists(); }
-    else { S.screen = 'ratings'; S.ratings = null; render(); loadRatings(); }
-  }, 900);
+  if (ADMQ) {
+    var _tries = 0;
+    var _go = function(){
+      S.adm = ADMQ; S.mode = 'admin'; S.branch = '';
+      if (SCQ === 'admlist') { S.admLists = null; loadAdmLists(); }
+      else { S.screen = 'ratings'; S.ratings = null; render(); loadRatings(); }
+      if (++_tries < 5) setTimeout(_go, 2000);
+    };
+    setTimeout(_go, 1500);
+  }
   boot();
 })();
 </script>
