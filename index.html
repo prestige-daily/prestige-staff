@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-082824';
+  var BUILD = 'b20261219-114152';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -517,6 +517,7 @@ select:focus{border-color:#d4af37}
     else if (S.screen === 'add') { html = viewAdd(); after = bindAdd; }
     app.innerHTML = html;
     if (after) after();
+    try { applyBonusMsgs(); } catch (eBM) {}
     bindChrome();
     /* استرجاع مكان السكرول: الرسم بيصفّر السكرول، وبعد الرسم المحتوى ممكن يكون
        لسه مش واخد ارتفاعه الكامل (لوجو/خطوط)، فبنرجّعه على طول وبعد أول فريم
@@ -2771,11 +2772,44 @@ select:focus{border-color:#d4af37}
     pw.onkeydown = function(e){ if (e.key === 'Enter') document.getElementById('ago').click(); };
   }
 
+  /* رسايل البونص: مفتوحة (تظهر) أو مقفولة (تختفي) — الاختيار محفوظ على الجهاز */
+  var BMSGKEY = 'prestige_bonus_msgs_v1';
+  function bonusMsgOpen(){
+    try { return localStorage.getItem(BMSGKEY) !== 'closed'; } catch (e) { return true; }
+  }
+  function setBonusMsgOpen(open){
+    try { localStorage.setItem(BMSGKEY, open ? 'open' : 'closed'); } catch (e) {}
+  }
+  function applyBonusMsgs(){
+    var app = document.getElementById('app');
+    if (!app) return;
+    var off = !bonusMsgOpen();
+    var els = app.querySelectorAll('div,p,span,b,i,em,strong,small,li,td');
+    for (var i = 0; i < els.length; i++){
+      var e = els[i];
+      if (e.children.length) continue;
+      if (e.closest && e.closest('#bmsgbox')) continue;
+      if (e.tagName === 'BUTTON' || (e.closest && e.closest('button'))) continue;
+      if (String(e.textContent || '').indexOf('بونص') < 0) continue;
+      e.style.display = off ? 'none' : '';
+    }
+  }
+  function bindBonusMsg(){
+    var cb = document.getElementById('bmsg');
+    if (!cb) return;
+    cb.onchange = function(){
+      setBonusMsgOpen(!!this.checked);
+      var st = document.getElementById('bmsgstate');
+      if (st) st.textContent = this.checked ? 'مفتوحة' : 'مقفولة';
+      applyBonusMsgs();
+      toast(this.checked ? 'رسايل البونص ظاهرة ✓' : 'رسايل البونص اتخفت ✓');
+    };
+  }
   function loadAdmLists(){
     /* أول حاجة: الشاشة تظهر على طول من غير ما نستنى السيرفر */
-    S.screen = 'admlist'; S.err = ''; render();
+    if (!S.admLists) { S.screen = 'admlist'; S.err = ''; render(); }
     call('admAll', { adm: S.adm }, function(r){
-      if (!r || !r.ok) { S.screen = 'adm'; S.err = 'الجلسة خلصت. دخل الباسورد تاني.'; render(); return; }
+      if (!r || !r.ok) { S.screen = 'admlist'; S.err = 'مش قادر أحدّث القوائم دلوقتي. جرّب تاني.'; render(); return; }
       S.admMethods = r.methodList || [];
       S.admExpTypes = r.expTypeAdmin || [];
       S.admSalaries = r.salaryList || [];
@@ -3112,6 +3146,10 @@ select:focus{border-color:#d4af37}
     h += '<button class="primary" data-act="btsave">حفظ الشرائح</button>' +
          '<button class="' + ((S.admLists && S.admLists.bonusOff) ? 'primary' : 'secondary') + '" data-act="btall" style="margin-top:8px">' +
          ((S.admLists && S.admLists.bonusOff) ? 'تشغيل البونص كله' : 'إيقاف البونص كله') + '</button>' +
+         '<div id="bmsgbox" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid rgba(240,213,133,.35);border-radius:12px;background:rgba(240,213,133,.06)">' +
+         '<input type="checkbox" id="bmsg" style="width:20px;height:20px;flex:none"' + (bonusMsgOpen() ? ' checked' : '') + '>' +
+         '<div style="flex:1"><div style="font-weight:700;color:#f5f1e8">رسايل البونص: <b id="bmsgstate" style="color:#f0d585">' + (bonusMsgOpen() ? 'مفتوحة' : 'مقفولة') + '</b></div>' +
+         '<div class="tiny" style="line-height:1.7;margin-top:2px">مفتوحة = كل رسايل البونص ظاهرة. مقفولة = مخفية من كل الشاشات.</div></div></div>' +
          '<div class="tiny" style="margin-top:8px;line-height:1.8">' +
          ((S.admLists && S.admLists.bonusOff) ? 'حالة البونص: <b>متوقف دلوقتي</b>.' : 'حالة البونص: <b>شغال دلوقتي</b>.') +
          '</div></div>';
@@ -3208,6 +3246,8 @@ select:focus{border-color:#d4af37}
   }
 
   function bindAdmList(){
+    bindBonusMsg();
+    applyBonusMsgs();
     bindMsgActions();
     document.getElementById('back').onclick = function(){
       /* حساب الإدارة بيرجع لليومية؛ باب القوائم القديم بيرجع لشاشة الدخول */
