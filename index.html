@@ -409,7 +409,7 @@ select:focus{border-color:#d4af37}
   function topBar(){
     var right = (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup') ? '' : '<button class="ghost" id="logout">خروج</button>';
     return '<div class="top"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
-      '<div class="btxt">برستيج<small>لوحة الموظفين</small></div></div>' + right + '</div>';
+      '<div class="btxt">برستيج<small>لوحة التشغيل</small></div></div>' + right + '</div>';
   }
 
   function render(){
@@ -489,7 +489,7 @@ select:focus{border-color:#d4af37}
     return topBar() +
       '<div class="lock">' +
       '<div class="logo">برستيج</div>' +
-      '<div class="sub">لوحة الموظفين</div>' +
+      '<div class="sub">لوحة التشغيل</div>' +
       '<p>دخل باسورد الموظفين</p>' +
       '<div class="field"><input id="pw" type="password" inputmode="text" autocomplete="current-password" placeholder="الباسورد"></div>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
