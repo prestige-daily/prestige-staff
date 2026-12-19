@@ -220,7 +220,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var TIMEOUT_MS = 90000;
+  var TIMEOUT_MS = 15000;
   var MAX_TRIES = 2;
   function makeRunner(){
     var self = { _s: null, _f: null };
@@ -444,6 +444,7 @@ select:focus{border-color:#d4af37}
     else if (S.screen === 'ded') { html = viewDed(); after = bindDed; }
     else if (S.screen === 'acc') { html = viewAcc(); after = bindAcc; }
     else if (S.screen === 'adm') { html = viewAdm(); after = bindAdm; }
+    else if (S.screen === 'offline') { html = viewOffline(); after = bindOffline; }
     else if (S.screen === 'admlist') { html = viewAdmList(); after = bindAdmList; }
     else if (S.screen === 'admreset') { html = viewAdmReset(); after = bindAdmReset; }
     else if (S.screen === 'emp') { html = viewEmp(); after = bindEmpStep; }
@@ -3436,6 +3437,21 @@ select:focus{border-color:#d4af37}
     return h;
   }
 
+  function viewOffline(){
+    return '<div class="wrap"><div class="card"><h2>مش قادر أوصل للسيرفر</h2>' +
+      '<p class="tiny" style="line-height:1.9">النت وصل الصفحة بس النداء للسيرفر مارجعش. ' +
+      'اتأكد من النت وجرب تاني — بياناتك زي ما هي.</p>' +
+      '<button class="primary" id="retry">جرب تاني</button>' +
+      '<button class="secondary" id="reload" style="margin-top:8px">اعمل تحديث للصفحة</button>' +
+      '</div></div>';
+  }
+  function bindOffline(){
+    var b = document.getElementById('retry');
+    if (b) b.onclick = function(){ b.disabled = true; b.textContent = 'بيحاول…'; boot(); };
+    var rl = document.getElementById('reload');
+    if (rl) rl.onclick = function(){ location.reload(); };
+  }
+
   function bindWorker(){
     document.getElementById('back').onclick = function(){
       if (S.workerFrom === 'admlist') { S.screen = 'admlist'; S.workerFrom = null; render(); return; }
@@ -5193,6 +5209,11 @@ select:focus{border-color:#d4af37}
     S.token = saved || '';
     /* الأول: الجلسة بس (سريع) عشان الشاشة تظهر على طول، وبعدين الداتا */
     call('boot', {}, function(r){
+      /* لو النداء نفسه فشل (شبكة/تحميل) مش إن السيرفر قال «مفيش باسورد»،
+         منروحش لشاشة أول مرة — بنقول مش قادر أوصل ونحاول تاني */
+      if (!r || r.ok === false){
+        S.hasPass = true; S.screen = 'offline'; S.err = ''; render(); return;
+      }
       S.hasPass = !!(r && r.hasPass);
       S.branchList = (r && r.branches) ? r.branches
         : ((r && r.branchPasses) ? r.branchPasses.map(function(x){ return x.branch; }) : []);
