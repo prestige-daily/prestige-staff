@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-123101';
+  var BUILD = 'b20261219-123236';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -466,8 +466,8 @@ select:focus{border-color:#d4af37}
   function topBar(){
     var banner = S.newBuild
       ? '<div class="newver" style="display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(240,213,133,.45);border-radius:12px;background:rgba(240,213,133,.10)">' +
-        '<div style="flex:1;line-height:1.6;color:#f5f1e8">فيه نسخة جديدة — اضغط تحديث للحصول عليها</div>' +
-        '<button class="primary" id="newvergo" style="flex:none;padding:8px 14px">تحديث</button></div>'
+        '<div style="flex:1 1 auto;min-width:0;line-height:1.7;color:#f5f1e8;white-space:normal">فيه نسخة جديدة — اضغط تحديث للحصول عليها</div>' +
+        '<button class="primary" id="newvergo" style="flex:0 0 auto;width:auto;max-width:38%;padding:8px 14px;white-space:nowrap">تحديث</button></div>'
       : '';
     var right = (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
     return '<div class="top" style="display:flex;align-items:center;justify-content:space-between"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
