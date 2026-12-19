@@ -923,10 +923,10 @@ select:focus{border-color:#d4af37}
   /* إشعار النسخة الجديدة: الشيم اللي فوق بيجيب رقم النسخة المنشورة، وهنا
      بنقارنه بنسختنا ونطلع الإشعار. مفيش إشعار لو الأرقام زي بعض. */
   function refreshNewBuildFlag(){
-    var v = '';
-    try { v = window.__newBuild || ''; } catch (e0) {}
-    if (!v) return;
-    if (v !== BUILD) { if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); } }
+    var v = '', mine = '';
+    try { v = window.__newBuild || ''; mine = window.__thisBuild || ''; } catch (e0) {}
+    if (!v || !mine) return;
+    if (v !== mine) { if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); } }
     else if (S.newBuild) { S.newBuild = ''; S._paintNow = true; render(); }
   }
   try { window.refreshNewBuildFlag = refreshNewBuildFlag; } catch (eRN) {}
