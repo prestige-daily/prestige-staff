@@ -232,11 +232,10 @@ select:focus{border-color:#d4af37}
         .then(function(r){ return r.ok ? r.text() : ''; })
         .then(function(t){
           var v = String(t || '').trim().split('\n')[0].trim();
-          try { window.__cbGot = v; } catch (eG) {}
-          if (!v || v === BUILD) { if (S.newBuild) { S.newBuild = ''; S._paintNow = true; render(); } return; }
-          if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); try { window.__nb = S.newBuild; } catch (eN) {} }
+          window.__newBuild = v;
+          window.__thisBuild = BUILD;
         })
-        .catch(function(e){ try { window.__cbErr = String((e && e.message) || e); } catch (eC) {} });
+        .catch(function(){});
     } catch (e2) {}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
@@ -921,10 +920,23 @@ select:focus{border-color:#d4af37}
     });
   }
 
+  /* إشعار النسخة الجديدة: الشيم اللي فوق بيجيب رقم النسخة المنشورة، وهنا
+     بنقارنه بنسختنا ونطلع الإشعار. مفيش إشعار لو الأرقام زي بعض. */
+  function refreshNewBuildFlag(){
+    var v = '';
+    try { v = window.__newBuild || ''; } catch (e0) {}
+    if (!v) return;
+    if (v !== BUILD) { if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); } }
+    else if (S.newBuild) { S.newBuild = ''; S._paintNow = true; render(); }
+  }
+  try { window.refreshNewBuildFlag = refreshNewBuildFlag; } catch (eRN) {}
+
   function bindChrome(){
     var nb = document.getElementById('newvergo');
     if (nb) nb.onclick = function(){ try { location.replace(location.pathname + '?b=' + encodeURIComponent(S.newBuild || Date.now())); } catch (eNB) { location.reload(); } };
     checkBuild();
+    setTimeout(refreshNewBuildFlag, 1200);
+    setTimeout(refreshNewBuildFlag, 2600);
     var out = document.getElementById('refresh');
     if (out) out.onclick = refreshApp;
     var mb = document.getElementById('menuBtn'), ov = document.getElementById('menuOv'), dr = document.getElementById('menuDr'), mx = document.getElementById('menuX'); function _closeM(){ if (dr) dr.classList.remove('on'); if (ov) ov.style.display = 'none'; } if (mb) mb.onclick = function(){ if (dr) dr.classList.add('on'); if (ov) ov.style.display = 'block'; }; if (ov) ov.onclick = _closeM; if (mx) mx.onclick = _closeM; var tb = document.querySelectorAll('.tab');
