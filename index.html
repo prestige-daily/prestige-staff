@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-124457';
+  var BUILD = 'b20261219-125054';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -417,6 +417,9 @@ select:focus{border-color:#d4af37}
     editExpense:'edit', delExpense:'del', editAdvance:'edit', delAdvance:'del' };
 
   function call(m, p, cb){
+    /* في وضع البوابة مفيش أي نداء سيرفر: الاختبار بيتحكم في الحالة بنفسه،
+       وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
+    if (window.__gateMode) return;
     var done = false;
     function finish(r){ if(done) return; done = true; cb(r || {ok:false, error:'no_response'}); }
     var payload = { m: m, p: {} };
@@ -955,12 +958,20 @@ select:focus{border-color:#d4af37}
       branchPasses: [{ branch: 'رشدي', set: true }], branches: ['رشدي'], autoClose: null, req: null, custSvc: [],
       bonusTiers: [{ t: 6500, b: 250, off: false }], bonusTop: [{ b: 750, off: false }], bonusOff: false };
     S.notes = { text: 'ملاحظات تجريبية طويلة. '.repeat(60) };
+    S.form = { method: 'cash', method2: 'fawry', split: false, name: 'عميل تجريبي', phone: '01000000000',
+      brand: 'ماركة', plate: 'ABC 123', bank: '', tech: 'فني ١', sup: 'مشرف ١',
+      work: 'غسيل داخلى و خارجى', amount: 150, amount2: '', petty: '', pettyNote: '', notes: '',
+      services: [{ s: 'غسيل داخلى و خارجى', p: 150 }], type: 'سيارة', motor: false };
+    S.searchMode = 'cust'; S.q = 'عميل';
+    S.results = [];
+    for (var gi = 1; gi <= 25; gi++) S.results.push({ id: 'c' + gi, name: 'عميل ' + gi, phone: '0100000000' + (gi % 10),
+      brand: 'ماركة', plate: 'ABC ' + gi, visits: gi, total: gi * 100, last: '2026-12-20' });
   }
   function gateMeasure(label, out){
     var y0 = Math.round(window.scrollY), h0 = document.documentElement.scrollHeight;
     return function(){
       var y1 = Math.round(window.scrollY);
-      out.frames.push({ step: label, y0: y0, y1: y1, h0: h0, h1: document.documentElement.scrollHeight });
+      out.frames.push({ step: label, y0: y0, y1: y1, h0: h0, h1: document.documentElement.scrollHeight, scr: S.screen });
       if (y1 !== y0) out.moved = true;
     };
   }
@@ -969,8 +980,9 @@ select:focus{border-color:#d4af37}
     try { window.__gate = out; } catch (e0) {}
     function sl(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
     (async function(){
+      window.__gateMode = true;
       gateFixture();
-      var screens = ['daily', 'admlist', 'pety', 'notes', 'worker', 'ratings', 'report'];
+      var screens = ['daily', 'job', 'search', 'admlist', 'pety', 'notes', 'worker', 'ratings', 'report'];
       for (var i = 0; i < screens.length; i++){
         var sc = screens[i], res = { screen: sc, frames: [], moved: false };
         try {
@@ -995,6 +1007,7 @@ select:focus{border-color:#d4af37}
         } catch (eS) { res.error = String((eS && (eS.stack || eS.message)) || eS).slice(0, 300); out.errors.push(sc + ': ' + res.error); }
         out.screens.push(res);
       }
+      window.__gateMode = false;
       out.done = true;
     })();
     return out;
