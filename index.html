@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-125931';
+  var BUILD = 'b20261219-131816';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -983,7 +983,7 @@ select:focus{border-color:#d4af37}
     (async function(){
       window.__gateMode = true;
       gateFixture();
-      var screens = ['daily', 'job', 'search', 'admlist', 'about', 'pety', 'notes', 'worker', 'ratings', 'report'];
+      var screens = ['daily', 'job', 'search', 'admlist', 'about', 'pety', 'notes', 'worker', 'ratings', 'report', 'adv'];
       for (var i = 0; i < screens.length; i++){
         var sc = screens[i], res = { screen: sc, frames: [], moved: false };
         try {
@@ -3940,6 +3940,9 @@ select:focus{border-color:#d4af37}
       '<div class="field"><label>التاريخ</label><input id="v_date" type="date" value="' + esc(S.day) + '" readonly>' +
       '<div class="tiny">اليوم المفتوح — مفيش تسجيل على يوم تاني</div></div>' +
       '</div>' +
+      '<div id="v_capbox" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(240,213,133,.35);border-radius:12px;background:rgba(240,213,133,.07);line-height:1.9">' +
+      '<div id="v_cap" style="color:#f0d585;font-weight:700">…</div>' +
+      '<div id="v_cap2" class="tiny" style="color:#8f8a7d"></div></div>' +
       '<div class="field"><label>ملاحظة (لو حبت)</label><input id="v_note" autocomplete="off" placeholder="مثال: سلفة نص الشهر" value="' + (edA ? esc(edA.note || '') : '') + '"></div>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
       '</div></div>' +
@@ -3949,6 +3952,36 @@ select:focus{border-color:#d4af37}
   function bindAdv(){
     document.getElementById('back').onclick = function(){ S.screen = 'daily'; render(); loadDay(); };
     var btn = document.getElementById('vsave');
+    var edCap = S.advEdit || null;
+    /* صندوق أقصى حد للسلفة: بيتحسب من مرتب الموظف واليوم اللي عدّى، وبيتحدث
+       أول ما الموظف يتغير. لو المتاح صفر الزر بيتقفل. */
+    function setCap(txt, sub, ok){
+      var box = document.getElementById('v_capbox');
+      var t = document.getElementById('v_cap'), t2 = document.getElementById('v_cap2');
+      if (!box) return;
+      box.style.display = 'block';
+      if (t) { t.textContent = txt; t.style.color = ok ? '#f0d585' : '#ff9c8a'; }
+      if (t2) t2.textContent = sub || '';
+      btn.disabled = !ok;
+      btn.style.opacity = ok ? '1' : '.55';
+    }
+    function refreshCap(){
+      if (edCap) { setCap('تعديل سلفة مسجلة', 'الحد الأقصى بيتطبق على السلف الجديدة بس', true); return; }
+      var wEl = document.getElementById('v_worker');
+      var dEl = document.getElementById('v_date');
+      var w = (wEl && wEl.value) || '';
+      var d = (dEl && dEl.value) || S.day;
+      if (!w) { setCap('أقصى حد للسلفة: —', 'اختار الموظف الأول', false); return; }
+      setCap('بنحسب أقصى حد للسلفة…', '', false);
+      call('advLimit', { worker: w, date: d }, function(r){
+        if (!r || !r.ok) { setCap('مش قادر أحسب الحد الأقصى', 'جرب تاني', false); return; }
+        if (r.blocked) { setCap('مفيش سلفة من يوم 1 لحد يوم 9 في الشهر', 'السلف بتفتح من يوم 10', false); return; }
+        if (r.cap === null || r.cap === undefined) { setCap('مفيش سلفة قبل ما يتسجل مرتبك', 'كلم الإدارة تسجل مرتبك', false); return; }
+        var left = Number(r.left || 0);
+        if (!(left > 0)) { setCap('مفيش متاح لك سلفة الشهر ده', 'وصلت للحد الأقصى ' + money(r.cap), false); return; }
+        setCap('أقصى حد للسلفة: ' + money(left), 'من أصل ' + money(r.cap) + ' · سلفت الشهر ده ' + money(r.taken || 0), true);
+      });
+    }
     btn.onclick = function(){
       var v = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
       var worker = v('v_worker'), amount = toAsciiDigits(v('v_amount')).trim();
@@ -3972,11 +4005,18 @@ select:focus{border-color:#d4af37}
           return;
         }
         var map = { worker: 'اختار الموظف', amount: 'المبلغ غلط', date: 'التاريخ غلط',
-                    branch: 'اختار الفرع', closed: 'اليوم مقفول — مفيش تسجيل' };
-        var m2 = (r && map[r.error]) ? map[r.error] : 'مش اتسجلت. جرب تاني';
+                    branch: 'اختار الفرع', closed: 'اليوم مقفول — مفيش تسجيل',
+                    advdays: 'مفيش سلفة من يوم 1 لحد يوم 9 في الشهر — السلف بتفتح من يوم 10',
+                    advcap: 'المبلغ أكبر من أقصى حد مسموح', advnosal: 'مفيش مرتب مسجل — مفيش سلفة' };
+        var m2 = (r && r.msg) ? r.msg : ((r && map[r.error]) ? map[r.error] : 'مش اتسجلت. جرب تاني');
         err.textContent = m2; toast(m2);
       });
     };
+    var selW = document.getElementById('v_worker');
+    if (selW) selW.onchange = function(){ refreshCap(); };
+    var dIn = document.getElementById('v_date');
+    if (dIn) dIn.onchange = function(){ refreshCap(); };
+    refreshCap();
     document.getElementById('v_amount').focus();
   }
 
