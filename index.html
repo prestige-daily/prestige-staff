@@ -270,6 +270,7 @@ select:focus{border-color:#d4af37}
             acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false, accEdit:null,
             admMethods:null,
             admExpTypes:null,
+            admSalaries:null,
             advOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
@@ -2326,7 +2327,7 @@ select:focus{border-color:#d4af37}
       '<div class="card">' +
       '<h1 style="font-size:20px">جزاءات</h1>' +
       '<div class="field"><label>الفني أو المشرف</label><select id="k_worker">' +
-        opts((m.techs || []).concat(m.sups || []), lastTech(), 'اختار الفني أو المشرف') + '</select></div>' +
+        opts((m.techs || []).concat(m.sups || []).concat(m.admins || []), lastTech(), 'اختار الفني أو المشرف أو الإداري') + '</select></div>' +
       '<div class="field"><label>الخصم بكام يوم</label>' +
       '<div class="seg" id="k_quick">' +
       '<button type="button" data-d="0.5">نص يوم</button>' +
@@ -2406,7 +2407,7 @@ select:focus{border-color:#d4af37}
 
 
   /* ================= إدارة | admin ================= */
-  var ADM_TYPES = [['tech', 'الفنيين'], ['sup', 'المشرفين'], ['service', 'الخدمات']];
+  var ADM_TYPES = [['tech', 'الفنيين'], ['sup', 'المشرفين'], ['admin', 'الإداريين'], ['service', 'الخدمات']];
 
   function viewAdm(){
     if (S.admHas === null) return topBar() + '<div class="spin"></div>';
@@ -2484,9 +2485,13 @@ select:focus{border-color:#d4af37}
       S.admExpTypes = (rt && rt.ok && rt.types) ? rt.types : [];
       if (S.screen === 'admlist') render();
     });
+    call('admSalaries', { adm: S.adm }, function(rs){
+      S.admSalaries = (rs && rs.ok && rs.people) ? rs.people : [];
+      if (S.screen === 'admlist') render();
+    });
     call('adminLists', { adm: S.adm }, function(r){
       if (!r || !r.ok) { S.screen = 'adm'; S.err = 'الجلسة خلصت. دخل الباسورد تاني.'; render(); return; }
-      S.admLists = { techs: r.techs || [], sups: r.sups || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [] };
+      S.admLists = { techs: r.techs || [], sups: r.sups || [], admins: r.admins || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [] };
       S.screen = 'admlist'; S.err = ''; render();
     });
   }
@@ -2597,7 +2602,7 @@ select:focus{border-color:#d4af37}
   }
 
   function admKey(type){
-    return type === 'tech' ? 'techs' : (type === 'sup' ? 'sups' : (type === 'csvc' ? 'custSvc' : 'services'));
+    return type === 'tech' ? 'techs' : (type === 'sup' ? 'sups' : (type === 'admin' ? 'admins' : (type === 'csvc' ? 'custSvc' : 'services')));
   }
 
   function custSvcHtml(){ var Lc = (S.admLists && S.admLists.custSvc) || []; var h = '<div class="sec"><h2>خدمات وأسعار العملاء (' + Lc.length + ')</h2><p class="tiny" style="line-height:1.8">قايمة تطبيق العملاء لوحدها — أي تعديل هنا مش بيأثر على خدمات الموظفين.</p>'; for (var i = 0; i < Lc.length; i++){ var x = Lc[i]; h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span style="flex:1 0 100%;font-weight:700;margin-bottom:4px">' + esc(x.name) + '</span><input class="cp" inputmode="decimal" data-old="' + esc(x.name) + '" placeholder="السعر" style="width:88px" value="' + (x.price ? esc(String(x.price)) : '') + '"><label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" class="cf" data-old="' + esc(x.name) + '"' + (x.from ? ' checked' : '') + '> يبدأ من</label><input class="cd" data-old="' + esc(x.name) + '" placeholder="الوصف" style="flex:1;min-width:120px" value="' + esc(x.desc || '') + '"><button data-act="csave" data-old="' + esc(x.name) + '">حفظ</button><button class="del" data-act="cdel" data-old="' + esc(x.name) + '">حذف</button></div>'; } h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0;margin-top:8px;border-top:1px solid rgba(255,255,255,.15)"><input id="cn_name" placeholder="اسم خدمة جديدة" style="flex:1;min-width:140px"><input id="cn_price" inputmode="decimal" placeholder="السعر" style="width:88px"><label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="cn_from"> يبدأ من</label><input id="cn_desc" placeholder="الوصف" style="flex:1;min-width:120px"><button data-act="cadd">إضافة</button></div></div>'; return h; }  function bindSec(key, h2, sec){ var open = !!(S.admOpen && S.admOpen[key]); h2.style.cursor = 'pointer'; h2.style.display = 'flex'; h2.style.justifyContent = 'space-between'; h2.style.alignItems = 'center'; h2.style.color = '#f5f1e8'; h2.style.fontWeight = '700'; h2.style.padding = '14px 2px'; h2.style.margin = '0'; h2.style.background = 'transparent'; h2.style.borderBottom = '1px solid rgba(255,255,255,.12)'; var _t = String(h2.textContent || ''); var _m = _t.match(/^(.*?)s*((d+))s*$/); if (_m) { h2.textContent = ''; var s1 = document.createElement('span'); s1.textContent = _m[1]; s1.style.color = '#f5f1e8'; var s2 = document.createElement('span'); s2.textContent = ' (' + _m[2] + ')'; s2.style.color = '#f0d585'; s2.style.fontWeight = '700'; h2.appendChild(s1); h2.appendChild(s2); } var arrow = document.createElement('span'); arrow.textContent = open ? '▾' : '▸'; arrow.style.cssText = 'font-size:16px;color:#f0d585;margin-inline-start:10px'; h2.appendChild(arrow); var body = document.createElement('div'); body.style.display = open ? 'block' : 'none'; while (h2.nextSibling) body.appendChild(h2.nextSibling); sec.appendChild(body); h2.addEventListener('click', function(){ S.admOpen = S.admOpen || {}; S.admOpen[key] = !S.admOpen[key]; body.style.display = S.admOpen[key] ? 'block' : 'none'; arrow.textContent = S.admOpen[key] ? '▾' : '▸'; }); } function collapseAdm(){ try{ var card = document.querySelector('.card'); if (!card) return; var secs = card.querySelectorAll('.sec'); for (var i = 0; i < secs.length; i++){ var sec = secs[i]; if (sec.getAttribute('data-col')) continue; var h2 = sec.querySelector('h2'); if (!h2) continue; sec.setAttribute('data-col', '1'); bindSec('c' + i, h2, sec); } }catch(e){} } function stars(n){ var s = ''; for (var i = 1; i <= 5; i++) s += (i <= n ? '★' : '☆'); return s; } function viewRatings(){ var R = S.ratings || { rows: [], mism: 0, total: 0, avgWork: 0, techs: [], sups: [] }; var h = topBar() + '<div class="sheet">' + '<button class="back" id="back">‹ رجوع</button>' + '<div class="card">'; h += '<h1 style="font-size:20px">تقييمات العملاء</h1>'; h += '<div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">' + '<div style="flex:1;min-width:120px;background:#1a1414;border:1px solid #5a2a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#ff8a80">' + R.mism + '</div>' + '<div class="tiny">عميل قال المبلغ مختلف</div></div>' + '<div style="flex:1;min-width:120px;background:#141a14;border:1px solid #2a5a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#a5d6a7">' + R.total + '</div>' + '<div class="tiny">تقييم · متوسط جودة ' + (R.avgWork || '-') + ' من 5</div></div></div>'; if (!R.rows.length) { h += '<p class="tiny" style="line-height:1.9">لسه مفيش تقييمات. أول ما عميل يقيّم خدمة بعد الدفع هيظهر هنا.</p>'; } for (var i = 0; i < R.rows.length; i++){ var r = R.rows[i]; var paid = r.amountPaid ? (r.amountPaid + ' ج') : '-'; var okTxt = r.mismatch ? ('<span style="color:#ff8a80;font-weight:700">مختلف' + (r.diff != null ? (' (' + (r.diff > 0 ? '+' : '') + r.diff + ' ج)') : '') + '</span>') : '<span style="color:#a5d6a7">مطابق ✓</span>'; h += '<div class="sec" style="border-top:1px solid rgba(255,255,255,.08);padding-top:10px;margin-top:10px">' + '<div style="display:flex;justify-content:space-between;font-weight:700;color:#f5f1e8"><span>' + esc(r.id) + '</span><span class="tiny" style="margin-inline-start:10px">' + esc(r.createdAt ? String(r.createdAt).slice(0, 10) : '') + '</span></div>' + '<div class="tiny" style="line-height:1.9;margin-top:4px">' + esc(r.branch) + ' · ' + esc(r.customer || 'عميل') + ' · ' + esc(r.phone) + '</div>' + '<div class="tiny" style="line-height:1.9">فني: ' + esc(r.tech || '-') + ' · مشرف: ' + esc(r.sup || '-') + '</div>' + '<div style="margin-top:6px;font-size:14px">المدفوع: <b>' + paid + '</b> · ' + okTxt + '</div>' + '<div class="tiny" style="line-height:2;margin-top:4px">جودة العمل ' + stars(r.qWork) + ' · تعامل الفني ' + stars(r.qTech) + ' · تعامل المشرف ' + stars(r.qSup) + '</div>' + (r.comment ? '<div class="tiny" style="margin-top:6px;line-height:1.9;color:#f0d585">“' + esc(r.comment) + '”</div>' : '') + '</div>'; } h += '<div class="sec"><h2>متوسطات الفنيين</h2>'; for (var t = 0; t < R.techs.length; t++){ var x = R.techs[t]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(x.name) + '</span><span class="tiny">جودة ' + x.work + ' · تعامل ' + x.tech + ' · ' + x.n + '</span></div>'; } h += '</div><div class="sec"><h2>متوسطات المشرفين</h2>'; for (var u = 0; u < R.sups.length; u++){ var y = R.sups[u]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(y.name) + '</span><span class="tiny" style="margin-inline-start:10px">جودة ' + y.work + ' · تعامل ' + y.sup + ' · ' + y.n + '</span></div>'; } h += '</div>'; return h + '</div></div>'; } function viewAdmList(){ setTimeout(function(){ collapseAdm(); }, 0); 
@@ -2828,6 +2833,18 @@ select:focus{border-color:#d4af37}
            '</div>';
     }
     h += '<button class="primary" data-act="btopsave">حفظ بونص الدوري</button></div>';
+    /* المرتب الشهري لكل الناس: فنيين ومشرفين وإداريين */
+    var salP = S.admSalaries || [];
+    h += '<div class="sec"><h2>المرتب الشهري (' + salP.length + ')</h2>' +
+         '<p class="tiny" style="line-height:1.8">مرتب كل واحد في الشهر. سيب الخانة فاضية لو لسه مش متسجل — والمستحق في حساب الشخص مش بيتحسب غير لما المرتب يتكتب. تقدر تعدّل أي وقت.</p>';
+    for (var sp = 0; sp < salP.length; sp++){
+      var s1 = salP[sp];
+      h += '<div class="admrow"><span style="flex:1;font-weight:700">' + esc(s1.name) + '</span>' +
+           '<input id="sal_' + sp + '" data-salname="' + esc(s1.name) + '" inputmode="decimal" autocomplete="off" value="' +
+           (s1.salary === null || s1.salary === undefined ? '' : String(s1.salary)) + '" placeholder="المرتب">' +
+           '</div>';
+    }
+    h += '<button class="primary" data-act="salsave">حفظ المرتبات</button></div>';
     var ac = (S.admLists && S.admLists.autoClose) || null;
     var acN = (ac && ac.triggers && ac.triggers.length) ? ac.triggers.length : 0;
     h += '<div class="sec"><h2>الإقفال التلقائي</h2>' +
@@ -2971,6 +2988,29 @@ select:focus{border-color:#d4af37}
               : 'مش اتحفظت. جرب تاني';
             S.err = m2; err.textContent = m2; toast(m2);
           });
+          return;
+        }
+        if (act === 'salsave'){
+          var sins = document.querySelectorAll('[data-salname]');
+          var listS = [];
+          for (var si = 0; si < sins.length; si++){
+            listS.push({ worker: sins[si].getAttribute('data-salname'), amount: toAsciiDigits(sins[si].value || '').trim() });
+          }
+          self.disabled = true;
+          var idxS = 0, badS = false;
+          var stepS = function(){
+            if (idxS >= listS.length || badS){
+              self.disabled = false;
+              if (!badS){ toast('المرتبات اتحفظت ✓'); S.admLists = null; loadAdmLists(); }
+              return;
+            }
+            var one = listS[idxS++];
+            call('admSalarySet', { adm: S.adm, worker: one.worker, amount: one.amount }, function(r){
+              if (!r || !r.ok){ badS = true; toast('مش اتحفظ. جرب تاني'); self.disabled = false; return; }
+              stepS();
+            });
+          };
+          stepS();
           return;
         }
         if (act === 'btopsave'){
@@ -3313,9 +3353,19 @@ select:focus{border-color:#d4af37}
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card"><h1 style="font-size:20px">حساب ' + esc(S.worker || '') + '</h1>';
     if (!a) { h += '<div class="empty">' + esc(S.err || 'بيتحمّل...') + '</div></div></div>'; return h; }
-    h += '<p class="tiny" style="margin-top:6px">شهر ' + esc(a.month) + '</p>' +
-         '<div class="dayhead"><div class="big">' + money(a.advancesTotal) + '</div>' +
-         '<div class="dsub">سلف الشهر · جزاءات ' + esc(String(a.daysTotal)) + ' يوم</div></div>';
+    h += '<p class="tiny" style="margin-top:6px">شهر ' + esc(a.month) + '</p>';
+    var salA = (a.salary === null || a.salary === undefined) ? null : Number(a.salary);
+    h += '<div class="sec"><h2>حساب الشهر</h2>';
+    if (salA === null){
+      h += '<div class="bar"><div>المرتب</div><b>مش متسجل</b></div>' +
+           '<div class="tiny" style="line-height:1.8">المستحق مش بيتحسب لحد ما المرتب يتسجل من إدارة القوائم → المرتب الشهري.</div>';
+    } else {
+      h += '<div class="bar"><div>المرتب</div><b>' + money(salA) + '</b></div>' +
+           '<div class="bar"><div>السلف</div><b>− ' + money(a.advancesTotal) + '</b></div>' +
+           '<div class="bar"><div>الجزاءات (' + esc(String(a.daysTotal)) + ' يوم × ' + money(a.dayRate || 0) + ')</div><b>− ' + money(a.deductionsMoney || 0) + '</b></div>' +
+           '<div class="bar" style="border-top:1px solid #d4af37"><div><b>المستحق</b></div><b>' + money(a.due) + '</b></div>';
+    }
+    h += '</div>';
     h += '<div class="sec"><h2>السلف</h2>';
     if (!a.advances.length) h += '<div class="empty">مفيش سلف الشهر ده</div>';
     for (var i = 0; i < a.advances.length; i++){
@@ -3331,7 +3381,7 @@ select:focus{border-color:#d4af37}
            '<b>' + esc(a.deductions[j].daysLabel) + '</b></div>';
     }
     if (a.techExpenses && a.techExpenses.length){
-      h += '</div><div class="sec"><h2>نسب الشهر</h2>' +
+      h += '</div><div class="sec"><h2>نسب الشهر <span class="tiny">(بتتدفع في يومها — مش داخلة في المستحق)</span></h2>' +
            '<div class="bar"><div>إجمالي النسب المسجلة باسمه</div><b>' + money(a.techExpensesTotal || 0) + '</b></div>';
       for (var tx = 0; tx < a.techExpenses.length; tx++){
         h += '<div class="bar"><div>' + esc(a.techExpenses[tx].dateAr) +
@@ -3356,7 +3406,7 @@ select:focus{border-color:#d4af37}
 
   function viewAdv(){
     var m = S.meta || { techs: [], sups: [] };
-    var people = (m.techs || []).concat(m.sups || []);
+    var people = (m.techs || []).concat(m.sups || []).concat(m.admins || []);
     var edA = S.advEdit || null;
     return topBar() +
       '<div class="sheet">' +
