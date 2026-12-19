@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-170744';
+  var BUILD = 'b20261219-171633';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4508,13 +4508,11 @@ select:focus{border-color:#d4af37}
       '<input id="f_code" inputmode="numeric" autocomplete="off" placeholder="كود العميل (6 أرقام) — من تطبيق العملاء" style="flex:1 1 auto;min-width:0">' +
       '<button type="button" id="f_codesrch" aria-label="بحث بالكود" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
       '</div></div>' +
-      '<div class="frow">' +
-      '<div class="field"><label>اسم العميل</label><input id="f_name" autocomplete="off" value="' + esc(f.name || '') + '"></div>' +
+      '<div class="field"><label>اسم العميل</label><input id="f_name" autocomplete="off" style="font-size:16px" value="' + esc(f.name || '') + '"></div>' +
       '<div class="field"><label>رقم التليفون' + reqTag('phone') + '</label><div style="display:flex;gap:8px;align-items:stretch">' +
       '<input id="f_phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" value="' + esc(f.phone || '') + '" style="flex:1 1 auto;min-width:0">' +
       '<button type="button" id="f_phonesrch" aria-label="بحث بالتليفون" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
       '</div></div>' +
-      '</div>' +
       '<div class="field"><label>النوع</label><div class="seg" id="f_type">' + typeSeg + '</div></div>' +
       '<div class="tiny" id="f_hint" style="line-height:1.9;color:#d4af37"></div>' +
       '<div id="f_pick"></div>' +
@@ -4783,6 +4781,7 @@ select:focus{border-color:#d4af37}
           if (names.length === 1) {
             fillName(names[0]);
             fillCarFromHistory(digits);
+            if (c0 && c0.code) { var cd0 = document.getElementById('f_code'); if (cd0) cd0.value = String(c0.code); }
             h2.textContent = 'العميل: ' + names[0] + ' · غسلاته ' + (c0.count || 0) + ' من 6' +
               (c0.free_pending ? ' · الغسلة الجاية مجاناً' : '');
             /* العميل عنده هدية مستحقة: الموظف هو اللي يقرر — مش بتتطبق لوحدها */
