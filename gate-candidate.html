@@ -1033,6 +1033,7 @@ select:focus{border-color:#d4af37}
         if (t === 'pety'){ S.screen = 'pety'; S.petyEdit = null; render(); loadPety(); return; }
         if (t === 'search'){ S.screen = 'search'; S.dq = ''; S.hres = []; render(); return; }
         if (t === 'admlist'){ S.err = ''; if (S.admLists) { S.screen = 'admlist'; render(); } else { loadAdmLists(); } return; }
+        if (t === 'about'){ _closeM(); S.screen = 'about'; render(); return; }
         if (t === 'mypin'){ _closeM(); openMyPin(); return; }
         if (t === 'backup'){ _closeM(); askBackup(); return; }
         if (t === 'logout'){ _closeM(); askLogout(); return; }
