@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycby4FMNYLs2jJSCmxfFbhXRHuarIUrX4BvrbzPmkcFoIMMnVNLAy6CJDHpuMZvxDzyZl_g/exec';
-  var BUILD = 'b20261219-051621';
+  var BUILD = 'b20261219-052433';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -682,7 +682,8 @@ select:focus{border-color:#d4af37}
     }
     var last = c.last_wash_ar ? ('آخر غسلة: ' + c.last_wash_ar) : 'مفيش غسلات متسجلة قبل كده';
     var btn = free
-      ? '<button class="primary" id="stamp">سجّل الغسلة المجانية</button>'
+      ? '<button class="primary" id="stamp">غسيل هدية (مجانية)</button>' +
+        '<button class="secondary" id="stamp_paid">غسلة عادية مدفوعة (الهدية تفضل)</button>'
       : '<button class="primary" id="stamp">اختم غسلة</button>';
     return topBar() +
       '<div class="sheet">' +
@@ -711,6 +712,16 @@ select:focus{border-color:#d4af37}
     };
     var cw = document.getElementById('copywa');
     if (cw) cw.onclick = function(){ copyMsg(waText(S.cur), waLink(S.cur)); };
+    var bp = document.getElementById('stamp_paid');
+    if (bp) bp.onclick = function(){
+      if (S.busy) return;
+      S.busy = true; bp.disabled = true;
+      call('stamp', { id: S.cur.id, paid: true }, function(r){
+        S.busy = false;
+        if (r.ok && r.customer){ S.cur = r.customer; S.justStamped = true; toast('اتختمت عادية ✓ والهدية لسه مستحقة'); render(); return; }
+        bp.disabled = false; toast('مش اتحفظت. جرب تاني');
+      });
+    };
     var b = document.getElementById('stamp');
     b.onclick = function(){
       if (S.busy) return;
