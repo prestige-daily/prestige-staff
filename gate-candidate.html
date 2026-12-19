@@ -971,7 +971,7 @@ select:focus{border-color:#d4af37}
     var y0 = Math.round(window.scrollY), h0 = document.documentElement.scrollHeight;
     return function(){
       var y1 = Math.round(window.scrollY);
-      out.frames.push({ step: label, y0: y0, y1: y1, h0: h0, h1: document.documentElement.scrollHeight });
+      out.frames.push({ step: label, y0: y0, y1: y1, h0: h0, h1: document.documentElement.scrollHeight, scr: S.screen });
       if (y1 !== y0) out.moved = true;
     };
   }
