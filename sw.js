@@ -6,7 +6,7 @@
      ولو النت قطع بترجع من الكاش.
    - build.txt (كشف النسخة الجديدة) بيعدّي للنت دايمًا ومش بيتكاش.
    الكاش بيتغير اسمه مع كل نشر (VER) فالنسخة القديمة بتتمسح لوحدها. */
-var VER = 'prestige-staff-shell-b20261220-004000';
+var VER = 'prestige-staff-shell-b20261220-004900';
 var BASE = new URL('./', self.registration ? self.registration.scope : self.location.href).pathname;
 
 function isShell(u){

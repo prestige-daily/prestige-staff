@@ -458,7 +458,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261220-004000';
+  var BUILD = 'b20261220-004900';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1441,7 +1441,9 @@ select:focus{border-color:#d4af37}
     return h;
   }
 
-  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); items.push(['about', 'عن البرنامج']); items.push(['backup', 'نسخة احتياطية']); items.push(['ask', 'أسأل المساعد الذكي للبرنامج']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } h += '<button class="tab" data-tab="logout" style="margin-top:16px">خروج</button>'; return h + '</div>'; } 
+  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); items.push(['about', 'عن البرنامج']); items.push(['backup', 'نسخة احتياطية']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } h += '<button class="tab" data-tab="logout" style="margin-top:16px">خروج</button>';
+    /* المساعد الذكي آخر حاجة في القايمة — بعد «خروج» */
+    h += '<button class="tab' + (active === 'ask' ? ' on' : '') + '" data-tab="ask">أسأل المساعد الذكي للبرنامج</button>'; return h + '</div>'; } 
 
   /* الخروج بينضف كل حاجة متذكّرة: التوكن، الموظف اللي كان داخل، صلاحية الإدارة،
      والفرع المحفوظ في المتصفح. بعد كده مفيش أي أثر لحساب قديم. */
@@ -1716,6 +1718,8 @@ select:focus{border-color:#d4af37}
         var lo = dr.querySelector('.tab[data-tab="logout"]');
         var t1 = bar.querySelectorAll('.tab');
         for (var j = 0; j < t1.length; j++){
+          /* المساعد الذكي بيرجع آخر القايمة بعد «خروج» */
+          if (t1[j].getAttribute('data-tab') === 'ask'){ dr.appendChild(t1[j]); continue; }
           if (lo) dr.insertBefore(t1[j], lo); else dr.appendChild(t1[j]);
         }
         var mb1 = document.getElementById('menuBtn');
