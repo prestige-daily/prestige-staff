@@ -2819,7 +2819,10 @@ select:focus{border-color:#d4af37}
       S.admMethods = r.methodList || [];
       S.admExpTypes = r.expTypeAdmin || [];
       S.admSalaries = r.salaryList || [];
-      S.admLists = { techs: r.techs || [], sups: r.sups || [], admins: r.admins || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [] };
+      S.admLists = { techs: r.techs || [], sups: r.sups || [], admins: r.admins || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [],
+        /* شرائح البونص وبونص الدوري لازم يتحفظوا في الحالة، وإلا الخانات تفضل فاضية
+           وتوري البلاسهولدر بدل الرقم اللي اتسجل */
+        bonusTiers: r.bonusTiers || [], bonusTop: r.bonusTop || [], bonusOff: !!r.bonusOff };
       S.screen = 'admlist'; S.err = ''; render();
     });
   }
