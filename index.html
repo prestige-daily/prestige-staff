@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-173834';
+  var BUILD = 'b20261219-174230';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4653,6 +4653,7 @@ select:focus{border-color:#d4af37}
       var carSeq = 0;
       function applyCustomer(c, car, seq){
         if (!c) return;
+        lastC = '';   /* بحث جديد بكود قديم لازم يشتغل تاني مش يتخطى */
         var nA = document.getElementById('f_name');
         var pA = document.getElementById('f_phone');
         var cA = document.getElementById('f_code');
@@ -4694,6 +4695,7 @@ select:focus{border-color:#d4af37}
               if (list.length === 1) {
                 var c1 = list[0];
                 applyCustomer(c1, r.car);
+                lastQ = '';   /* رقم قديم اتكتب قبل كده لازم يتفحص تاني */
                 h3.textContent = 'العميل: ' + (c1.name || '') + ' · غسلاته ' + (c1.count || 0) + ' من 6' + (c1.free_pending ? ' · الغسلة الجاية مجاناً' : '');
                 if (pk3) pk3.innerHTML = '';
                 return;
