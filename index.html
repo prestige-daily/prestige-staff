@@ -2815,6 +2815,19 @@ select:focus{border-color:#d4af37}
          '<div class="tiny" style="margin-top:8px;line-height:1.8">' +
          ((S.admLists && S.admLists.bonusOff) ? 'البونص <b>متوقف دلوقتي</b> — مفيش أي مبلغ بيتحسب في اليوم ولا التقارير.' : 'البونص شغال. «إيقاف البونص كله» بيوقفه مرة واحدة من غير ما تمسح الشرائح.') +
          '</div></div>';
+    /* بونص الدوري: مبلغ المركز الأول والتاني والتالت، وكل مركز لوحده */
+    var btp = (S.admLists && S.admLists.bonusTop) || [];
+    var PLACES = ['المركز الأول', 'المركز التاني', 'المركز التالت'];
+    h += '<div class="sec"><h2>بونص الدوري</h2>' +
+         '<p class="tiny" style="line-height:1.8">ده بونص أول 3 فنيين في الفرع كل شهر، على النقاط. المبلغ لكل مركز لوحده، وتقدر توقف مركز من غير ما تمسح الباقي — المركز الموقوف مش بيدفع حاجة، والباقي بيفضل شغال. الأرقام دي بتتطبق على حساب الشهر والتقارير وحساب الفني.</p>';
+    for (var pi = 0; pi < PLACES.length; pi++){
+      var pr1 = btp[pi] || { b: 0, off: false };
+      h += '<div class="admrow"><span style="min-width:96px;font-weight:700">' + PLACES[pi] + '</span>' +
+           '<input id="btp_' + pi + '" inputmode="decimal" autocomplete="off" value="' + (pr1.b ? String(pr1.b) : '') + '" placeholder="المبلغ">' +
+           '<label class="tiny" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="btpoff_' + pi + '" style="width:18px;height:18px"' + (pr1.off ? ' checked' : '') + '>موقوف</label>' +
+           '</div>';
+    }
+    h += '<button class="primary" data-act="btopsave">حفظ بونص الدوري</button></div>';
     var ac = (S.admLists && S.admLists.autoClose) || null;
     var acN = (ac && ac.triggers && ac.triggers.length) ? ac.triggers.length : 0;
     h += '<div class="sec"><h2>الإقفال التلقائي</h2>' +
@@ -2957,6 +2970,24 @@ select:focus{border-color:#d4af37}
               : (e2 === 'auth') ? 'الجلسة خلصت. دخل الباسورد تاني'
               : 'مش اتحفظت. جرب تاني';
             S.err = m2; err.textContent = m2; toast(m2);
+          });
+          return;
+        }
+        if (act === 'btopsave'){
+          var places = [];
+          for (var pj = 0; pj < 3; pj++){
+            var pe = document.getElementById('btp_' + pj), po = document.getElementById('btpoff_' + pj);
+            places.push({ b: toAsciiDigits((pe ? pe.value : '') || '').trim(), off: !!(po && po.checked) });
+          }
+          self.disabled = true;
+          call('admBonusTopSave', { adm: S.adm, places: places }, function(r){
+            self.disabled = false;
+            if (r && r.ok) { S.admLists = null; loadAdmLists(); toast('بونص الدوري اتحفظ ✓'); return; }
+            var e3 = r && r.error;
+            var m3 = (e3 === 'amount') ? 'اكتب أرقام صحيحة'
+              : (e3 === 'auth') ? 'الجلسة خلصت. دخل الباسورد تاني'
+              : 'مش اتحفظ. جرب تاني';
+            S.err = m3; err.textContent = m3; toast(m3);
           });
           return;
         }
@@ -3298,6 +3329,22 @@ select:focus{border-color:#d4af37}
       h += '<div class="bar"><div>' + esc(a.deductions[j].dateAr) +
            '<div class="tiny">' + esc(a.deductions[j].reason) + '</div></div>' +
            '<b>' + esc(a.deductions[j].daysLabel) + '</b></div>';
+    }
+    if (a.techExpenses && a.techExpenses.length){
+      h += '</div><div class="sec"><h2>نسب الشهر</h2>' +
+           '<div class="bar"><div>إجمالي النسب المسجلة باسمه</div><b>' + money(a.techExpensesTotal || 0) + '</b></div>';
+      for (var tx = 0; tx < a.techExpenses.length; tx++){
+        h += '<div class="bar"><div>' + esc(a.techExpenses[tx].dateAr) +
+             '<div class="tiny">' + esc(a.techExpenses[tx].typeLabel || a.techExpenses[tx].item) + '</div></div>' +
+             '<b>' + money(a.techExpenses[tx].amount) + '</b></div>';
+      }
+    }
+    if (a.league){
+      var LG1 = a.league;
+      h += '</div><div class="sec"><h2>بونص الدوري</h2>' +
+           '<div class="bar"><div>مركزه ' + esc(String(LG1.rank)) + ' · ' + esc(String(LG1.points)) + ' نقطة · فرع ' + esc(LG1.branch || '') +
+           (LG1.tie ? '<div class="tiny">فيه تعادل في النقاط</div>' : '') +
+           '</div><b>' + money(LG1.bonus || 0) + '</b></div>';
     }
     h += '</div></div></div>';
     return h;
@@ -3657,7 +3704,9 @@ select:focus{border-color:#d4af37}
       for (var lgB = 0; lgB < r.leagues.length; lgB++){
         var LB = r.leagues[lgB];
         h += '<div class="sec"><h2>ترتيب الفنيين بالنقاط · ' + esc(LB.branch) + '</h2>' +
-             '<div class="tiny" style="margin-bottom:6px">البونص: ' + (r.bonusTop || []).join(' / ') + ' لأول 3 في الفرع</div>';
+             '<div class="tiny" style="margin-bottom:6px">البونص: ' + ((r.bonusTopRows || []).length
+               ? (r.bonusTopRows.map(function(x){ return x.off ? 'موقوف' : money(x.pays); }).join(' / '))
+               : ((r.bonusTop || []).join(' / '))) + ' لأول 3 في الفرع</div>';
         for (var lgR = 0; lgR < LB.rows.length; lgR++){
           var lr2 = LB.rows[lgR];
           h += '<div class="bar"><div>' + lr2.rank + '. ' + esc(lr2.tech) +
