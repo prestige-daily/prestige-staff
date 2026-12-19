@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-171633';
+  var BUILD = 'b20261219-173834';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4648,6 +4648,28 @@ select:focus{border-color:#d4af37}
     var phEl = document.getElementById('f_phone');
     if (phEl) {
       var phT = null, lastQ = '', nameAuto = false;
+      /* كل بحث ناجح بيكتب بيانات العميل في كل الخانات — من غير أي شرط.
+         بحث ورا بحث لازم ينتهي ببيانات العميل التاني، حتى لو الخانة مليانة. */
+      var carSeq = 0;
+      function applyCustomer(c, car, seq){
+        if (!c) return;
+        var nA = document.getElementById('f_name');
+        var pA = document.getElementById('f_phone');
+        var cA = document.getElementById('f_code');
+        var bA = document.getElementById('f_brand');
+        var pLA = document.getElementById('f_plate');
+        var nmv = String(c.name || '').trim();
+        if (nA && nmv) { nA.value = nmv; nameAuto = true; }
+        if (S.form && nmv) S.form.name = nmv;
+        var phv = toAsciiDigits(String(c.phone || '')).replace(/[^0-9]/g, '');
+        if (pA && phv) { pA.value = phv; if (S.form) S.form.phone = phv; }
+        var cdv = String(c.code || '').trim();
+        if (cA && cdv) cA.value = cdv;
+        if (car && (car.brand || car.plate)) {
+          if (bA && car.brand) bA.value = car.brand;
+          if (pLA && car.plate) pLA.value = car.plate;
+        }
+      }
       /* بحث بكود العميل: العميل بيسجل نفسه في تطبيق العملاء وبياخد كود 6 أرقام،
          وبيقوله للموظف. الكود بيوصل للعميل نفسه ويتملا الاسم والتليفون والعربية
          لو معروفة. لو الكود طابق أكتر من عميل، الموظف هو اللي يختار. */
@@ -4661,6 +4683,7 @@ select:focus{border-color:#d4af37}
           if (q.length !== 6) { if (hC && q.length === 0) hC.textContent = ''; return; }
           if (q === lastC) return;
           lastC = q;
+          carSeq++;
           cdT = setTimeout(function(){
             call('custByCode', { code: q, branch: S.branch }, function(r){
               var h3 = document.getElementById('f_hint'), pk3 = document.getElementById('f_pick');
@@ -4670,15 +4693,7 @@ select:focus{border-color:#d4af37}
               if (!list.length) { h3.textContent = 'مفيش عميل بالكود ' + q + ' — اتأكد من الكود، أو سجله بالتليفون'; return; }
               if (list.length === 1) {
                 var c1 = list[0];
-                var n1 = document.getElementById('f_name');
-                if (n1) { n1.value = c1.name || ''; nameAuto = true; }
-                if (phEl) phEl.value = c1.phone || '';
-                if (S.form) { S.form.name = c1.name || ''; S.form.phone = c1.phone || ''; }
-                if (r.car) {
-                  var b1e = document.getElementById('f_brand'), p1e = document.getElementById('f_plate');
-                  if (b1e && !b1e.value) b1e.value = r.car.brand || '';
-                  if (p1e && !p1e.value) p1e.value = r.car.plate || '';
-                }
+                applyCustomer(c1, r.car);
                 h3.textContent = 'العميل: ' + (c1.name || '') + ' · غسلاته ' + (c1.count || 0) + ' من 6' + (c1.free_pending ? ' · الغسلة الجاية مجاناً' : '');
                 if (pk3) pk3.innerHTML = '';
                 return;
@@ -4693,10 +4708,7 @@ select:focus{border-color:#d4af37}
                 var pb = pk3.querySelectorAll('[data-pickc]');
                 for (var j4 = 0; j4 < pb.length; j4++) pb[j4].onclick = function(){
                   var c2 = list[Number(this.getAttribute('data-pickc'))];
-                  var n2 = document.getElementById('f_name');
-                  if (n2) { n2.value = c2.name || ''; nameAuto = true; }
-                  if (phEl) phEl.value = c2.phone || '';
-                  if (S.form) { S.form.name = c2.name || ''; S.form.phone = c2.phone || ''; }
+                  applyCustomer(c2, null);
                   h3.textContent = 'العميل: ' + (c2.name || '') + ' · ' + (c2.phone || '');
                   pk3.innerHTML = '';
                 };
@@ -4707,16 +4719,16 @@ select:focus{border-color:#d4af37}
       }
       /* العربية من آخر عملية للعميل: التليفون لوحده مش بيرجّع العربية،
          فبنجيبها من سجل عملياته ونملا بس الخانات الفاضية. */
-      function fillCarFromHistory(phoneDigits){
+      function fillCarFromHistory(phoneDigits, seq){
         var bE = document.getElementById('f_brand'), pE = document.getElementById('f_plate');
         if (!bE && !pE) return;
-        if ((!bE || bE.value) && (!pE || pE.value)) return;
         call('custJobs', { key: phoneDigits }, function(rj){
+          if (seq !== undefined && seq !== carSeq) return;   /* بحث أحدث سبقه — منكتبش فوقه */
           if (!rj || !rj.ok || !rj.jobs || !rj.jobs.length) return;
           var j0 = rj.jobs[0];
           var b2 = document.getElementById('f_brand'), p2 = document.getElementById('f_plate');
-          if (b2 && !b2.value && j0.brand) b2.value = j0.brand;
-          if (p2 && !p2.value && j0.plate) p2.value = j0.plate;
+          if (b2 && j0.brand) b2.value = j0.brand;
+          if (p2 && j0.plate) p2.value = j0.plate;
         });
       }
       /* زرار العدسة: نفس البحث اللي بيحصل لوحده، بس بالطلب — مش بديل عنه. */
@@ -4765,6 +4777,7 @@ select:focus{border-color:#d4af37}
         if (digits.length < 8) { if (hint) hint.textContent = ''; return; }
         if (digits === lastQ) return;
         lastQ = digits;
+        carSeq++;
         call('custByPhone', { phone: digits }, function(r){
           if (!r || !r.ok) return;
           var list = r.list || [];
@@ -4779,9 +4792,8 @@ select:focus{border-color:#d4af37}
           }
           var c0 = list[0];
           if (names.length === 1) {
-            fillName(names[0]);
-            fillCarFromHistory(digits);
-            if (c0 && c0.code) { var cd0 = document.getElementById('f_code'); if (cd0) cd0.value = String(c0.code); }
+            applyCustomer({ name: names[0], phone: (c0 && c0.phone) || '', code: (c0 && c0.code) || '' }, r.car);
+            fillCarFromHistory(digits, carSeq);
             h2.textContent = 'العميل: ' + names[0] + ' · غسلاته ' + (c0.count || 0) + ' من 6' +
               (c0.free_pending ? ' · الغسلة الجاية مجاناً' : '');
             /* العميل عنده هدية مستحقة: الموظف هو اللي يقرر — مش بتتطبق لوحدها */
@@ -4819,16 +4831,13 @@ select:focus{border-color:#d4af37}
           h2.textContent = 'فيه ' + names.length + ' عملاء بالتليفون ده — اختار واحد:';
           var hh = '';
           for (var q = 0; q < list.length; q++) {
-            hh += '<button class="secondary" data-cn="' + esc(list[q].name) + '" data-cc="' + (list[q].count || 0) + '">' +
+            hh += '<button class="secondary" data-cn="' + esc(list[q].name) + '" data-cc="' + (list[q].count || 0) + '" data-cp="' + esc(list[q].phone || '') + '" data-ck="' + esc(list[q].code || '') + '">' +
               esc(list[q].name) + ' · ' + (list[q].count || 0) + ' من 6</button>';
           }
           pk.innerHTML = hh;
           var bs = pk.querySelectorAll('button');
           for (var z = 0; z < bs.length; z++) bs[z].onclick = function(){
-            var n2 = document.getElementById('f_name');
-            if (n2) n2.value = this.getAttribute('data-cn');
-            nameAuto = true;
-            if (S.form) S.form.name = this.getAttribute('data-cn');
+            applyCustomer({ name: this.getAttribute('data-cn'), phone: this.getAttribute('data-cp') || '', code: this.getAttribute('data-ck') || '' }, null);
             var h3 = document.getElementById('f_hint');
             if (h3) h3.textContent = 'العميل: ' + this.getAttribute('data-cn') + ' · غسلاته ' + this.getAttribute('data-cc') + ' من 6';
             pk.innerHTML = '';
