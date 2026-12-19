@@ -188,6 +188,11 @@ body{min-height:100vh;min-height:100dvh}
   #app .field input:focus,#app .admrow input:focus,#app select:focus{border-color:#d4af37}
   #app .card .secondary{display:inline-block;width:auto;padding:10px 18px;font-size:13.5px;
     border-radius:12px;margin-top:14px}
+  /* الزراير الثانوية اللي جوه كارت على الكمبيوتر: بعرضها الطبيعي، مش بعرض الشاشة */
+  #app .card > .secondary{justify-self:start;max-width:360px}
+  #app .card > .back{justify-self:start;width:auto !important;max-width:360px}
+  /* صف الخدمة في شاشة العملية: مش سطر بعرض الكارت كله */
+  #app .svcrow{max-width:640px}
   #app .card .secondary:hover{background:#1a1a1a;border-color:#3a3a3a;color:#f5f1e8}
   #app .card .primary{max-width:360px;min-width:240px;padding:15px 30px;font-size:17px;
     border-radius:14px;margin-top:20px}
@@ -267,6 +272,58 @@ body{min-height:100vh;min-height:100dvh}
   /* مؤشر التركيز بالكيبورد واضح */
   #app button:focus-visible,#app input:focus-visible,#app select:focus-visible,
   #app a:focus-visible,#app [tabindex]:focus-visible{outline:2px solid #d4af37;outline-offset:2px}
+}
+/* --- شاشات كبيرة قوي (1920): مساحة أوسع وعمود زيادة للقوايم --- */
+@media (min-width:1600px){
+  #app .top,#app .pad{max-width:1720px}
+  #app #results,#app #hres,#app #wores{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app .card:has(> .sec){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app .card:has(.custmain){max-width:1120px}
+  #app .lock{max-width:560px;margin-top:10vh}
+  /* --- تكبير الخطوط والعناصر على الشاشات الكبيرة --- */
+  #app .top{padding:22px 40px 12px}
+  #app .pad{padding:0 40px}
+  #app .brand{font-size:29px;gap:14px}
+  #app .brand .lg{height:54px}
+  #app .brand small{font-size:12.5px;letter-spacing:2.6px}
+  #app .tab{font-size:17px;padding:12px 22px}
+  #app .ghost{padding:12px 22px;font-size:16px}
+  #app .dayhead .big{font-size:68px}
+  #app .dayhead .dlab{font-size:16.5px}
+  #app .dayhead .dsub{font-size:15.5px}
+  #app .pad.daypad{gap:30px}
+  #app .colR{gap:18px}
+  #app .chip{font-size:14px;padding:12px 16px;max-width:280px}
+  #app .chip b{font-size:18px}
+  #app .act{min-height:74px;font-size:17px}
+  #app .act .ai{font-size:21px}
+  #app .act.main{font-size:23px;min-height:76px}
+  #app .sec h2{font-size:17px;margin-bottom:10px}
+  #app .bar{font-size:18px;padding:16px 4px}
+  #app .job{padding:17px 20px}
+  #app .job .jn{font-size:20px}
+  #app .job .js{font-size:15px}
+  #app .job .ja{font-size:21px}
+  #app .job .jm{font-size:13.5px}
+  #app .row{padding:19px 22px}
+  #app .tiny{font-size:14px}
+  #app .field label{font-size:15.5px;margin-bottom:9px}
+  #app .field input,#app .admrow input,#app select{font-size:19px;padding:16px 18px;border-radius:14px}
+  #app .field .pickfield{font-size:19px;padding:16px 18px;border-radius:14px}
+  #app .card h1{font-size:29px}
+  #app .card p{font-size:17px}
+  #app .card .secondary{font-size:16.5px;padding:13px 24px}
+  #app .card .primary{font-size:21px;padding:18px 36px;min-width:300px}
+  #app .bottombar button{font-size:21px;padding:18px 40px;min-width:400px}
+  #app .back{font-size:18px}
+  #app .movetbl{font-size:16px}
+  #app .movetbl th{font-size:14px}
+  #app .movetbl th,#app .movetbl td{padding:13px 10px}
+  #app .empty{font-size:18px}
+  #app .search input{font-size:19px;padding:17px 20px}
+  #app .addbtn{font-size:26px;padding:0 28px}
+  #app .seg button{font-size:17px;padding:14px 8px}
+  #app .lock .foot{font-size:14px}
 }
 /* --- اليومية --- */
 #app{padding-bottom:96px}
@@ -374,7 +431,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-224800';
+  var BUILD = 'b20261219-230200';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
