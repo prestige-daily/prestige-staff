@@ -220,7 +220,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-034505';
+  var BUILD = 'b20261219-034628';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -858,7 +858,7 @@ select:focus{border-color:#d4af37}
       tb[i].onclick = function(){
         var t = this.getAttribute('data-tab');
         if (t === 'search'){ S.searchMode = ''; S.woRes = null; }
-        if (t === 'daily'){ S.screen = 'daily'; render(); loadDay(); return; }
+        if (t === 'daily'){ S.screen = 'daily'; render(); loadDayFresh(); return; }
         if (t === 'pety'){ S.screen = 'pety'; S.petyEdit = null; render(); loadPety(); return; }
         if (t === 'search'){ S.screen = 'search'; S.dq = ''; S.hres = []; render(); return; }
         if (t === 'admlist'){ S.err = ''; if (S.admLists) { S.screen = 'admlist'; render(); } else { loadAdmLists(); } return; }
@@ -974,7 +974,13 @@ select:focus{border-color:#d4af37}
     });
   }
 
+  /* اليوم اللي على الشاشة بيتعاد استخدامه لو لسه طازة — مش بنسحب اليوم
+     كله تاني كل ما نرجع لليومية. أي كتابة بتنادي loadDay عادي فتتحدّث. */
   var daySeq = 0;
+  function loadDayFresh(){
+    if (S.jobs && S.dayAt && (Date.now() - S.dayAt) < 60000) { render(); return; }
+    loadDay();
+  }
   function loadDay(cb){
     var mySeq = ++daySeq;
     call('day', { date: S.day, branch: S.branch }, function(r){
@@ -983,6 +989,7 @@ select:focus{border-color:#d4af37}
       if (!r || !r.ok) { S.dayLoading = false; toast('مش قادر أجيب اليومية'); return; }
       if (r.nextOpen !== undefined) S.nextOpen = r.nextOpen || '';
       S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals;
+      S.dayAt = Date.now();
       S.dayLoading = false;
       S.deds = r.deductions || [];
       S.closedDay = !!r.closed;
