@@ -195,8 +195,10 @@ select:focus{border-color:#d4af37}
 #toast{z-index:70}
 .dayhead .big,.job .ja,.chip b,.bar b{white-space:nowrap}
 .frow .field{flex:1}
-.admrow{display:flex;gap:6px;align-items:center;margin-top:8px}
-.admrow input{flex:1;min-width:0;background:#141414;border:1px solid #2a2a2a;border-radius:12px;color:#f5f1e8;padding:11px;font-family:inherit;font-size:15px;outline:none}
+.admrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.admrow input{flex:1 1 150px;min-width:130px;background:#141414;border:1px solid #2a2a2a;border-radius:12px;color:#f5f1e8;padding:11px;font-family:inherit;font-size:15px;outline:none}
+.admrow .acts{display:flex;gap:6px;flex:0 0 auto;margin-right:auto}
+@media (max-width:430px){.admrow button{padding:9px 10px;font-size:12px}.admrow input{flex:1 1 100%;min-width:0}}
 .admrow input:focus{border-color:#d4af37}
 .admrow button{background:#1c1c1c;border:1px solid #2f2f2f;color:#d4af37;border-radius:12px;padding:11px 13px;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap}
 .admrow button.del{color:#e07a7a;border-color:#3a2222}
@@ -220,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-034628';
+  var BUILD = 'b20261219-035541';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -2725,12 +2727,13 @@ select:focus{border-color:#d4af37}
       for (var i = 0; i < list.length; i++){
         h += '<div class="admrow">' +
              '<input class="nm" data-type="' + type + '" data-name="' + esc(list[i]) + '" value="' + esc(list[i]) + '">' +
+             '<div class="acts">' +
              '<button data-act="save" data-type="' + type + '" data-name="' + esc(list[i]) + '">حفظ</button>' +
              '<button class="del" data-act="del" data-type="' + type + '" data-name="' + esc(list[i]) + '">حذف</button>' +
              ((type === 'tech' || type === 'sup' || type === 'admin')
-               ? '<button class="secondary" data-act="acct" data-name="' + esc(list[i]) + '" style="padding:4px 10px">حساب</button>'
+               ? '<button data-act="acct" data-name="' + esc(list[i]) + '">حساب</button>'
                : '') +
-             '</div>';
+             '</div></div>';
       }
       h += '<div class="admrow" style="margin-top:12px">' +
            '<input id="new_' + type + '" placeholder="ضيف ' + title.replace(/^ال/, '') + ' جديد">' +
