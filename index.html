@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-064341';
+  var BUILD = 'b20261219-082824';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -1009,6 +1009,14 @@ select:focus{border-color:#d4af37}
      الموظف مربوط بالجلسة، وكل عملية بتتسجل باسمه. */
   function enterApp(){
     try { startMsgPoll(); } catch (eMP) {}
+    /* نداء واحد بيجيب الميتا واليوم مع بعض (home) وبيتبعت بالتوازي مع
+       empSession بدل ما نستنى الأربع نداءات ورا بعض. لو رجع أي حاجة غريبة
+       بنرجع للطريقة القديمة زي ما هي. */
+    S._homeRes = undefined;
+    call('home', { branch: S.branch || '' }, function(r){
+      S._homeRes = (r && r.ok && r.day && r.day.ok && r.day.date) ? r : null;
+      if (S._homeWait) { S._homeWait = false; goDaily(); }
+    });
     /* كل دخول بيسأل السيرفر: مين الموظف مربوط بالجلسة دي؟
        مش بنفتكر حساب من الدخول اللي قبله — عشان كده بعد الخروج
        خطوة الموظف بترجع تظهر دايمًا لو الفرع فيه موظفين. */
@@ -1036,6 +1044,21 @@ select:focus{border-color:#d4af37}
   function goDaily(){
     S.screen = 'daily';
     if (S.meta && S.totals && S.jobs) { render(); return; }
+    /* لو نداء home لسه في الطريق بنستناه (بحد أقصى 4 ثواني) */
+    if (S._homeRes === undefined && !S._homeWaited) {
+      S._homeWait = true;
+      S._homeWaited = true;
+      document.getElementById('app').innerHTML = '<div class="spin"></div>';
+      setTimeout(function(){ if (S._homeWait) { S._homeWait = false; goDaily(); } }, 4000);
+      return;
+    }
+    if (S._homeRes) {
+      applyHome(S._homeRes);
+      if (!S.day) S.day = (S._homeRes.day && S._homeRes.day.date) || '';
+      render();
+      restoreRefreshScreen();
+      return;
+    }
     document.getElementById('app').innerHTML = '<div class="spin"></div>';
     loadMeta(function(){
       /* الافتراضي: اليوم اللي التطبيق يفتح عليه (النهاردة أو أول يوم مفتوح بعده) */
