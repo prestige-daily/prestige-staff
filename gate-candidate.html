@@ -945,7 +945,9 @@ select:focus{border-color:#d4af37}
     S.branch = 'رشدي'; S.day = '2026-12-23'; S.dayAr = 'الأربعاء 23 ديسمبر';
     S.jobs = jobs; S.closedDay = false; S.closedOff = false;
     S.totals = { total: 4100, byMethod: { cash: 4100 }, other: 0, otherByMethod: {}, expenses: 0, petty: 0, advances: 0, netCash: 4100, acc: 0, accByChannel: [], accList: [], accCash: 0, cashTotal: 4100 };
-    S.deds = []; S.advs = [];
+    S.deds = []; S.advs = []; S.hres = []; S.expList = []; S.otherList = [];
+    S.meta.today = '2026-12-23'; S.meta.openDay = '2026-12-23';
+    S.totals.methods = [{ k: 'cash', label: 'كاش', total: 4100 }];
     S.admLists = { techs: ['فني ١', 'فني ٢'], sups: ['مشرف ١', 'مشرف ٢'], admins: ['إداري ١'], services: ['غسيل داخلى و خارجى'],
       woStart: 1, woNext: 41, maxOrder: 40, usedOrders: [], woByBranch: [{ branch: 'رشدي', start: 1, next: 41, maxOrder: 40, used: 40 }],
       branchPasses: [{ branch: 'رشدي', set: true }], branches: ['رشدي'], autoClose: null, req: null, custSvc: [],
@@ -988,7 +990,7 @@ select:focus{border-color:#d4af37}
           S._paintNow = true; render(); await sl(120);
           m3();
           if (res.moved) out.moved = true;
-        } catch (eS) { res.error = String((eS && eS.message) || eS); out.errors.push(sc + ': ' + res.error); }
+        } catch (eS) { res.error = String((eS && (eS.stack || eS.message)) || eS).slice(0, 300); out.errors.push(sc + ': ' + res.error); }
         out.screens.push(res);
       }
       out.done = true;
