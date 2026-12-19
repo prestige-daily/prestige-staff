@@ -417,6 +417,9 @@ select:focus{border-color:#d4af37}
     editExpense:'edit', delExpense:'del', editAdvance:'edit', delAdvance:'del' };
 
   function call(m, p, cb){
+    /* في وضع البوابة مفيش أي نداء سيرفر: الاختبار بيتحكم في الحالة بنفسه،
+       وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
+    if (window.__gateMode) return;
     var done = false;
     function finish(r){ if(done) return; done = true; cb(r || {ok:false, error:'no_response'}); }
     var payload = { m: m, p: {} };
@@ -977,6 +980,7 @@ select:focus{border-color:#d4af37}
     try { window.__gate = out; } catch (e0) {}
     function sl(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
     (async function(){
+      window.__gateMode = true;
       gateFixture();
       var screens = ['daily', 'job', 'search', 'admlist', 'pety', 'notes', 'worker', 'ratings', 'report'];
       for (var i = 0; i < screens.length; i++){
@@ -1003,6 +1007,7 @@ select:focus{border-color:#d4af37}
         } catch (eS) { res.error = String((eS && (eS.stack || eS.message)) || eS).slice(0, 300); out.errors.push(sc + ': ' + res.error); }
         out.screens.push(res);
       }
+      window.__gateMode = false;
       out.done = true;
     })();
     return out;
