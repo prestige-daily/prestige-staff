@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-131816';
+  var BUILD = 'b20261219-142907';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1193,6 +1193,7 @@ select:focus{border-color:#d4af37}
       S.deds = r.deductions || [];
       S.closedDay = !!r.closed;
       S.closedAuto = !!r.closedAuto;
+      S.closedBy = r.closedBy || ''; S.closedAt = r.closedAt || '';
       S.dayUnlock = !!r.unlocked;
       S.dayUnlockMin = r.unlockMin || 0;
       if (!r.unlocked) S.unlockTok = null;
@@ -1222,10 +1223,14 @@ select:focus{border-color:#d4af37}
   function unlockNoteHtml(){
     if (!S.closedDay) return '';
     var todayBit = ((S.meta && S.day === S.meta.today) ? '<div class="tiny" style="color:#f0d585">ده تاريخ النهاردة — لو محتاج تسجل فيه، اضغط «فتح اليوم للتشغيل مرة أخرى» تحت.</div>' : '');
-    var autoBit = S.closedAuto ? '<div class="tiny" style="color:#f0d585">إقفال تلقائي — اليوم اتقفل لوحده الساعة 6 الصبح.</div>' : '';
+    /* مين قفل اليوم: الاسم لو حد قفله بإيده، أو إنه إقفال تلقائي، أو مش معروف
+       لأيام اتقفلت قبل ما البرنامج يسجل الاسم. */
+    var whoBit = S.closedAuto ? 'اتقفل أوتوماتيك الساعة 6 الصبح'
+      : (S.closedBy ? ('تم الإقفال بواسطة: ' + S.closedBy) : 'مش معروف مين قفله');
+    var autoBit = '<div class="tiny" style="color:#f0d585">' + esc(whoBit) + '</div>';
     if (dayUnlocked()){
       return '<div class="closednote" style="border-color:rgba(212,175,55,.75);line-height:1.9">' +
-        'التعديل مفتوح بباسورد الإدارة · اليوم <b>لسه مقفول</b> زي ما هو.' +
+        'التعديل مفتوح بباسورد الإدارة · اليوم <b>لسه مقفول</b> زي ما هو.' + autoBit +
         (S.dayUnlockMin ? ('<div class="tiny">بيفضل مفتوح ' + S.dayUnlockMin + ' دقيقة وبعدين يقفل لوحده.</div>') : '') +
         '<div class="tiny">كل تعديل بيتسجل في سجل الإدارة.</div>' +
         '<button class="secondary" id="lockday" style="margin-top:10px">اقفل التعديل</button>' +
@@ -5770,6 +5775,8 @@ select:focus{border-color:#d4af37}
     S.token = saved || '';
     /* الأول: الجلسة بس (سريع) عشان الشاشة تظهر على طول، وبعدين الداتا */
     call('boot', {}, function(r){
+      /* في وضع البوابة ردّ الفتح المتأخر مايغيّرش الشاشة تحت الاختبار */
+      if (window.__gateMode) return;
       /* لو النداء نفسه فشل (شبكة/تحميل) مش إن السيرفر قال «مفيش باسورد»،
          منروحش لشاشة أول مرة — بنقول مش قادر أوصل ونحاول تاني */
       if (!r || r.ok === false){
