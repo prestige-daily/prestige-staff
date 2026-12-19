@@ -269,6 +269,7 @@ select:focus{border-color:#d4af37}
             advs:[], worker:null, workerAcc:null, report:null, repMonth:'', repFile:null,
             acc:0, accByChannel:[], accList:[], accCash:0, cashTotal:0, closedOff:false, accOpen:false, accEdit:null,
             admMethods:null,
+            admExpTypes:null,
             advOpen:false,
             req:{ phone:true, plate:true, brand:true } };
   var KEY = 'prestige_staff_token_v1';
@@ -1242,7 +1243,9 @@ select:focus{border-color:#d4af37}
       var exb = '';
       for (var e3 = 0; e3 < t.expenseList.length; e3++){
         var ex = t.expenseList[e3];
+        var exTag = (ex.type ? expTypeLabel(ex.type) : '') + (ex.tech ? (' · ' + ex.tech) : '') + (ex.car ? (' · ' + ex.car) : '');
         exb += '<div class="bar"><div>' + esc(ex.item) +
+             (exTag ? '<span class="tiny" style="color:#d4af37"> · ' + esc(exTag) + '</span>' : '') +
              (ex.note ? '<div class="tiny">' + esc(ex.note) + '</div>' : '') +
              '</div><b>' + money(ex.amount) + '</b>' +
              (dayEditable() ? ('<span style="display:flex;gap:6px;margin-inline-start:8px;flex:none">' +
@@ -2223,6 +2226,32 @@ select:focus{border-color:#d4af37}
     }
   }
 
+  /* أنواع المصروفات: القايمة جاية من الإدارة، والفني/العربية بيظهروا حسب النوع */
+  function expTypesList(){ return (S.meta && S.meta.expTypes) || []; }
+  function expTypeLabel(k){
+    var l = expTypesList();
+    for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i].label;
+    return '';
+  }
+  function expTypeNeeds(k){
+    var l = expTypesList();
+    for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i].needs || '';
+    return '';
+  }
+  function expTypeOpts(sel){
+    var l = expTypesList(), out = [];
+    for (var i = 0; i < l.length; i++) out.push({ raw: l[i].k, label: l[i].label });
+    return opts(out, sel, 'بدون نوع');
+  }
+  function expTypeToggle(){
+    var sel = document.getElementById('x_type');
+    if (!sel) return;
+    var needs = expTypeNeeds(sel.value);
+    var tw = document.getElementById('x_tech_wrap'), cw = document.getElementById('x_car_wrap');
+    if (tw) tw.style.display = (needs === 'tech') ? '' : 'none';
+    if (cw) cw.style.display = (needs === 'car') ? '' : 'none';
+  }
+
   function viewExp(){
     var ed = S.expEdit || null;
     return topBar() +
@@ -2236,6 +2265,9 @@ select:focus{border-color:#d4af37}
       '<div class="tiny">اليوم المفتوح — مفيش تسجيل على يوم تاني</div></div>' +
       '</div>' +
       '<div class="field"><label>المصروف في إيه</label><input id="x_item" autocomplete="off" placeholder="بنزين، سلفة عبيد، شراء بضاعة" value="' + (ed ? esc(ed.item || '') : '') + '"></div>' +
+      '<div class="field"><label>نوع المصروف</label><select id="x_type">' + expTypeOpts(ed ? (ed.type || '') : '') + '</select></div>' +
+      '<div class="field" id="x_tech_wrap" style="display:none"><label>الفني</label><select id="x_tech">' + opts((S.meta && S.meta.techs) || [], ed ? (ed.tech || '') : '', 'اختار الفني') + '</select></div>' +
+      '<div class="field" id="x_car_wrap" style="display:none"><label>نوع العربية</label><input id="x_car" autocomplete="off" placeholder="مثال: ملاكي / نقل / موتوسيكل" value="' + (ed ? esc(ed.car || '') : '') + '"></div>' +
       '<div class="field"><label>ملاحظة (لو حبت)</label><input id="x_note" autocomplete="off" value="' + (ed ? esc(ed.note || '') : '') + '"></div>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
       '</div></div>' +
@@ -2251,14 +2283,19 @@ select:focus{border-color:#d4af37}
       var item = v('x_item').trim();
       var note = v('x_note').trim();
       var date = v('x_date');
+      var type = v('x_type'), tech = v('x_tech'), car = v('x_car').trim();
+      var needs = expTypeNeeds(type);
       var err = document.getElementById('err');
       if (!(Number(amount) > 0)) { err.textContent = 'اكتب المبلغ'; toast('اكتب المبلغ'); return; }
       if (item.length < 2) { err.textContent = 'اكتب المصروف في إيه'; toast('اكتب المصروف في إيه'); return; }
+      if (needs === 'tech' && !tech) { err.textContent = 'اختار الفني'; toast('اختار الفني'); return; }
+      if (needs === 'car' && car.length < 2) { err.textContent = 'اكتب نوع العربية'; toast('اكتب نوع العربية'); return; }
       btn.disabled = true;
       var edX = S.expEdit || null;
+      var tSend = type || '', kSend = (needs === 'tech') ? tech : '', cSend = (needs === 'car') ? car : '';
       var send = edX
-        ? { m: 'editExpense', p: { id: edX.id, branch: S.branch, amount: amount, item: item, note: note } }
-        : { m: 'saveExpense', p: { date: date, branch: S.branch, amount: amount, item: item, note: note } };
+        ? { m: 'editExpense', p: { id: edX.id, branch: S.branch, amount: amount, item: item, note: note, type: tSend, tech: kSend, car: cSend } }
+        : { m: 'saveExpense', p: { date: date, branch: S.branch, amount: amount, item: item, note: note, type: tSend, tech: kSend, car: cSend } };
       call(send.m, send.p, function(r){
         btn.disabled = false;
         if (r && r.ok) {
@@ -2268,11 +2305,16 @@ select:focus{border-color:#d4af37}
         } else {
           var m = (r && r.error === 'item') ? 'اكتب المصروف في إيه'
             : ((r && r.error === 'amount') ? 'اكتب المبلغ'
-            : ((r && r.error === 'closed') ? 'اليوم مقفول — مفيش تسجيل على يوم قديم' : 'مش اتسجل. جرب تاني'));
+            : ((r && r.error === 'tech') ? 'اختار الفني من القايمة'
+            : ((r && r.error === 'car') ? 'اكتب نوع العربية'
+            : ((r && r.error === 'type') ? 'نوع المصروف مش موجود في القايمة'
+            : ((r && r.error === 'closed') ? 'اليوم مقفول — مفيش تسجيل على يوم قديم' : 'مش اتسجل. جرب تاني')))));
           err.textContent = m; toast(m);
         }
       });
     };
+    var tSel = document.getElementById('x_type');
+    if (tSel) { tSel.onchange = expTypeToggle; expTypeToggle(); }
     document.getElementById('x_amount').focus();
   }
 
@@ -2438,11 +2480,67 @@ select:focus{border-color:#d4af37}
       S.admMethods = (rm && rm.ok && rm.methods) ? rm.methods : [];
       if (S.screen === 'admlist') render();
     });
+    call('admExpTypes', { adm: S.adm }, function(rt){
+      S.admExpTypes = (rt && rt.ok && rt.types) ? rt.types : [];
+      if (S.screen === 'admlist') render();
+    });
     call('adminLists', { adm: S.adm }, function(r){
       if (!r || !r.ok) { S.screen = 'adm'; S.err = 'الجلسة خلصت. دخل الباسورد تاني.'; render(); return; }
       S.admLists = { techs: r.techs || [], sups: r.sups || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [] };
       S.screen = 'admlist'; S.err = ''; render();
     });
+  }
+
+  function bindAdmExpTypes(){
+    var eadds = document.querySelectorAll('[data-etact="add"]');
+    for (var a = 0; a < eadds.length; a++){
+      eadds[a].onclick = function(){
+        var inp = document.getElementById('new_et'), nd = document.getElementById('new_et_needs');
+        var lbl = (inp ? inp.value : '').trim();
+        if (lbl.length < 2) { toast('اكتب اسم النوع'); return; }
+        this.disabled = true;
+        call('admExpTypeAdd', { adm: S.adm, label: lbl, needs: (nd ? nd.value : '') }, function(r){
+          this.disabled = false;
+          if (r && r.ok) { toast('اتضاف ✓'); loadAdmLists(); return; }
+          toast((r && r.error === 'exists') ? 'النوع موجود بالفعل' : 'مش اتضاف. جرب تاني');
+        }.bind(this));
+      };
+    }
+    var erests = document.querySelectorAll('[data-etact="rest"]');
+    for (var rr = 0; rr < erests.length; rr++){
+      erests[rr].onclick = function(){
+        var kk = this.getAttribute('data-etk'), selfR = this;
+        selfR.disabled = true;
+        call('admExpTypeRestore', { adm: S.adm, k: kk }, function(r){
+          selfR.disabled = false;
+          if (r && r.ok) { toast('رجع ✓'); loadAdmLists(); return; }
+          toast('مش قادر أرجّعه. جرب تاني');
+        });
+      };
+    }
+    var edels = document.querySelectorAll('[data-etact="del"]');
+    for (var d = 0; d < edels.length; d++){
+      edels[d].onclick = function(){
+        var k = this.getAttribute('data-etk'), lbl = this.getAttribute('data-etl');
+        var used = Number(this.getAttribute('data-etused') || 0);
+        var self = this;
+        var go = function(force){
+          self.disabled = true;
+          call('admExpTypeDel', { adm: S.adm, k: k, force: !!force }, function(r){
+            self.disabled = false;
+            if (r && r.ok) { toast('اتشال ✓'); loadAdmLists(); return; }
+            toast((r && r.error === 'used') ? 'عليه مصروفات قديمة — مش هيتشال' : 'مش اتشال. جرب تاني');
+          });
+        };
+        if (used > 0) {
+          askConfirm({ title: 'حذف نوع مصروف',
+            body: 'النوع <b>' + esc(lbl) + '</b> عليه <b>' + used + '</b> مصروف قديم. هيختفي من شاشة الإدخال، ومصروفاته القديمة تفضل زي ما هي في الشيت والتقارير باسمها. تأكد؟',
+            run: function(){ go(true); } });
+          return;
+        }
+        go(false);
+      };
+    }
   }
 
   function bindAdmMethods(){
@@ -2527,7 +2625,25 @@ select:focus{border-color:#d4af37}
     h += '<div class="admrow" style="margin-top:12px">' +
          '<input id="new_pm" placeholder="اسم طريقة دفع جديدة">' +
          '<label class="tiny" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="new_pm_bank" style="width:18px;height:18px">تحويل بنكي</label>' +
-         '<button data-pmact="add">إضافة</button></div></div>'; h += custSvcHtml(); for (var t = 0; t < ADM_TYPES.length; t++){
+         '<button data-pmact="add">إضافة</button></div></div>';
+    var ets = S.admExpTypes || [];
+    h += '<div class="sec"><h2>أنواع المصروفات (' + ets.length + ')</h2>' +
+         '<p class="tiny" style="line-height:1.8">النوع بيظهر في شاشة المصروف وفي تقرير اليوم والإكسل. الأنواع اللي محتاجة فني بتطلب اختيار الفني من قايمة الفنيين، واللي محتاجة نوع عربية بتفتح خانة نوع العربية. الحذف بيخفيها من شاشة الإدخال بس — المصروفات القديمة بتفضل باسمها وبتتحسب وبتتطبع زي ما هي.</p>';
+    for (var eti = 0; eti < ets.length; eti++){
+      var et1 = ets[eti];
+      var etNeeds = (et1.needs === 'tech') ? 'يطلب فني' : ((et1.needs === 'car') ? 'يطلب نوع عربية' : 'بدون تفاصيل');
+      h += '<div class="admrow"><div style="flex:1"><b>' + esc(et1.label) + '</b>' +
+           '<div class="tiny">' + (et1.hidden ? 'مخفي · ' : '') + etNeeds + ' · مستخدم في ' + (et1.used || 0) + ' صف</div></div>' +
+           (et1.hidden
+             ? '<button data-etact="rest" data-etk="' + esc(et1.k) + '" data-etl="' + esc(et1.label) + '">رجّع</button>'
+             : '<button class="del" data-etact="del" data-etk="' + esc(et1.k) + '" data-etl="' + esc(et1.label) + '" data-etused="' + (et1.used || 0) + '">حذف</button>') +
+           '</div>';
+    }
+    h += '<div class="admrow" style="margin-top:12px">' +
+         '<input id="new_et" placeholder="اسم نوع مصروف جديد">' +
+         '<select id="new_et_needs"><option value="">بدون تفاصيل</option><option value="tech">يطلب فني</option><option value="car">يطلب نوع عربية</option></select>' +
+         '<button data-etact="add">إضافة</button></div></div>';
+    h += custSvcHtml(); for (var t = 0; t < ADM_TYPES.length; t++){
       var type = ADM_TYPES[t][0], title = ADM_TYPES[t][1];
       var list = L[admKey(type)] || [];
       h += '<div class="sec"><h2>' + title + ' (' + list.length + ')</h2>';
@@ -2813,6 +2929,7 @@ select:focus{border-color:#d4af37}
       if (e === 'auth') { S.screen = 'adm'; S.adm = null; render(); }
     }
     bindAdmMethods();
+    bindAdmExpTypes();
     var btns = document.querySelectorAll('[data-act]');
     for (var i = 0; i < btns.length; i++){
       btns[i].onclick = function(){
