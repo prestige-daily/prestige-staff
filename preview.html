@@ -902,7 +902,7 @@ select:focus{border-color:#d4af37}
         '<br><span class="tiny">لو فيه نسخة النهاردة موجودة بالفعل، مش هيتعمل نسخة تانية: هقولك إن نسخة النهاردة موجودة وخلاص.</span>' +
         '<br><span class="tiny">النسخة دي نسخة كاملة من الشيت، والشيت الأصلي مش بيتغير.</span>',
       ok: 'نسخة احتياطية دلوقتي',
-      run: function(){ S.cf = null; doBackup(); }
+      run: function(){ S.cf = null; render(); doBackup(); }
     });
   }
 
