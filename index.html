@@ -972,8 +972,13 @@ select:focus{border-color:#d4af37}
      المبلغ للمشرفين مع بعض مش لكل واحد، واليوم بيدفع أعلى شريحة اتوصلت. */
   function bonusOf(total){
     var tiers = (S.meta && S.meta.bonusTiers) || [];
+    var total2x = Number(total) || 0;
+    if (S.meta && S.meta.bonusOff){
+      return { any: false, off: true, total: total2x, reached: null, next: null, amount: 0, top: 0 };
+    }
     var valid = [];
     for (var i = 0; i < tiers.length; i++){
+      if (tiers[i] && tiers[i].off) continue;      /* شريحة موقوفة */
       var tt = Number(tiers[i] && tiers[i].t) || 0, bb = Number(tiers[i] && tiers[i].b) || 0;
       if (tt > 0 && bb > 0) valid.push({ t: tt, b: bb });
     }
@@ -989,7 +994,8 @@ select:focus{border-color:#d4af37}
 
   function bonusLine(t){
     var b = bonusOf(t && t.total);
-    if (!b.any) return '';
+    if (b.off) return '<div class="bonusline"><b>بونص المشرفين</b><span>متوقف — الإدارة وقفت البونص، ومفيش أي مبلغ بيتحسب.</span></div>';
+    if (!b.any) return '<div class="bonusline"><b>بونص المشرفين</b><span>مفيش شرائح شغالة دلوقتي — مفيش بونص بيتحسب.</span></div>';
     var ops = money(b.total);
     if (b.next){
       var tail = 'فاضل ' + money(b.next.t - b.total) + ' وتاخدوا ' + money(b.next.b);
@@ -2682,9 +2688,17 @@ select:focus{border-color:#d4af37}
         '<div class="field"><label>البونص (جنيه)</label>' +
         '<input id="bt_b' + ti + '" inputmode="decimal" autocomplete="off" value="' +
         (brow.b ? String(brow.b) : '') + '" placeholder="مثال 300"></div>' +
-        '</div>';
+        '</div>' +
+        '<label class="tiny" style="display:flex;align-items:center;gap:6px;margin:-4px 0 10px">' +
+        '<input type="checkbox" id="bt_off' + ti + '" data-btoff="' + ti + '" style="width:18px;height:18px"' + (brow.off ? ' checked' : '') + '>' +
+        'الشريحة دي موقوفة</label>';
     }
-    h += '<button class="primary" data-act="btsave">حفظ الشرائح</button></div>';
+    h += '<button class="primary" data-act="btsave">حفظ الشرائح</button>' +
+         '<button class="' + ((S.admLists && S.admLists.bonusOff) ? 'primary' : 'secondary') + '" data-act="btall" style="margin-top:8px">' +
+         ((S.admLists && S.admLists.bonusOff) ? 'تشغيل البونص كله' : 'إيقاف البونص كله') + '</button>' +
+         '<div class="tiny" style="margin-top:8px;line-height:1.8">' +
+         ((S.admLists && S.admLists.bonusOff) ? 'البونص <b>متوقف دلوقتي</b> — مفيش أي مبلغ بيتحسب في اليوم ولا التقارير.' : 'البونص شغال. «إيقاف البونص كله» بيوقفه مرة واحدة من غير ما تمسح الشرائح.') +
+         '</div></div>';
     var ac = (S.admLists && S.admLists.autoClose) || null;
     var acN = (ac && ac.triggers && ac.triggers.length) ? ac.triggers.length : 0;
     h += '<div class="sec"><h2>الإقفال التلقائي</h2>' +
@@ -2810,8 +2824,10 @@ select:focus{border-color:#d4af37}
           var tiers = [];
           for (var tj = 0; tj < 4; tj++){
             var te = document.getElementById('bt_t' + tj), be = document.getElementById('bt_b' + tj);
+            var of = document.getElementById('bt_off' + tj);
             tiers.push({ t: toAsciiDigits((te ? te.value : '') || '').trim(),
-                         b: toAsciiDigits((be ? be.value : '') || '').trim() });
+                         b: toAsciiDigits((be ? be.value : '') || '').trim(),
+                         off: !!(of && of.checked) });
           }
           self.disabled = true;
           call('adminSetBonusTiers', { adm: S.adm, tiers: tiers }, function(r){
@@ -2824,6 +2840,16 @@ select:focus{border-color:#d4af37}
               : (e2 === 'auth') ? 'الجلسة خلصت. دخل الباسورد تاني'
               : 'مش اتحفظت. جرب تاني';
             S.err = m2; err.textContent = m2; toast(m2);
+          });
+          return;
+        }
+        if (act === 'btall'){
+          var nowOff = !(S.admLists && S.admLists.bonusOff);
+          self.disabled = true;
+          call('admBonusSwitch', { adm: S.adm, off: nowOff }, function(r){
+            self.disabled = false;
+            if (r && r.ok) { S.admLists = null; loadAdmLists(); toast(nowOff ? 'البونص اتوقف ✓' : 'البونص رجع شغال ✓'); return; }
+            toast('مش اتنفذ. جرب تاني');
           });
           return;
         }
