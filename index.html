@@ -220,32 +220,84 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
+  var BUILD = 'b20261219-034039';
+  /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
+     الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
+  function checkBuild(){
+    var key = 'prestige_build_v1';
+    try {
+      fetch(location.href.split('?')[0] + '?b=' + Date.now(), { cache: 'no-store' })
+        .then(function(r){ return r.text(); })
+        .then(function(t){
+          var mm = t.match(/var BUILD = '([^']+)'/);
+          if (!mm || !mm[1] || mm[1] === BUILD) return;
+          var tried = '';
+          try { tried = sessionStorage.getItem(key) || ''; } catch (e0) {}
+          if (tried === mm[1]) return;
+          try { sessionStorage.setItem(key, mm[1]); } catch (e1) {}
+          location.replace(location.pathname + '?b=' + encodeURIComponent(mm[1]));
+        })
+        .catch(function(){});
+    } catch (e2) {}
+  }
   var TIMEOUT_MS = 15000;
   var MAX_TRIES = 2;
   function makeRunner(){
     var self = { _s: null, _f: null };
     self.withSuccessHandler = function(f){ self._s = f; return self; };
     self.withFailureHandler = function(f){ self._f = f; return self; };
-    function attempt(req, n){
+    function apiUrl(req, cb){
+      return API + '?api=1' + (cb ? '&callback=' + cb : '') + '&m=' + encodeURIComponent(req.m) + '&p=' + encodeURIComponent(JSON.stringify(req.p || {})) + '&_=' + (new Date().getTime());
+    }
+    /* النقل الأساسي بقى fetch (نفس الرابط، بيرجّع JSON) — بيتعامل مع التحويل
+       بين script.google.com و googleusercontent من غير أي مشاكل في المتصفحات
+       اللي بترفض تحمّل السكربت. لو فشل، بنرجع لطريقة السكربت زي الأول. */
+    function viaFetch(req, n){
+      var doneF = false;
+      var ctl = null;
+      try { ctl = new AbortController(); } catch (eC) { ctl = null; }
+      var t = setTimeout(function(){
+        if (doneF) return; doneF = true;
+        try { if (ctl) ctl.abort(); } catch (eA) {}
+        viaScript(req, 1);
+      }, TIMEOUT_MS);
+      function ok(txt){
+        if (doneF) return; doneF = true; clearTimeout(t);
+        var d = null;
+        try { d = JSON.parse(txt); } catch (e1) {
+          var a = txt.indexOf('('), b = txt.lastIndexOf(')');
+          if (a >= 0 && b > a) { try { d = JSON.parse(txt.slice(a + 1, b)); } catch (e2) { d = null; } }
+        }
+        if (d === null) { viaScript(req, 1); return; }
+        if (self._s) self._s(d);
+      }
+      try {
+        fetch(apiUrl(req, ''), { method:'GET', mode:'cors', credentials:'omit', redirect:'follow', cache:'no-store', signal: ctl ? ctl.signal : undefined })
+          .then(function(r){ return r.text(); })
+          .then(ok)
+          .catch(function(){ if (doneF) return; doneF = true; clearTimeout(t); viaScript(req, 1); });
+      } catch (eF) { if (!doneF) { doneF = true; clearTimeout(t); viaScript(req, 1); } }
+    }
+    function viaScript(req, n){
       var cb = 'scb' + Math.floor(Math.random() * 1e9);
       var sc = document.createElement('script');
       var done = false;
       var t = setTimeout(function(){
         if (done) return; done = true; cleanup();
-        if (n < MAX_TRIES) { attempt(req, n + 1); return; }
+        if (n < MAX_TRIES) { viaScript(req, n + 1); return; }
         if (self._f) self._f({ message: 'timeout' });
       }, TIMEOUT_MS);
       function cleanup(){ clearTimeout(t); try { delete window[cb]; } catch (e) {} if (sc.parentNode) sc.parentNode.removeChild(sc); }
       window[cb] = function(d){ if (done) return; done = true; cleanup(); if (self._s) self._s(d); };
       sc.onerror = function(){
         if (done) return; done = true; cleanup();
-        if (n < MAX_TRIES) { attempt(req, n + 1); return; }
+        if (n < MAX_TRIES) { viaScript(req, n + 1); return; }
         if (self._f) self._f({ message: 'net' });
       };
-      sc.src = API + '?api=1&callback=' + cb + '&m=' + encodeURIComponent(req.m) + '&p=' + encodeURIComponent(JSON.stringify(req.p || {})) + '&_=' + (new Date().getTime());
+      sc.src = apiUrl(req, cb);
       document.head.appendChild(sc);
     }
-    self.api = function(req){ attempt(req || {}, 1); };
+    self.api = function(req){ viaFetch(req || {}, 1); };
     return self;
   }
   window.google = window.google || {};
@@ -2494,20 +2546,13 @@ select:focus{border-color:#d4af37}
   }
 
   function loadAdmLists(){
-    call('admMethods', { adm: S.adm }, function(rm){
-      S.admMethods = (rm && rm.ok && rm.methods) ? rm.methods : [];
-      if (S.screen === 'admlist') render();
-    });
-    call('admExpTypes', { adm: S.adm }, function(rt){
-      S.admExpTypes = (rt && rt.ok && rt.types) ? rt.types : [];
-      if (S.screen === 'admlist') render();
-    });
-    call('admSalaries', { adm: S.adm }, function(rs){
-      S.admSalaries = (rs && rs.ok && rs.people) ? rs.people : [];
-      if (S.screen === 'admlist') render();
-    });
-    call('adminLists', { adm: S.adm }, function(r){
+    /* أول حاجة: الشاشة تظهر على طول من غير ما نستنى السيرفر */
+    S.screen = 'admlist'; S.err = ''; render();
+    call('admAll', { adm: S.adm }, function(r){
       if (!r || !r.ok) { S.screen = 'adm'; S.err = 'الجلسة خلصت. دخل الباسورد تاني.'; render(); return; }
+      S.admMethods = r.methodList || [];
+      S.admExpTypes = r.expTypeAdmin || [];
+      S.admSalaries = r.salaryList || [];
       S.admLists = { techs: r.techs || [], sups: r.sups || [], admins: r.admins || [], services: r.services || [], woStart: r.woStart || 0, woNext: r.woNext || 0, maxOrder: r.maxOrder || 0, usedOrders: r.usedOrders || [], woByBranch: r.woByBranch || [], branchPasses: r.branchPasses || [], branches: r.branches || [], autoClose: r.autoClose || null, req: r.req || null, custSvc: r.custSvc || [] };
       S.screen = 'admlist'; S.err = ''; render();
     });
@@ -5204,6 +5249,7 @@ select:focus{border-color:#d4af37}
   });
 
   function boot(tries){
+    if (!tries) checkBuild();
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
     S.token = saved || '';
