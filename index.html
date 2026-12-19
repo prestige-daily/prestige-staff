@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-143412';
+  var BUILD = 'b20261219-170744';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4504,10 +4504,16 @@ select:focus{border-color:#d4af37}
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card">' +
       '<h1 style="font-size:20px">' + (S.edit ? ('تعديل عملية #' + esc(S.edit.order)) : 'عملية جديدة') + '</h1>' +
-      '<div class="field"><label>بحث بالكود</label><input id="f_code" inputmode="numeric" autocomplete="off" placeholder="كود العميل (6 أرقام) — من تطبيق العملاء"></div>' +
+      '<div class="field"><label>بحث بالكود</label><div style="display:flex;gap:8px;align-items:stretch">' +
+      '<input id="f_code" inputmode="numeric" autocomplete="off" placeholder="كود العميل (6 أرقام) — من تطبيق العملاء" style="flex:1 1 auto;min-width:0">' +
+      '<button type="button" id="f_codesrch" aria-label="بحث بالكود" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
+      '</div></div>' +
       '<div class="frow">' +
       '<div class="field"><label>اسم العميل</label><input id="f_name" autocomplete="off" value="' + esc(f.name || '') + '"></div>' +
-      '<div class="field"><label>رقم التليفون' + reqTag('phone') + '</label><input id="f_phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" value="' + esc(f.phone || '') + '"></div>' +
+      '<div class="field"><label>رقم التليفون' + reqTag('phone') + '</label><div style="display:flex;gap:8px;align-items:stretch">' +
+      '<input id="f_phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" value="' + esc(f.phone || '') + '" style="flex:1 1 auto;min-width:0">' +
+      '<button type="button" id="f_phonesrch" aria-label="بحث بالتليفون" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
+      '</div></div>' +
       '</div>' +
       '<div class="field"><label>النوع</label><div class="seg" id="f_type">' + typeSeg + '</div></div>' +
       '<div class="tiny" id="f_hint" style="line-height:1.9;color:#d4af37"></div>' +
@@ -4701,6 +4707,40 @@ select:focus{border-color:#d4af37}
           }, 250);
         });
       }
+      /* العربية من آخر عملية للعميل: التليفون لوحده مش بيرجّع العربية،
+         فبنجيبها من سجل عملياته ونملا بس الخانات الفاضية. */
+      function fillCarFromHistory(phoneDigits){
+        var bE = document.getElementById('f_brand'), pE = document.getElementById('f_plate');
+        if (!bE && !pE) return;
+        if ((!bE || bE.value) && (!pE || pE.value)) return;
+        call('custJobs', { key: phoneDigits }, function(rj){
+          if (!rj || !rj.ok || !rj.jobs || !rj.jobs.length) return;
+          var j0 = rj.jobs[0];
+          var b2 = document.getElementById('f_brand'), p2 = document.getElementById('f_plate');
+          if (b2 && !b2.value && j0.brand) b2.value = j0.brand;
+          if (p2 && !p2.value && j0.plate) p2.value = j0.plate;
+        });
+      }
+      /* زرار العدسة: نفس البحث اللي بيحصل لوحده، بس بالطلب — مش بديل عنه. */
+      var csB = document.getElementById('f_codesrch');
+      if (csB) csB.onclick = function(ev){
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (!cdEl) return;
+        var qb = toAsciiDigits(cdEl.value).replace(/[^0-9]/g, '');
+        var hB = document.getElementById('f_hint');
+        if (qb.length !== 6) { if (hB) hB.textContent = 'الكود لازم 6 أرقام'; return; }
+        lastC = '';
+        cdEl.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      var psB = document.getElementById('f_phonesrch');
+      if (psB) psB.onclick = function(ev){
+        if (ev && ev.preventDefault) ev.preventDefault();
+        var hP = document.getElementById('f_hint');
+        var dp = toAsciiDigits(phEl.value).replace(/[^0-9]/g, '');
+        if (dp.length < 8) { if (hP) hP.textContent = 'اكتب رقم التليفون الأول'; return; }
+        lastQ = '';
+        lookupPhone();
+      };
       var nameEl0 = document.getElementById('f_name');
       if (nameEl0) nameEl0.addEventListener('input', function(){ nameAuto = false; });
       function clearAutoName(){
@@ -4742,6 +4782,7 @@ select:focus{border-color:#d4af37}
           var c0 = list[0];
           if (names.length === 1) {
             fillName(names[0]);
+            fillCarFromHistory(digits);
             h2.textContent = 'العميل: ' + names[0] + ' · غسلاته ' + (c0.count || 0) + ' من 6' +
               (c0.free_pending ? ' · الغسلة الجاية مجاناً' : '');
             /* العميل عنده هدية مستحقة: الموظف هو اللي يقرر — مش بتتطبق لوحدها */
