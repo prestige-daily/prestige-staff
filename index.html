@@ -413,6 +413,15 @@ select:focus{border-color:#d4af37}
   }
 
   function render(){
+    /* لو الموظف/الأدمن بيكتب في خانة على نفس الشاشة، مبنعيدش بناء الشاشة
+       تحت إيده — الرد اللي جاي بعد كده مش بيمسح اللي كتبه. */
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') &&
+        S.rkey && screenKey() === S.rkey && S.screen !== 'boot') {
+      var mustPaint = (S._paintNow === true);
+      if (!mustPaint) { S._repaint = true; return; }
+    }
+    S._paintNow = false;
     var app = document.getElementById('app');
     if (S.screen === 'boot') { app.innerHTML = '<div class="bootwrap"><img class="bootl" src="' + LOGO + '" alt="برستيج"><div class="boott">loading</div></div>'; return; }
     /* الشاشة بتتبني من الأول مع كل دوسة، وكان ده بيرجّع السكرول لفوق.
@@ -5138,6 +5147,15 @@ select:focus{border-color:#d4af37}
     if (p) p.onkeydown = function(e){ if (e.key === 'Enter') { var b = document.getElementById('ego'); if (b) b.click(); } };
   }
 
+
+  /* أول ما الخانة تسيب التركيز، بنرسم اللي اتأجل */
+  document.addEventListener('focusout', function(){
+    setTimeout(function(){
+      var ae2 = document.activeElement;
+      var typing = ae2 && (ae2.tagName === 'INPUT' || ae2.tagName === 'SELECT' || ae2.tagName === 'TEXTAREA');
+      if (!typing && S._repaint) { S._repaint = false; S._paintNow = true; render(); }
+    }, 60);
+  });
 
   function boot(){
     var saved = null;
