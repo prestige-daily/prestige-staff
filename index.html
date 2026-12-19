@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-125054';
+  var BUILD = 'b20261219-125931';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -516,6 +516,7 @@ select:focus{border-color:#d4af37}
     else if (S.screen === 'search') { html = viewSearch() + tabs('search'); after = bindSearch; }
     else if (S.screen === 'hist') { html = viewHist(); after = bindHist; }
     else if (S.screen === 'notes') { html = viewNotes(); after = bindNotes; }
+    else if (S.screen === 'about') { html = viewAbout(); after = bindAbout; }
     else if (S.screen === 'main') { html = viewMain() + tabs('main'); after = bindMain; }
     else if (S.screen === 'cust') { html = viewCust(); after = bindCust; }
     else if (S.screen === 'add') { html = viewAdd(); after = bindAdd; }
@@ -828,7 +829,7 @@ select:focus{border-color:#d4af37}
     return h;
   }
 
-  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); items.push(['backup', 'نسخة احتياطية']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } h += '<button class="tab" data-tab="logout" style="margin-top:16px">خروج</button>'; return h + '</div>'; } 
+  function tabs(active){ var items = [['daily', 'اليومية'], ['pety', 'العهدة'], ['search', 'بحث عميل أو أمر عمل']]; if (S.emp) items.push(['mypin', 'تغيير رقمي السري']); if (S.mode === 'admin') items.push(['admlist', 'القوائم']); items.push(['about', 'عن البرنامج']); items.push(['backup', 'نسخة احتياطية']); var h = '<style>' + '.top{padding-right:64px}' + '#menuBtn{position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:12px;background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;font-size:20px;line-height:1;font-family:inherit}' + '#menuBtn:active{background:#1c1c1c}' + '#menuOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none}' + '#menuDr{position:fixed;top:0;right:0;bottom:0;width:252px;max-width:80vw;background:#0f0f0f;border-left:1px solid #2a2a2a;z-index:80;transform:translateX(100%);transition:transform .18s ease;padding:16px;box-sizing:border-box;overflow:auto}' + '#menuDr.on{transform:translateX(0)}' + '#menuDr .tab{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid #2a2a2a;background:#141414;color:#f5f1e8;font-size:16px;font-family:inherit}' + '#menuDr .tab.on{border-color:#d4af37;color:#d4af37;font-weight:700;background:#161410}' + '</style>'; h += '<button id="menuBtn" aria-label="القايمة">☰</button>'; h += '<div id="menuOv"></div>'; h += '<div id="menuDr"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="color:#d4af37;font-weight:800;font-size:17px">برستيج</span><button id="menuX" style="background:transparent;border:0;color:#a8a29a;font-size:24px;line-height:1;font-family:inherit">×</button></div>'; for (var i = 0; i < items.length; i++){ h += '<button class="tab' + (active === items[i][0] ? ' on' : '') + '" data-tab="' + items[i][0] + '">' + items[i][1] + '</button>'; } h += '<button class="tab" data-tab="logout" style="margin-top:16px">خروج</button>'; return h + '</div>'; } 
 
   /* الخروج بينضف كل حاجة متذكّرة: التوكن، الموظف اللي كان داخل، صلاحية الإدارة،
      والفرع المحفوظ في المتصفح. بعد كده مفيش أي أثر لحساب قديم. */
@@ -982,7 +983,7 @@ select:focus{border-color:#d4af37}
     (async function(){
       window.__gateMode = true;
       gateFixture();
-      var screens = ['daily', 'job', 'search', 'admlist', 'pety', 'notes', 'worker', 'ratings', 'report'];
+      var screens = ['daily', 'job', 'search', 'admlist', 'about', 'pety', 'notes', 'worker', 'ratings', 'report'];
       for (var i = 0; i < screens.length; i++){
         var sc = screens[i], res = { screen: sc, frames: [], moved: false };
         try {
@@ -1032,6 +1033,7 @@ select:focus{border-color:#d4af37}
         if (t === 'pety'){ S.screen = 'pety'; S.petyEdit = null; render(); loadPety(); return; }
         if (t === 'search'){ S.screen = 'search'; S.dq = ''; S.hres = []; render(); return; }
         if (t === 'admlist'){ S.err = ''; if (S.admLists) { S.screen = 'admlist'; render(); } else { loadAdmLists(); } return; }
+        if (t === 'about'){ _closeM(); S.screen = 'about'; render(); return; }
         if (t === 'mypin'){ _closeM(); openMyPin(); return; }
         if (t === 'backup'){ _closeM(); askBackup(); return; }
         if (t === 'logout'){ _closeM(); askLogout(); return; }
@@ -5036,6 +5038,25 @@ select:focus{border-color:#d4af37}
   /* ================= ملاحظات =================
      شاشة واحدة لملاحظات شخصية: ملهاش علاقة باليوم ولا بالفرع ولا بأي عملية.
      بتتحفظ على السيرفر وبتفضل موجودة، وبتتمسح من نفس الشاشة في أي وقت. */
+  function viewAbout(){
+    var ver = '';
+    try { ver = window.__thisBuild || ''; } catch (e0) {}
+    if (!ver) ver = '—';
+    var mail = 'Prestigedailyapp@gmail.com';
+    var h = topBar() + '<div class="sheet">' +
+      '<button class="back" id="back">‹ رجوع</button>' +
+      '<div class="card"><h1 style="font-size:20px">عن البرنامج</h1>' +
+      '<div class="sec" style="line-height:2.1">' +
+      '<div>النسخة: <b style="color:#f0d585">' + esc(ver) + '</b></div>' +
+      '<div>تطبيق برستيج — تابع لبرستيج كار كير، الإسكندرية</div>' +
+      '<div>بيشتغل على الأندرويد، والآيفون من المتصفح، وعلى الكمبيوتر</div>' +
+      '<div>شغلك كله في مكان واحد: العمليات، الاكسسوارات، المصروفات، العهدة، المرتبات، والتقارير</div>' +
+      '<div style="margin-top:10px">للتواصل: <a href="mailto:' + esc(mail) + '" style="color:#f0d585;text-decoration:underline">' + esc(mail) + '</a></div>' +
+      '<button class="secondary" id="copyMail" style="margin-top:8px;width:auto;padding:8px 14px">انسخ الإيميل</button>' +
+      '</div></div></div>';
+    return h;
+  }
+
   function viewNotes(){
     var n = S.note;
     var body;
@@ -5075,6 +5096,12 @@ select:focus{border-color:#d4af37}
       S.note = (r && r.ok) ? { text: r.text || '', by: r.by || '', updatedAr: r.updatedAr || '' } : { text: '', by: '', updatedAr: '' };
       render();
     });
+  }
+
+  function bindAbout(){
+    var b = document.getElementById('back'); if (b) b.onclick = function(){ S.screen = 'daily'; render(); };
+    var c = document.getElementById('copyMail');
+    if (c) c.onclick = function(){ try { copyMsg('Prestigedailyapp@gmail.com', ''); toast('الإيميل اتنسخ ✓'); } catch (e) { toast('مش قادر أنسخ — اكتبه بإيدك'); } };
   }
 
   function bindNotes(){
