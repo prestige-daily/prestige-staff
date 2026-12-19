@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-120003';
+  var BUILD = 'b20261219-120953';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -1580,7 +1580,7 @@ select:focus{border-color:#d4af37}
          '<button class="act" id="newadv"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>سلفة</b></button>' +
          '<button class="act gold" id="accsales"><span class="ai">◈</span><b>إيراد الاكسسوارات</b></button>' +
          ((dayEditable() && !S.closedDay) ? '<button class="act" id="dayoff"><span class="ai">☾</span><b>يوم أجازة</b></button>' : '') +
-         '<button class="act" id="monthrep"><span class="ai">▤</span><b>تقرير الشهر</b></button>';
+         '<button class="act" id="monthrep"><span class="ai">▤</span><b>الإقرار الشهري</b></button>';
     h += '<button class="act" id="dayrep"><span class="ai">▦</span><b>تقرير اليوم</b></button>' +
          '<button class="act" id="csexl"><span class="ai">▤</span><b>Excel خدمة العملاء</b></button>' +
          '<button class="act" id="notesbtn"><span class="ai">✎</span><b>ملاحظات</b></button>';
@@ -4118,7 +4118,7 @@ select:focus{border-color:#d4af37}
     var r = S.report;
     var h = topBar() + '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
-      '<div class="card"><h1 style="font-size:20px">تقرير الشهر</h1>' + '<button class="primary" id="gorat" style="margin:10px 0">تقييمات العملاء</button>' +
+      '<div class="card"><h1 style="font-size:20px">الإقرار الشهري</h1>' + '<button class="primary" id="gorat" style="margin:10px 0">تقييمات العملاء</button>' +
       '<div class="field"><label>الشهر</label><input id="rmonth" type="month" value="' + esc(S.repMonth || '') + '"></div>';
     if (!S.adm){
       h += '<div class="field"><label>باسورد الإدارة</label><input id="admpass" type="password" inputmode="text" autocomplete="current-password"></div>' +
