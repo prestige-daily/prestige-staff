@@ -222,7 +222,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycby4FMNYLs2jJSCmxfFbhXRHuarIUrX4BvrbzPmkcFoIMMnVNLAy6CJDHpuMZvxDzyZl_g/exec';
-  var BUILD = 'b20261219-052433';
+  var BUILD = 'b20261219-053038';
   /* لو الصفحة اللي شغالة نسخة قديمة من الكاش، بنجيب نسخة السيرفر ونقارن
      الـ build، وبنعمل reload مرة واحدة على رابط مختلف عشان الكاش مايمسكش. */
   function checkBuild(){
@@ -4357,6 +4357,36 @@ select:focus{border-color:#d4af37}
             fillName(names[0]);
             h2.textContent = 'العميل: ' + names[0] + ' · غسلاته ' + (c0.count || 0) + ' من 6' +
               (c0.free_pending ? ' · الغسلة الجاية مجاناً' : '');
+            /* العميل عنده هدية مستحقة: الموظف هو اللي يقرر — مش بتتطبق لوحدها */
+            if (c0.free_pending && c0.id) {
+              pk.innerHTML = '<div class="tiny" style="color:#d4af37;font-weight:700;margin:6px 0">العميل خلص ٦ غسلات — الغسلة دي هدية ولا عادية؟</div>' +
+                '<button class="primary" data-gift="1" data-cid="' + esc(c0.id) + '">غسيل هدية (مجانية)</button>' +
+                '<button class="secondary" data-gift="0" style="margin-top:6px">غسلة عادية مدفوعة (الهدية تفضل)</button>';
+              var gb = pk.querySelectorAll('[data-gift]');
+              for (var gi = 0; gi < gb.length; gi++) gb[gi].onclick = function(){
+                var isGift = this.getAttribute('data-gift') === '1';
+                var cid = this.getAttribute('data-cid') || '';
+                var nt = document.getElementById('f_notes');
+                if (!isGift) {
+                  if (nt && nt.value.indexOf('غسيل هدية') < 0) { /* مدفوعة: مفيش ملاحظة */ }
+                  pk.innerHTML = '<div class="tiny" style="color:#d4af37">تمام — الغسلة عادية والهدية هتفضل مستحقة للمرة الجاية.</div>';
+                  toast('الهدية لسه مستحقة ✓');
+                  return;
+                }
+                var self2 = this;
+                self2.disabled = true;
+                call('redeem', { id: cid }, function(r){
+                  if (r && r.ok) {
+                    if (nt) nt.value = (nt.value ? (nt.value + ' · ') : '') + 'غسيل هدية';
+                    pk.innerHTML = '<div class="tiny" style="color:#d4af37">اتسجلت هدية ✓</div>';
+                    toast('غسيل هدية ✓');
+                    return;
+                  }
+                  self2.disabled = false;
+                  toast('مش اتسجلت الهدية. جرب تاني');
+                });
+              };
+            }
             return;
           }
           h2.textContent = 'فيه ' + names.length + ' عملاء بالتليفون ده — اختار واحد:';
