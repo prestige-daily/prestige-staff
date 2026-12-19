@@ -228,7 +228,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-183730';
+  var BUILD = 'b20261219-185317';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -895,23 +895,71 @@ select:focus{border-color:#d4af37}
   /* تحديث: الصفحة بتتعاد، وبعد ما ترجع بنفتح نفس الشاشة اللي كان عليها.
      والزرار بيوري إنه بيحدّث، والضغطة التانية وهو بيحدّث مالهاش لازمة. */
   var _refreshBusy = false;
-  function refreshApp(){
-    var rb = document.getElementById('refresh');
+  /* هل في عملية مكتوبة على الشاشة ومش محفوظة؟ */
+  function formHasData(){
+    if (S.screen !== 'job') return false;
+    var ids = ['f_name', 'f_phone', 'f_code', 'f_brand', 'f_plate', 'f_notes', 'f_petty', 'f_pettynote'];
+    for (var i = 0; i < ids.length; i++) {
+      var e = document.getElementById(ids[i]);
+      if (e && String(e.value || '').trim()) return true;
+    }
+    var rows = document.querySelectorAll('#svcrow .svcrow');
+    for (var j = 0; j < rows.length; j++) {
+      var sel = rows[j].querySelector('.svcsel'), pr = rows[j].querySelector('.svcp');
+      if ((sel && sel.value) || (pr && String(pr.value || '').trim())) return true;
+    }
+    return false;
+  }
+  /* تأكيد التحديث: نفس شكل صناديق التأكيد في البرنامج، بس فوق أي شاشة */
+  function refreshConfirm(run){
+    var old = document.getElementById('rfcf');
+    if (old) { try { old.remove(); } catch (e0) {} }
+    var w = document.createElement('div');
+    w.className = 'cfwrap'; w.id = 'rfcf';
+    w.innerHTML = '<div class="cfbox">' +
+      '<div class="cft">تحديث الصفحة</div>' +
+      '<div class="cfb">فيه عملية مش محفوظة — تحدّث؟<br><span class="tiny">أي حاجة مكتوبة في العملية هتضيع.</span></div>' +
+      '<div class="cfr"><button class="primary" id="rfok">حدّث</button>' +
+      '<button class="secondary" id="rfno">إلغاء</button></div></div>';
+    document.body.appendChild(w);
+    var no = document.getElementById('rfno'), ok = document.getElementById('rfok');
+    if (no) no.onclick = function(){ try { w.remove(); } catch (e1) {} _refreshBusy = false; };
+    if (ok) ok.onclick = function(){ try { w.remove(); } catch (e2) {} run(); };
+  }
+  function refreshNow(){
     if (_refreshBusy) return;
     _refreshBusy = true;
+    var rb = document.getElementById('refresh');
     if (rb) {
       rb.setAttribute('aria-busy', 'true');
       rb.innerHTML = '<span class="rspin"></span><span>بيحدّث…</span>';
     }
     try { sessionStorage.setItem('pz_refresh_screen', S.screen || 'daily'); } catch (e) {}
-    /* مهلة صغيرة عشان الشكل الجديد يترسم قبل ما الصفحة تتعاد */
-    setTimeout(function(){ try { location.reload(); } catch (e2) {} }, 80);
+    /* مهلة صغيرة عشان الشكل الجديد يترسم قبل ما الصفحة تتعاد،
+       والرابط بياخد بصمة وقت عشان المتصفح ما يرجّعش نسخة قديمة من الكاش */
+    setTimeout(function(){
+      try { location.replace(location.pathname + '?b=' + Date.now()); }
+      catch (e2) { try { location.reload(); } catch (e3) {} }
+    }, 80);
+  }
+  function refreshApp(){
+    if (_refreshBusy) return;
+    if (formHasData()) { refreshConfirm(refreshNow); return; }
+    refreshNow();
   }
   function restoreRefreshScreen(){
     var rs = null;
     try { rs = sessionStorage.getItem('pz_refresh_screen'); sessionStorage.removeItem('pz_refresh_screen'); } catch (e) { rs = null; }
     if (!rs || rs === 'daily') return;
     setTimeout(function(){
+      /* العملية كانت مفتوحة: بنرجّعه لنفس الشاشة بفورم جديد فاضي */
+      if (rs === 'job') {
+        S.edit = null;
+        S.form = { method: 'cash', tech: lastTech(), work: '', name: '', phone: '', type: 'سيارة', motor: false };
+        S.screen = 'job'; S.err = '';
+        render();
+        return;
+      }
       var t = document.querySelector('.tab[data-tab="' + rs + '"]');
       if (t) t.click();
     }, 500);
