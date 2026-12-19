@@ -3031,7 +3031,14 @@ select:focus{border-color:#d4af37}
           self.disabled = true;
           call('admBonusTopSave', { adm: S.adm, places: places }, function(r){
             self.disabled = false;
-            if (r && r.ok) { S.admLists = null; loadAdmLists(); toast('بونص الدوري اتحفظ ✓'); return; }
+            if (r && r.ok) {
+              /* بنحط اللي السيرفر رجّعه في الحالة قبل أي إعادة قراءة،
+                 فالخانات تفضل فيها الأرقام المحفوظة مش فاضية */
+              if (S.admLists && r.bonusTop) S.admLists.bonusTop = r.bonusTop;
+              toast('بونص الدوري اتحفظ ✓');
+              S.admLists = null; loadAdmLists();
+              return;
+            }
             var e3 = r && r.error;
             var m3 = (e3 === 'amount') ? 'اكتب أرقام صحيحة'
               : (e3 === 'auth') ? 'الجلسة خلصت. دخل الباسورد تاني'
