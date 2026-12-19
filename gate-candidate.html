@@ -5041,21 +5041,18 @@ select:focus{border-color:#d4af37}
     var ver = '';
     try { ver = window.__thisBuild || ''; } catch (e0) {}
     if (!ver) ver = '—';
+    var mail = 'Prestigedailyapp@gmail.com';
     var h = topBar() + '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
       '<div class="card"><h1 style="font-size:20px">عن البرنامج</h1>' +
-      '<div class="sec"><h2>برستيج — كار كير</h2>' +
-      '<div class="tiny" style="line-height:2">لوحة تشغيل الموظفين. البرنامج ده لفرق برستيج: تسجيل العمليات اليومية، ' +
-      'إيراد الاكسسوارات، العهدة، المصروفات والسلف، وتقرير اليوم والإقرار الشهري.</div></div>' +
-      '<div class="sec"><h2>النسخة</h2>' +
-      '<div class="tiny" style="line-height:2">النسخة اللي شغالة دلوقتي: <b style="color:#f0d585">' + esc(ver) + '</b>' +
-      '<div style="margin-top:6px">لو فيه نسخة أحدث، بيظهر فوق تنبيه — اضغط «تحديث» وتاخدها.</div></div></div>' +
-      '<div class="sec"><h2>بيشتغل على</h2>' +
-      '<div class="tiny" style="line-height:2">أندرويد، آيفون، والكمبيوتر من المتصفح — نفس الحساب ونفس البيانات في التلاتة.</div></div>' +
-      '<div class="sec"><h2>الدعم</h2>' +
-      '<div class="tiny" style="line-height:2">أي مشكلة في الدخول أو في البيانات: كلم مسؤول الفرع، وهو بيوصلها لإدارة برستيج.</div></div>' +
-      '<div class="tiny" style="margin-top:14px;line-height:2;color:#8f8a82">برستيج — كار كير · كل الحقوق محفوظة.</div>' +
-      '</div></div>';
+      '<div class="sec" style="line-height:2.1">' +
+      '<div>النسخة: <b style="color:#f0d585">' + esc(ver) + '</b></div>' +
+      '<div>تطبيق برستيج — تابع لبرستيج كار كير، الإسكندرية</div>' +
+      '<div>بيشتغل على الأندرويد، والآيفون من المتصفح، وعلى الكمبيوتر</div>' +
+      '<div>شغلك كله في مكان واحد: العمليات، الاكسسوارات، المصروفات، العهدة، المرتبات، والتقارير</div>' +
+      '<div style="margin-top:10px">للتواصل: <a href="mailto:' + esc(mail) + '" style="color:#f0d585;text-decoration:underline">' + esc(mail) + '</a></div>' +
+      '<button class="secondary" id="copyMail" style="margin-top:8px;width:auto;padding:8px 14px">انسخ الإيميل</button>' +
+      '</div></div></div>';
     return h;
   }
 
@@ -5100,7 +5097,11 @@ select:focus{border-color:#d4af37}
     });
   }
 
-  function bindAbout(){ var b = document.getElementById('back'); if (b) b.onclick = function(){ S.screen = 'daily'; render(); }; }
+  function bindAbout(){
+    var b = document.getElementById('back'); if (b) b.onclick = function(){ S.screen = 'daily'; render(); };
+    var c = document.getElementById('copyMail');
+    if (c) c.onclick = function(){ try { copyMsg('Prestigedailyapp@gmail.com', ''); toast('الإيميل اتنسخ ✓'); } catch (e) { toast('مش قادر أنسخ — اكتبه بإيدك'); } };
+  }
 
   function bindNotes(){
     var bk = document.getElementById('back');
