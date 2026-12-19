@@ -515,28 +515,23 @@ select:focus{border-color:#d4af37}
     else if (S.screen === 'main') { html = viewMain() + tabs('main'); after = bindMain; }
     else if (S.screen === 'cust') { html = viewCust(); after = bindCust; }
     else if (S.screen === 'add') { html = viewAdd(); after = bindAdd; }
-    app.innerHTML = html;
+    /* شاشة جديدة بتبدأ من فوق قبل الرسم (مش بعده) — الرسم نفسه ما بيمسّش السكرول. */
+    if (rkey !== S.rkey) { try { window.scrollTo(0, 0); } catch (eTop) {} }
+    /* الرسم بيبدّل المحتوى في حركة واحدة بدل ما يفضّي الحاوية ويعيد بناءها،
+       فالمتصفح ما بيصفّرش السكرول أصلاً ومحتاجيناش نكتبه بإيدينا بعد كده. */
+    try {
+      var _tmp = document.createElement('div');
+      _tmp.innerHTML = html;
+      var _newRoot = _tmp.firstElementChild;
+      var _oldRoot = app.firstElementChild;
+      if (_newRoot && _oldRoot && _tmp.children.length === 1) app.replaceChild(_newRoot, _oldRoot);
+      else app.innerHTML = html;
+    } catch (eSwap) { app.innerHTML = html; }
     if (after) after();
     try { applyBonusMsgs(); } catch (eBM) {}
     bindChrome();
-    /* استرجاع مكان السكرول: الرسم بيصفّر السكرول، وبعد الرسم المحتوى ممكن يكون
-       لسه مش واخد ارتفاعه الكامل (لوجو/خطوط)، فبنرجّعه على طول وبعد أول فريم
-       وبعد لحظة صغيرة — عشان الموبايل مايفضلش فوق. */
-    /* مش بنلمس السكرول غير لو اتغيّر فعلاً، وبنسقّفه على أقصى ارتفاع متاح،
-       عشان الصفحة ما تقفزش لتحت ولا تطلع لفوق مع أي دوسة. */
-    if (keepY > 0) {
-      try {
-        var _yNow = window.pageYOffset || window.scrollY || 0;
-        if (Math.abs(_yNow - keepY) > 1) window.scrollTo(0, keepY);
-        requestAnimationFrame(function(){
-          try {
-            var maxY = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
-            var target = Math.min(keepY, maxY);
-            if (Math.abs((window.pageYOffset || 0) - target) > 1) window.scrollTo(0, target);
-          } catch (eS) {}
-        });
-      } catch (eR) {}
-    }
+    /* مفيش أي كتابة للسكرول بعد الرسم: التبديل الذري فوق بيحافظ على مكان
+       الصفحة زي ما هو، وأي كتابة هنا كانت هي سبب القفز. */
     S.rkey = rkey;
   }
   /* مفتاح الشاشة: لو هو هو، يبقى ده نفس الشاشة وبنرجّع السكرول مكانه.
