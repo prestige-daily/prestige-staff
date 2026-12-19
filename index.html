@@ -362,7 +362,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261219-214000';
+  var BUILD = 'b20261219-223000';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -4618,7 +4618,14 @@ select:focus{border-color:#d4af37}
       '<div class="card">' +
       '<h1 style="font-size:20px">' + (edA ? 'تعديل سلفة' : 'سلفة لموظف') + '</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">السلفة بتتخصم من كاش اليوم.</p>' +
-      '<div class="field"><label>الموظف</label><select id="v_worker">' + opts(people, edA ? (edA.worker || '') : '', 'اختار الموظف') + '</select></div>' +
+      '<div class="field"><label>الموظف</label>' +
+      '<div style="display:flex;gap:8px;align-items:stretch">' +
+      '<input id="v_find" autocomplete="off" placeholder="اكتب اسم الموظف أو جزء منه" style="flex:1 1 auto;min-width:0">' +
+      '<button type="button" id="v_findsrch" aria-label="بحث باسم الموظف" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
+      '</div>' +
+      '<div id="v_matches"></div>' +
+      '<select id="v_worker" style="margin-top:8px">' + opts(people, edA ? (edA.worker || '') : '', 'اختار الموظف') + '</select></div>' +
+      '<div id="v_hist"></div>' +
       '<div class="frow">' +
       '<div class="field"><label>المبلغ (جنيه)</label><input id="v_amount" inputmode="decimal" placeholder="0" value="' + (edA ? esc(String(edA.amount)) : '') + '"></div>' +
       '<div class="field"><label>التاريخ</label><input id="v_date" type="date" value="' + esc(S.day) + '" readonly>' +
@@ -4697,7 +4704,94 @@ select:focus{border-color:#d4af37}
       });
     };
     var selW = document.getElementById('v_worker');
-    if (selW) selW.onchange = function(){ refreshCap(); };
+    var advPeople = ((S.meta || {}).techs || []).concat((S.meta || {}).sups || []).concat((S.meta || {}).admins || []);
+    if (selW) selW.onchange = function(){ refreshCap(); paintHist(this.value || ''); };
+
+    /* ================= سلف الموظف + البحث بالاسم =================
+       السلف بتتقرا من سجلات الموظف نفسها (workerAccount) — مفيش أي تخزين
+       جديد. البحث بالاسم بيشتغل زي عدسة الكود والتليفون في شاشة العملية:
+       نفس الشكل ونفس الفكرة، بس بيدوّر في أسماء الموظفين. */
+    function advNorm(t){
+      var x = String(t || '');
+      try { x = x.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, ''); } catch (e0) {}
+      x = x.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+      return x.replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+    function advMonth(){
+      var d = String(S.day || '');
+      return /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : '';
+    }
+    function advMonthAr(m){
+      var mo = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+      var t = String(m || '').match(/^(\d{4})-(\d{2})$/);
+      if (!t) return String(m || '');
+      return (mo[Number(t[2]) - 1] || t[2]) + ' ' + t[1];
+    }
+    function paintHist(worker){
+      var box = document.getElementById('v_hist');
+      if (!box) return;
+      if (!worker) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="sec" style="margin-top:12px"><h2>سلف ' + esc(worker) + '</h2>' +
+        '<div class="empty">بيتحمّل…</div></div>';
+      var req = { worker: worker, month: advMonth() };
+      call('workerAccount', req, function(r){
+        var b2 = document.getElementById('v_hist');
+        if (!b2) return;
+        if (!r || !r.ok) {
+          b2.innerHTML = '<div class="sec" style="margin-top:12px"><h2>سلف ' + esc(worker) + '</h2>' +
+            '<div class="empty">مش قادر أجيب سجل السلف دلوقتي</div></div>';
+          return;
+        }
+        var list = r.advances || [];
+        var total = (r.advancesTotal === null || r.advancesTotal === undefined) ? 0 : Number(r.advancesTotal);
+        var h2 = '<div class="sec" style="margin-top:12px"><h2>سلف ' + esc(worker) + ' · ' + esc(advMonthAr(r.month || advMonth())) + '</h2>';
+        if (!list.length) {
+          h2 += '<div class="empty">مفيش سلف متسجلة للموظف ده الشهر ده</div>';
+        } else {
+          for (var i = 0; i < list.length; i++){
+            h2 += '<div class="bar"><div>' + esc(list[i].dateAr || '') +
+                  (list[i].note ? '<div class="tiny">' + esc(list[i].note) + '</div>' : '') +
+                  '</div><b>' + money(list[i].amount) + '</b></div>';
+          }
+          h2 += '<div class="bar" style="border-top:1px solid #d4af37"><div><b>إجمالي السلف</b>' +
+                '<div class="tiny">' + list.length + ' سلفة</div></div><b>' + money(total) + '</b></div>';
+        }
+        h2 += '</div>';
+        b2.innerHTML = h2;
+      });
+    }
+    function pickWorker(name){
+      var sel = document.getElementById('v_worker');
+      if (sel) sel.value = name;
+      var box = document.getElementById('v_matches');
+      if (box) box.innerHTML = '';
+      var f = document.getElementById('v_find');
+      if (f) f.value = '';
+      refreshCap();
+      paintHist(name);
+    }
+    function advSearch(){
+      var f = document.getElementById('v_find');
+      var box = document.getElementById('v_matches');
+      if (!f || !box) return;
+      var q = advNorm(f.value);
+      if (!q) { box.innerHTML = ''; return; }
+      var hits = [];
+      for (var i = 0; i < advPeople.length; i++) if (advNorm(advPeople[i]).indexOf(q) >= 0) hits.push(advPeople[i]);
+      if (!hits.length) { box.innerHTML = '<div class="tiny" style="margin:8px 0;color:#ff9c8a">مفيش موظف بالاسم ده</div>'; return; }
+      if (hits.length === 1) { pickWorker(hits[0]); return; }
+      var h3 = '<div class="seg" style="margin:8px 0;flex-wrap:wrap">';
+      for (var j = 0; j < hits.length; j++) h3 += '<button type="button" data-w="' + esc(hits[j]) + '">' + esc(hits[j]) + '</button>';
+      h3 += '</div>';
+      box.innerHTML = h3;
+      var bs = box.getElementsByTagName('button');
+      for (var k = 0; k < bs.length; k++) bs[k].onclick = function(){ pickWorker(this.getAttribute('data-w') || ''); };
+    }
+    var findB = document.getElementById('v_findsrch');
+    if (findB) findB.onclick = function(ev){ if (ev && ev.preventDefault) ev.preventDefault(); advSearch(); };
+    var findI = document.getElementById('v_find');
+    if (findI) findI.onkeydown = function(ev){ if (ev && ev.key === 'Enter') { ev.preventDefault(); advSearch(); } };
+    if (selW) paintHist(selW.value || '');
     var dIn = document.getElementById('v_date');
     if (dIn) dIn.onchange = function(){ refreshCap(); };
     refreshCap();
