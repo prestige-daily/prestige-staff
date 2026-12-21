@@ -18,6 +18,8 @@ body{min-height:100vh;min-height:100dvh}
 .brand .lg{height:38px;width:auto;flex:0 0 auto;display:block}
 .brand .btxt{min-width:0}
 .brand small{display:block;font-size:11px;font-weight:600;color:#8f8a7d;letter-spacing:2px;margin-top:4px}
+.brand .brname{flex:0 0 auto;white-space:nowrap;font-size:13px;font-weight:800;color:#f0d585;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:4px 10px;line-height:1.25;background:rgba(212,175,55,.08)}
+@media(max-width:430px){.brand .brname{font-size:12px;padding:3px 8px}}
 .ghost{background:transparent;border:1px solid #2a2a2a;color:#a8a29a;border-radius:12px;padding:8px 12px;font-size:13px;font-family:inherit}
 .ghost:active{background:#161616}
 .pad{padding:0 18px}
@@ -577,7 +579,7 @@ select:focus{border-color:#d4af37}
   var BRKEY = 'prestige_branch_v1';
   var WAKEY = 'prestige_wa_auto_v1';
   try { S.branch = localStorage.getItem(BRKEY) || ''; } catch(e){}
-  if (!S.branch) S.branch = 'رشدي';
+  if (!S.branch) S.branch = '';
   try { S.waAuto = (localStorage.getItem(WAKEY) === 'off') ? false : true; } catch(e){ S.waAuto = true; }
 
   function toAsciiDigits(v){
@@ -900,8 +902,9 @@ select:focus{border-color:#d4af37}
         '<button class="primary" id="newvergo" style="flex:0 0 auto;width:auto;max-width:38%;padding:8px 14px;white-space:nowrap">تحديث</button></div>'
       : '';
     var right = (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
+    var btag = S.branch ? '<span class="brname">' + esc(S.branch) + '</span>' : '';
     return '<div class="top" style="display:flex;align-items:center;justify-content:space-between"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
-      '<div class="btxt">برستيج<small>لوحة التشغيل</small></div></div>' + right + '</div>' + banner +
+      '<div class="btxt">برستيج<small>لوحة التشغيل</small></div>' + btag + '</div>' + right + '</div>' + banner +
       '<div id="offbar" style="display:none"></div>';
   }
 
@@ -7211,6 +7214,9 @@ select:focus{border-color:#d4af37}
       S.hasPass = !!(r && r.hasPass);
       S.branchList = (r && r.branches) ? r.branches
         : ((r && r.branchPasses) ? r.branchPasses.map(function(x){ return x.branch; }) : []);
+      /* الفرع بييجي من إعدادات البرنامج نفسه (رد boot)، مش مكتوب في الصفحة:
+         نفس الكود بيخدم أي فرع. لو البرنامج بيفتح فرع واحد، هو ده اسم الفرع. */
+      if (S.branchList.length === 1) S.branch = S.branchList[0];
       if (S.hasPass && r.tokenValid) {
         S.mode = 'staff';
         S.kind = (r && r.kind) || 'branch';
