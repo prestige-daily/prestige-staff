@@ -1961,33 +1961,40 @@ select:focus{border-color:#d4af37}
     if (S.jobs && S.dayAt && (Date.now() - S.dayAt) < 60000) { render(); return; }
     loadDay();
   }
+  /* نفس اللي بيعمله رد «اليومية»، بس منفصل عشان الحفظ يقدر يستخدمه
+     من غير نداء تاني على السيرفر. */
+  function applyDay(r){
+    if (!r || !r.ok) return false;
+    if (r.nextOpen !== undefined) S.nextOpen = r.nextOpen || '';
+    S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals;
+    S.dayAt = Date.now();
+    S.dayLoading = false;
+    S.deds = r.deductions || [];
+    S.closedDay = !!r.closed;
+    S.closedAuto = !!r.closedAuto;
+    S.closedBy = r.closedBy || ''; S.closedAt = r.closedAt || '';
+    S.dayUnlock = !!r.unlocked;
+    S.dayUnlockMin = r.unlockMin || 0;
+    if (!r.unlocked) S.unlockTok = null;
+    S.advs = r.advances || [];
+    S.other = r.other || 0; S.otherList = r.otherList || [];
+    S.acc = r.acc || 0; S.accByChannel = r.accByChannel || []; S.accList = r.accList || [];
+    S.accCash = r.accCash || 0; S.cashTotal = r.cashTotal || 0; S.closedOff = !!r.closedOff;
+    S.lastOrder = r.lastOrder || 0;
+    if (r.req) S.req = r.req;
+    S.techOpen = false; S.opsOpen = false; S.svcOpen = false; S.expOpen = false;
+    /* على الكمبيوتر العمليات بتفتح مفتوحة، لأن الشاشة واسعة والعمود التاني فاضي */
+    try { if (!S.deskInit && window.innerWidth >= 1000){ S.opsOpen = true; S.deskInit = true; } } catch (eW) {}
+    if (S.screen === 'daily') render();
+    return true;
+  }
   function loadDay(cb){
     var mySeq = ++daySeq;
     call('day', { date: S.day, branch: S.branch }, function(r){
       /* رد قديم وصل متأخر: اتجاهله عشان ما يكتبش فوق الأحدث */
       if (mySeq !== daySeq) return;
       if (!r || !r.ok) { S.dayLoading = false; toast('مش قادر أجيب اليومية'); return; }
-      if (r.nextOpen !== undefined) S.nextOpen = r.nextOpen || '';
-      S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals;
-      S.dayAt = Date.now();
-      S.dayLoading = false;
-      S.deds = r.deductions || [];
-      S.closedDay = !!r.closed;
-      S.closedAuto = !!r.closedAuto;
-      S.closedBy = r.closedBy || ''; S.closedAt = r.closedAt || '';
-      S.dayUnlock = !!r.unlocked;
-      S.dayUnlockMin = r.unlockMin || 0;
-      if (!r.unlocked) S.unlockTok = null;
-      S.advs = r.advances || [];
-      S.other = r.other || 0; S.otherList = r.otherList || [];
-      S.acc = r.acc || 0; S.accByChannel = r.accByChannel || []; S.accList = r.accList || [];
-      S.accCash = r.accCash || 0; S.cashTotal = r.cashTotal || 0; S.closedOff = !!r.closedOff;
-      S.lastOrder = r.lastOrder || 0;
-      if (r.req) S.req = r.req;
-      S.techOpen = false; S.opsOpen = false; S.svcOpen = false; S.expOpen = false;
-      /* على الكمبيوتر العمليات بتفتح مفتوحة، لأن الشاشة واسعة والعمود التاني فاضي */
-      try { if (!S.deskInit && window.innerWidth >= 1000){ S.opsOpen = true; S.deskInit = true; } } catch (eW) {}
-      if (S.screen === 'daily') render();
+      applyDay(r);
       if (cb) cb(r);
     });
   }
@@ -3528,7 +3535,8 @@ select:focus{border-color:#d4af37}
         if (r && r.ok) {
           S.closed = null; S.expEdit = null;
           toast((edX ? 'اتعدل ✓ ' : 'اتسجل ✓ ') + 'مصروف ' + item);
-          S.screen = 'daily'; render(); loadDay();
+          S.screen = 'daily'; render();
+          if (!(r && r.day && applyDay(r.day))) loadDay();
         } else {
           var m = (r && r.error === 'item') ? 'اكتب المصروف في إيه'
             : ((r && r.error === 'amount') ? 'اكتب المبلغ'
@@ -6024,7 +6032,9 @@ select:focus{border-color:#d4af37}
                    services: [{ s: work, p: '' }] };
         /* العملية الجديدة تتضاف للشاشة على طول، وقراءة اليومية تصحح الأرقام بعدها */
         if (r.job) S.jobs = (S.jobs || []).concat([r.job]);
-        S.screen = 'daily'; render(); loadDay();
+        S.screen = 'daily'; render();
+        /* رد الحفظ نفسه بيرجّع اليومية — مفيش نداء تاني بعد الحفظ */
+        if (!(r.day && applyDay(r.day))) loadDay();
         /* الفاتورة بتفتح على طول جاهزة للمشاركة. مفيش أي كلام بيتبعت في
            واتساب، فمفيش تاب بيتفتح على شات العميل خلاص. */
         if (S.waAuto && r.job && r.job.id) openInvoice(r.job.id);
