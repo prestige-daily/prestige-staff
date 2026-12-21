@@ -6249,7 +6249,32 @@ select:focus{border-color:#d4af37}
       esc(j.name || '') + (j.phone ? ' · ' + esc(j.phone) : '') +
       (j.amount ? ' · ' + esc(j.amount) + ' ج' : '') +
       '<div style="color:#8f8a7d;margin-top:4px">لو الفاتورة مابانتش تحت، دوس «فتح الفاتورة» — بتفتح في المتصفح بره البرنامج.</div></div>';
-    var body = '<iframe src="' + blobUrl + '" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+    /* الفاتورة نفسها كارت HTML بنفس بيانات الـPDF: بيبان في أي مكان،
+       حتى جوّه WebView ماعندهوش عارض PDF. ملف الـPDF موجود في الزرار اللي فوق. */
+    var svc = [];
+    try { svc = Array.isArray(f.services) ? f.services : []; } catch (eS) {}
+    var rows = '';
+    for (var i = 0; i < svc.length; i++) {
+      rows += '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #1e1e1e">' +
+        '<span>' + esc(svc[i].s || svc[i].work || '') + '</span>' +
+        '<span style="white-space:nowrap;color:#f0d585">' + esc(svc[i].p || svc[i].amount || '') + ' ج</span></div>';
+    }
+    var body = '<div style="flex:1;overflow:auto;padding:14px">' +
+      '<div style="background:#121212;border:1px solid #2a2a2a;border-radius:14px;padding:16px;max-width:560px;margin:0 auto">' +
+        '<div style="text-align:center;color:#d4af37;font-weight:800;font-size:20px">برستيج</div>' +
+        '<div style="text-align:center;color:#8f8a7d;font-size:12px;letter-spacing:2px;margin-top:2px">لوحة التشغيل · ' + esc(f.branch || S.branch || '') + '</div>' +
+        '<div style="text-align:center;color:#f5f1e8;margin-top:10px;font-size:16px;font-weight:700">فاتورة أمر عمل #' + esc(f.order || j.order || '') + '</div>' +
+        '<div style="text-align:center;color:#8f8a7d;font-size:12px;margin-top:4px">' + esc(f.dateAr || f.date || '') + '</div>' +
+        '<div style="margin-top:14px;color:#f5f1e8;font-size:14px;line-height:1.9">' +
+          '<div>العميل: ' + esc(f.cust || j.name || '') + '</div>' +
+          (f.phone ? '<div>التليفون: ' + esc(f.phone) + '</div>' : '') +
+        '</div>' +
+        '<div style="margin-top:12px">' + rows + '</div>' +
+        '<div style="display:flex;justify-content:space-between;margin-top:12px;color:#d4af37;font-weight:800;font-size:17px">' +
+          '<span>الإجمالي</span><span>' + esc(f.amount || '') + ' ج</span></div>' +
+        (f.pay ? '<div style="color:#8f8a7d;font-size:13px;margin-top:6px">طريقة الدفع: ' + esc(f.pay) + '</div>' : '') +
+        (f.loyalText ? '<div style="color:#8f8a7d;font-size:12px;margin-top:10px">' + esc(f.loyalText) + '</div>' : '') +
+      '</div></div>';
     d.innerHTML = head + info + body;
     document.body.appendChild(d);
     var x = document.getElementById('invx');
