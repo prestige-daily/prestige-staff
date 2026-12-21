@@ -912,10 +912,15 @@ select:focus{border-color:#d4af37}
     /* لو الموظف/الأدمن بيكتب في خانة على نفس الشاشة، مبنعيدش بناء الشاشة
        تحت إيده — الرد اللي جاي بعد كده مش بيمسح اللي كتبه. */
     var ae = document.activeElement;
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') &&
-        S.rkey && screenKey() === S.rkey && S.screen !== 'boot') {
-      var mustPaint = (S._paintNow === true);
-      if (!mustPaint) { S._repaint = true; return; }
+    var _typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') && app && app.contains(ae));
+    if (_typing && S.rkey && screenKey() === S.rkey && S.screen !== 'boot') {
+      /* مفيش أي رسم وإحنا بنكتب — ولا حتى الرسم «الإجباري» (إشعار نسخة
+         جديدة، رسايل الإدارة، تحديث خلفي): كلهم كانوا بيبدّلوا الحاوية
+         تحت الإيد فيمسحوا المكتوب ويرجّعوا السكرول لفوق. بنأجّل لحد
+         ما الخانة تسيب التركيز، وبنسيب _paintNow زي ما هو عشان الرسم
+         اللي اتأجّل يطلع كامل أول ما نفك. */
+      S._repaint = true;
+      return;
     }
     S._paintNow = false;
     var app = document.getElementById('app');
@@ -965,6 +970,10 @@ select:focus{border-color:#d4af37}
       else app.innerHTML = html;
     } catch (eSwap) { app.innerHTML = html; }
     if (after) after();
+    /* نفس الشاشة: مكان الصفحة لازم يفضل زي ما هو بالظبط */
+    if (rkey === S.rkey && keepY) {
+      try { if (Math.abs((window.pageYOffset || 0) - keepY) > 2) window.scrollTo(0, keepY); } catch (eY) {}
+    }
     try { applyBonusMsgs(); } catch (eBM) {}
     bindChrome();
     /* الشريط العلوي (أوفلاين/طابور) بيترسم مع كل شاشة */
