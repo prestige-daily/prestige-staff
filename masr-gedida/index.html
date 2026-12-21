@@ -6214,13 +6214,48 @@ select:focus{border-color:#d4af37}
     if (op) op.onclick = function(){
       var f = (S.inv && S.inv.file) || null;
       if (!f || !f.base64) { toast('الفاتورة لسه بتتجهز'); return; }
+      var url = '';
       try {
         var blob = new Blob([b64Bytes(f.base64)], { type: 'application/pdf' });
-        var url = URL.createObjectURL(blob);
-        var w = window.open(url, '_blank');
-        if (!w) { toast('المتصفح منع فتح التاب — استخدم «نزّل الفاتورة»'); return; }
-        setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e5) {} }, 60000);
-      } catch (e6) { toast('مش قادر أفتح الفاتورة هنا'); }
+        url = URL.createObjectURL(blob);
+      } catch (e6) { toast('مش قادر أفتح الفاتورة هنا'); return; }
+      /* ١) تاب جديد: بيشتغل في المتصفح العادي */
+      var w = null;
+      try { w = window.open(url, '_blank'); } catch (e7) {}
+      if (w) { setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e5) {} }, 300000); return; }
+      /* ٢) التاب اتقفل (WebView جوه التطبيق، أو المتصفح منع النوافذ):
+         بنعرض الفاتورة جوه البرنامج نفسه بدل ما الزرار مايعملش حاجة.
+         جوّه الـWebView مفيش عارض PDF، فاللينك اللي على الدرايف هو
+         الطريق اللي بيفتح بره، وفوقه ملخّص الفاتورة بالنص. */
+      showInvHere(f, url);
+    };
+  }
+
+  /* عرض الفاتورة جوه البرنامج لما التاب الجديد يتقفل.
+     مفيش أي كتابة على السيرفر: نفس ملف الـPDF اللي اتجهز خلاص. */
+  function showInvHere(f, blobUrl){
+    try { var old = document.getElementById('invview'); if (old) old.parentNode.removeChild(old); } catch (e0) {}
+    var j = (S.inv && S.inv.job) || {};
+    var d = document.createElement('div');
+    d.id = 'invview';
+    d.style.cssText = 'position:fixed;inset:0;z-index:200;background:#0a0a0a;display:flex;flex-direction:column';
+    var head = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2a2a2a">' +
+      '<button id="invx" style="background:#141414;border:1px solid #2a2a2a;color:#f5f1e8;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:15px">إغلاق</button>' +
+      '<div style="flex:1;min-width:0;color:#d4af37;font-weight:800;font-size:15px;text-align:center">فاتورة أمر عمل #' + esc(j.order || '') + '</div>' +
+      '<a id="invlink" href="' + esc(f.url || blobUrl) + '" target="_blank" rel="noopener" ' +
+      'style="background:#d4af37;color:#0a0a0a;border-radius:10px;padding:8px 12px;font-weight:800;text-decoration:none;font-size:14px;white-space:nowrap">فتح الفاتورة</a>' +
+      '</div>';
+    var info = '<div style="padding:10px 14px;color:#cfc9bd;font-size:13px;line-height:1.8;border-bottom:1px solid #1e1e1e">' +
+      esc(j.name || '') + (j.phone ? ' · ' + esc(j.phone) : '') +
+      (j.amount ? ' · ' + esc(j.amount) + ' ج' : '') +
+      '<div style="color:#8f8a7d;margin-top:4px">لو الفاتورة مابانتش تحت، دوس «فتح الفاتورة» — بتفتح في المتصفح بره البرنامج.</div></div>';
+    var body = '<iframe src="' + blobUrl + '" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+    d.innerHTML = head + info + body;
+    document.body.appendChild(d);
+    var x = document.getElementById('invx');
+    if (x) x.onclick = function(){
+      try { d.parentNode.removeChild(d); } catch (e1) {}
+      setTimeout(function(){ try { URL.revokeObjectURL(blobUrl); } catch (e2) {} }, 5000);
     };
   }
 
