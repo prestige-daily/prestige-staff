@@ -1988,13 +1988,40 @@ select:focus{border-color:#d4af37}
     if (S.screen === 'daily') render();
     return true;
   }
+  /* كاش اليومية على الجهاز: الشاشة بترسم فورًا من آخر رد، وبعدين
+     بتتحدث في الخلفية. علامة «بيتحدث» بتفضل ظاهرة لحد ما الرد الجديد يوصل،
+     فالأرقام القديمة مبتظهرش كإنها حديثة. */
+  function cacheGet(k){
+    try {
+      var v = localStorage.getItem(k);
+      if (!v) return null;
+      var o = JSON.parse(v);
+      if (!o || !o.at || (Date.now() - o.at) > 86400000) return null;
+      return o.v;
+    } catch (e) { return null; }
+  }
+  function cachePut(k, v){
+    try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), v: v })); } catch (e) {}
+  }
+  function dayCacheKey(){ return 'pz_day_' + (S.branch || '') + '_' + (S.day || ''); }
+
   function loadDay(cb){
     var mySeq = ++daySeq;
+    var ck = dayCacheKey();
+    var c = cacheGet(ck);
+    if (c && c.ok) {
+      applyDay(c);
+      S.dayStale = true;
+      if (S.screen === 'daily') render();
+    }
     call('day', { date: S.day, branch: S.branch }, function(r){
       /* رد قديم وصل متأخر: اتجاهله عشان ما يكتبش فوق الأحدث */
       if (mySeq !== daySeq) return;
-      if (!r || !r.ok) { S.dayLoading = false; toast('مش قادر أجيب اليومية'); return; }
+      if (!r || !r.ok) { S.dayLoading = false; if (!c) toast('مش قادر أجيب اليومية'); return; }
       applyDay(r);
+      S.dayStale = false;
+      cachePut(ck, r);
+      if (S.screen === 'daily') render();
       if (cb) cb(r);
     });
   }
@@ -2224,7 +2251,8 @@ select:focus{border-color:#d4af37}
     /* اليوم المقفول: التنبيه وزراير الفتح/القفل بيفتحوا الشاشة — أول حاجة
        بيشوفها الموظف قبل ما يحاول يعدّل أي حاجة */
     if (S.closedDay) h += unlockNoteHtml();
-    if (S.dayLoading) h += '<div class="tiny" style="margin:2px 0 0">بجيب بيانات اليوم…</div>';
+    if (S.dayLoading && !S.dayStale) h += '<div class="tiny" style="margin:2px 0 0">بجيب بيانات اليوم…</div>';
+    if (S.dayStale) h += '<div class="tiny" style="margin:2px 0 0;color:#d4af37">بيتحدث…</div>';
     /* ملخص اليوم: رقم لكل طريقة دفع = عمليات + اكسسوارات مع بعض،
        وبعده إجمالي الاكسسوارات لوحده عشان نسبتها تبان */
     var chips = '';
@@ -5219,8 +5247,13 @@ select:focus{border-color:#d4af37}
 
   function loadReport(){
     if (!S.adm) { S.report = null; S.err = ''; if (S.screen === 'report') render(); return; }
+    /* نفس فكرة اليومية: آخر تقرير للشهر والفرع ده بيترسم فورًا،
+       وعلامة «بيتحدث» بتفضل لحد ما الرد الجديد يوصل. */
+    var rk = 'pz_rep_' + (S.branch || '') + '_' + (S.repMonth || '');
+    var rc = cacheGet(rk);
+    if (rc && rc.ok) { S.report = rc; S.repStale = true; if (S.screen === 'report') render(); }
     call('monthly', { month: S.repMonth, branch: S.branch, adm: S.adm }, function(r){
-      if (r && r.ok) { S.report = r; if (S.screen === 'report') render(); }
+      if (r && r.ok) { S.report = r; S.repStale = false; cachePut(rk, r); if (S.screen === 'report') render(); }
       else if (r && r.error === 'admin') { S.adm = null; S.admErr = 'الجلسة خلصت — اكتب باسورد الإدارة تاني'; S.report = null; if (S.screen === 'report') render(); }
       else { S.err = 'مش قادر أجيب التقرير'; if (S.screen === 'report') render(); }
     });
@@ -5268,7 +5301,7 @@ select:focus{border-color:#d4af37}
     var r = S.report;
     var h = topBar() + '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
-      '<div class="card"><h1 style="font-size:20px">الإقرار الشهري</h1>' + '<button class="primary" id="gorat" style="margin:10px 0">تقييمات العملاء</button>' +
+      '<div class="card"><h1 style="font-size:20px">الإقرار الشهري</h1>' + (S.repStale ? '<div class="tiny" style="color:#d4af37">بيتحدث…</div>' : '') + '<button class="primary" id="gorat" style="margin:10px 0">تقييمات العملاء</button>' +
       '<div class="field"><label>الشهر</label><input id="rmonth" type="month" value="' + esc(S.repMonth || '') + '"></div>';
     if (!S.adm){
       h += '<div class="field"><label>باسورد الإدارة</label><input id="admpass" type="password" inputmode="text" autocomplete="current-password"></div>' +
@@ -6035,9 +6068,10 @@ select:focus{border-color:#d4af37}
         S.screen = 'daily'; render();
         /* رد الحفظ نفسه بيرجّع اليومية — مفيش نداء تاني بعد الحفظ */
         if (!(r.day && applyDay(r.day))) loadDay();
-        /* الفاتورة بتفتح على طول جاهزة للمشاركة. مفيش أي كلام بيتبعت في
-           واتساب، فمفيش تاب بيتفتح على شات العميل خلاص. */
-        if (S.waAuto && r.job && r.job.id) openInvoice(r.job.id);
+        /* الفاتورة مش بتتبني مع الحفظ خلاص: بناء الـPDF كان بياخد حوالي
+           ٤ ثواني على كل عملية. البيانات كلها محفوظة في العملية نفسها،
+           والفاتورة بتتجهز لما يدوس «فاتورة» على العملية. */
+        S.invPending = (r.job && r.job.id) ? r.job.id : '';
       } else {
         var map = { name: 'اكتب اسم العميل', phone: 'مش هيتحفظ: اكتب رقم تليفون العميل', carbrand: 'مش هيتحفظ: اكتب نوع السيارة', plate: 'مش هيتحفظ: اكتب رقم السيارة', work: 'اختار الخدمة', amount: 'اكتب المبلغ',
                     svcprice: 'اكتب سعر كل خدمة', svcsum: 'مجموع أسعار الخدمات مش زي المبلغ المدفوع',
