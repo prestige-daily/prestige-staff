@@ -1897,8 +1897,18 @@ select:focus{border-color:#d4af37}
        empSession بدل ما نستنى الأربع نداءات ورا بعض. لو رجع أي حاجة غريبة
        بنرجع للطريقة القديمة زي ما هي. */
     S._homeRes = undefined;
+    /* فتح البرنامج: آخر رد كامل بيتخزن على الجهاز، فالشاشة بترسم على طول
+       بعلامة «بيتحدث»، والنداء الجديد بيصحح الأرقام في مكانها. */
+    var hc = cacheGet(homeCacheKey());
+    if (hc && hc.ok) {
+      applyHome(hc);
+      S.dayStale = true;
+      S.screen = 'daily';
+      render();
+    }
     call('home', { branch: S.branch || '' }, function(r){
       S._homeRes = (r && r.ok && r.day && r.day.ok && r.day.date) ? r : null;
+      if (S._homeRes) { S.dayStale = false; cachePut(homeCacheKey(), S._homeRes); if (S.screen === 'daily') render(); }
       if (S._homeWait) { S._homeWait = false; goDaily(); }
     });
     /* كل دخول بيسأل السيرفر: مين الموظف مربوط بالجلسة دي؟
@@ -2004,6 +2014,7 @@ select:focus{border-color:#d4af37}
     try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), v: v })); } catch (e) {}
   }
   function dayCacheKey(){ return 'pz_day_' + (S.branch || '') + '_' + (S.day || ''); }
+  function homeCacheKey(){ return 'pz_home_' + (S.branch || ''); }
 
   function loadDay(cb){
     var mySeq = ++daySeq;
