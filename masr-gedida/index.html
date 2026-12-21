@@ -912,6 +912,7 @@ select:focus{border-color:#d4af37}
     /* لو الموظف/الأدمن بيكتب في خانة على نفس الشاشة، مبنعيدش بناء الشاشة
        تحت إيده — الرد اللي جاي بعد كده مش بيمسح اللي كتبه. */
     var ae = document.activeElement;
+    var app = document.getElementById('app');
     var _typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') && app && app.contains(ae));
     if (_typing && S.rkey && screenKey() === S.rkey && S.screen !== 'boot') {
       /* مفيش أي رسم وإحنا بنكتب — ولا حتى الرسم «الإجباري» (إشعار نسخة
@@ -923,7 +924,6 @@ select:focus{border-color:#d4af37}
       return;
     }
     S._paintNow = false;
-    var app = document.getElementById('app');
     if (S.screen === 'boot') { app.innerHTML = '<div class="bootwrap"><div class="bootbox"><img class="bootl" src="' + LOGO + '" alt="برستيج"></div><div class="boott">loading</div><div class="boots">جهز نفسك للشغل</div></div>'; return; }
     /* الشاشة بتتبني من الأول مع كل دوسة، وكان ده بيرجّع السكرول لفوق.
        بنقيس المكان قبل الرسم ونرجّعه بعده طالما الشاشة ما اتغيّرتش. */
@@ -1699,6 +1699,15 @@ select:focus{border-color:#d4af37}
           var m3 = gateMeasure('re-render-2', res);
           S._paintNow = true; render(); await sl(120);
           m3();
+          /* اختبار «الهزة»: الطول اللي المتصفح هيرسمه في نفس الفريم لازم
+             يساوي الطول بعد ما المؤقتات تخلص. لو اختلف، يبقى فيه قفزة
+             بين الرسم وبين أي شغل مؤجل (زي قفل الأقسام بعد الرسم). */
+          S._paintNow = true; render();
+          var f1 = document.documentElement.scrollHeight;
+          await sl(200);
+          var f2 = document.documentElement.scrollHeight;
+          res.flash = (f1 === f2) ? '' : (f1 + '->' + f2);
+          if (res.flash) out.flash = (out.flash || '') + sc + ':' + res.flash + ' ';
           if (res.moved) out.moved = true;
         } catch (eS) { res.error = String((eS && (eS.stack || eS.message)) || eS).slice(0, 300); out.errors.push(sc + ': ' + res.error); }
         out.screens.push(res);
@@ -2166,15 +2175,29 @@ select:focus{border-color:#d4af37}
       });
     } catch (e) {}
   })();
+  /* بصمة ثابتة لبلوك الرسايل: بتتجاهل الوقت الحالي ووقت كل واحد موجود،
+     عشان النداء الدوري ما يبقاش «جديد» كل مرة ويعيد رسم الشاشة وهي بتتهز. */
+  function msgAdminSig(A){
+    A = A || {};
+    var m = (A.msgs || []).map(function(x){ return [x.id, x.status, x.text, x.answerText || ''].join('|'); }).join('#');
+    var o = (A.online || []).map(function(x){ return x.user + '@' + (x.branch || ''); }).sort().join(',');
+    return m + '//' + o;
+  }
   function pollMsgs(){
     if (!S.token && !(S.mode === 'admin' && S.adm)) return;
     if (document.hidden) return;      /* مفيش نداء والبرنامج مش ظاهر */
     if (S.mode === 'admin' && S.adm) {
       call('msgListAdmin', { adm: S.adm }, function(r){
         if (!r || !r.ok) return;
-        var changedA = JSON.stringify(r) !== JSON.stringify(S.msgAdmin || null);
+        var changedA = msgAdminSig(r) !== msgAdminSig(S.msgAdmin || null);
         S.msgAdmin = r;
-        if (changedA && S.screen === 'admlist') render();
+        /* بنبدّل بلوك الرسايل لوحده في مكانه، مش الشاشة كلها: إعادة رسم
+           كاملة هنا كانت بتعيد بناء الأقسام وترجّع السكرول، فالشاشة تتهز. */
+        if (changedA && S.screen === 'admlist') {
+          var mbox = document.getElementById('msgadm');
+          if (mbox) { mbox.innerHTML = msgAdminHtml(); try { bindMsgActions(); } catch (eMB) {} }
+          else render();
+        }
       });
       return;
     }
@@ -3949,7 +3972,7 @@ select:focus{border-color:#d4af37}
       applySec();
     });
   }
-  function collapseAdm(){ try{ var card = document.querySelector('.card'); if (!card) return; var secs = card.querySelectorAll('.sec'); for (var i = 0; i < secs.length; i++){ var sec = secs[i]; if (sec.getAttribute('data-col')) continue; var h2 = sec.querySelector('h2'); if (!h2) continue; sec.setAttribute('data-col', '1'); bindSec('c' + i, h2, sec); } }catch(e){} } function stars(n){ var s = ''; for (var i = 1; i <= 5; i++) s += (i <= n ? '★' : '☆'); return s; } function viewRatings(){ var R = S.ratings || { rows: [], mism: 0, total: 0, avgWork: 0, techs: [], sups: [] }; var h = topBar() + '<div class="sheet">' + '<button class="back" id="back">‹ رجوع</button>' + '<div class="card">'; h += '<h1 style="font-size:20px">تقييمات العملاء</h1>'; h += '<div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">' + '<div style="flex:1;min-width:120px;background:#1a1414;border:1px solid #5a2a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#ff8a80">' + R.mism + '</div>' + '<div class="tiny">عميل قال المبلغ مختلف</div></div>' + '<div style="flex:1;min-width:120px;background:#141a14;border:1px solid #2a5a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#a5d6a7">' + R.total + '</div>' + '<div class="tiny">تقييم · متوسط جودة ' + (R.avgWork || '-') + ' من 5</div></div></div>'; if (!R.rows.length) { h += '<p class="tiny" style="line-height:1.9">لسه مفيش تقييمات. أول ما عميل يقيّم خدمة بعد الدفع هيظهر هنا.</p>'; } for (var i = 0; i < R.rows.length; i++){ var r = R.rows[i]; var paid = r.amountPaid ? (r.amountPaid + ' ج') : '-'; var okTxt = r.mismatch ? ('<span style="color:#ff8a80;font-weight:700">مختلف' + (r.diff != null ? (' (' + (r.diff > 0 ? '+' : '') + r.diff + ' ج)') : '') + '</span>') : '<span style="color:#a5d6a7">مطابق ✓</span>'; h += '<div class="sec" style="border-top:1px solid rgba(255,255,255,.08);padding-top:10px;margin-top:10px">' + '<div style="display:flex;justify-content:space-between;font-weight:700;color:#f5f1e8"><span>' + esc(r.id) + '</span><span class="tiny" style="margin-inline-start:10px">' + esc(r.createdAt ? String(r.createdAt).slice(0, 10) : '') + '</span></div>' + '<div class="tiny" style="line-height:1.9;margin-top:4px">' + esc(r.branch) + ' · ' + esc(r.customer || 'عميل') + ' · ' + esc(r.phone) + '</div>' + '<div class="tiny" style="line-height:1.9">فني: ' + esc(r.tech || '-') + ' · مشرف: ' + esc(r.sup || '-') + '</div>' + '<div style="margin-top:6px;font-size:14px">المدفوع: <b>' + paid + '</b> · ' + okTxt + '</div>' + '<div class="tiny" style="line-height:2;margin-top:4px">جودة العمل ' + stars(r.qWork) + ' · تعامل الفني ' + stars(r.qTech) + ' · تعامل المشرف ' + stars(r.qSup) + '</div>' + (r.comment ? '<div class="tiny" style="margin-top:6px;line-height:1.9;color:#f0d585">“' + esc(r.comment) + '”</div>' : '') + '</div>'; } h += '<div class="sec"><h2>متوسطات الفنيين</h2>'; for (var t = 0; t < R.techs.length; t++){ var x = R.techs[t]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(x.name) + '</span><span class="tiny">جودة ' + x.work + ' · تعامل ' + x.tech + ' · ' + x.n + '</span></div>'; } h += '</div><div class="sec"><h2>متوسطات المشرفين</h2>'; for (var u = 0; u < R.sups.length; u++){ var y = R.sups[u]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(y.name) + '</span><span class="tiny" style="margin-inline-start:10px">جودة ' + y.work + ' · تعامل ' + y.sup + ' · ' + y.n + '</span></div>'; } h += '</div>'; return h + '</div></div>'; } function viewAdmList(){ setTimeout(function(){ collapseAdm(); }, 0); setTimeout(function(){ try{ pollMsgs(); }catch(e){} }, 300); 
+  function collapseAdm(){ try{ var card = document.querySelector('.card'); if (!card) return; var secs = card.querySelectorAll('.sec'); for (var i = 0; i < secs.length; i++){ var sec = secs[i]; if (sec.getAttribute('data-col')) continue; var h2 = sec.querySelector('h2'); if (!h2) continue; sec.setAttribute('data-col', '1'); bindSec('c' + i, h2, sec); } }catch(e){} } function stars(n){ var s = ''; for (var i = 1; i <= 5; i++) s += (i <= n ? '★' : '☆'); return s; } function viewRatings(){ var R = S.ratings || { rows: [], mism: 0, total: 0, avgWork: 0, techs: [], sups: [] }; var h = topBar() + '<div class="sheet">' + '<button class="back" id="back">‹ رجوع</button>' + '<div class="card">'; h += '<h1 style="font-size:20px">تقييمات العملاء</h1>'; h += '<div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">' + '<div style="flex:1;min-width:120px;background:#1a1414;border:1px solid #5a2a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#ff8a80">' + R.mism + '</div>' + '<div class="tiny">عميل قال المبلغ مختلف</div></div>' + '<div style="flex:1;min-width:120px;background:#141a14;border:1px solid #2a5a2a;border-radius:14px;padding:12px;text-align:center">' + '<div style="font-size:26px;font-weight:800;color:#a5d6a7">' + R.total + '</div>' + '<div class="tiny">تقييم · متوسط جودة ' + (R.avgWork || '-') + ' من 5</div></div></div>'; if (!R.rows.length) { h += '<p class="tiny" style="line-height:1.9">لسه مفيش تقييمات. أول ما عميل يقيّم خدمة بعد الدفع هيظهر هنا.</p>'; } for (var i = 0; i < R.rows.length; i++){ var r = R.rows[i]; var paid = r.amountPaid ? (r.amountPaid + ' ج') : '-'; var okTxt = r.mismatch ? ('<span style="color:#ff8a80;font-weight:700">مختلف' + (r.diff != null ? (' (' + (r.diff > 0 ? '+' : '') + r.diff + ' ج)') : '') + '</span>') : '<span style="color:#a5d6a7">مطابق ✓</span>'; h += '<div class="sec" style="border-top:1px solid rgba(255,255,255,.08);padding-top:10px;margin-top:10px">' + '<div style="display:flex;justify-content:space-between;font-weight:700;color:#f5f1e8"><span>' + esc(r.id) + '</span><span class="tiny" style="margin-inline-start:10px">' + esc(r.createdAt ? String(r.createdAt).slice(0, 10) : '') + '</span></div>' + '<div class="tiny" style="line-height:1.9;margin-top:4px">' + esc(r.branch) + ' · ' + esc(r.customer || 'عميل') + ' · ' + esc(r.phone) + '</div>' + '<div class="tiny" style="line-height:1.9">فني: ' + esc(r.tech || '-') + ' · مشرف: ' + esc(r.sup || '-') + '</div>' + '<div style="margin-top:6px;font-size:14px">المدفوع: <b>' + paid + '</b> · ' + okTxt + '</div>' + '<div class="tiny" style="line-height:2;margin-top:4px">جودة العمل ' + stars(r.qWork) + ' · تعامل الفني ' + stars(r.qTech) + ' · تعامل المشرف ' + stars(r.qSup) + '</div>' + (r.comment ? '<div class="tiny" style="margin-top:6px;line-height:1.9;color:#f0d585">“' + esc(r.comment) + '”</div>' : '') + '</div>'; } h += '<div class="sec"><h2>متوسطات الفنيين</h2>'; for (var t = 0; t < R.techs.length; t++){ var x = R.techs[t]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(x.name) + '</span><span class="tiny">جودة ' + x.work + ' · تعامل ' + x.tech + ' · ' + x.n + '</span></div>'; } h += '</div><div class="sec"><h2>متوسطات المشرفين</h2>'; for (var u = 0; u < R.sups.length; u++){ var y = R.sups[u]; h += '<div class="admrow" style="align-items:center"><span style="flex:1;font-weight:700">' + esc(y.name) + '</span><span class="tiny" style="margin-inline-start:10px">جودة ' + y.work + ' · تعامل ' + y.sup + ' · ' + y.n + '</span></div>'; } h += '</div>'; return h + '</div></div>'; } function viewAdmList(){ setTimeout(function(){ try{ pollMsgs(); }catch(e){} }, 300); 
     var L = S.admLists || { techs: [], sups: [], services: [] };
     var h = topBar() +
       '<div class="sheet">' +
@@ -3957,7 +3980,7 @@ select:focus{border-color:#d4af37}
       '<div class="card">' +
       '<h1 style="font-size:20px">إدارة النظام</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">اللي بتشيله بيختفي من الفورم الجديد بس. العمليات القديمة بتفضل باسمها زي ما اتحفظت.</p>';
-    h += msgAdminHtml();
+    h += '<div id="msgadm">' + msgAdminHtml() + '</div>';
     h += '<div class="sec"><h2>تقييمات العملاء</h2>' +
          '<p class="tiny" style="line-height:1.8">تقييمات العملاء بعد الدفع: المبالغ اللي العميل قال إنها مختلفة، ومتوسطات الفنيين والمشرفين.</p>' +
          '<button class="primary" data-act="goratings" style="margin:8px 0">افتح شاشة التقييمات</button></div>';
@@ -4268,6 +4291,9 @@ select:focus{border-color:#d4af37}
   }
 
   function bindAdmList(){
+    /* الأقسام تتقفل في نفس الفريم اللي اترسمت فيه. الأول كان بيحصل بعد الرسم
+       بشوية، فالواحد كان بيشوفها مفتوحة لحظة وبعدين تنقفل — زي ما الشاشة بتتهز. */
+    try { collapseAdm(); } catch (eCA) {}
     bindBonusMsg();
     applyBonusMsgs();
     bindMsgActions();
