@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='54dc0af2';
-  var VER='2';window.__VER=VER;
+  var PV='8f796d93';
+  var VER='3';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -505,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = '54dc0af2';
+  var BUILD = '8f796d93';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -795,6 +795,52 @@ select:focus{border-color:#d4af37}
     var d = document.getElementById('busyov');
     if (d && d.parentNode) d.parentNode.removeChild(d);
   }
+  /* ================= مؤشر التحميل =================
+     شريط رفيع فوق الشاشة بيبان مع أي نداء سيرفر، ودايرة صغيرة جوه الزرار
+     اللي اتضرب وبيتقفل وهو شغال. مفيش لوجو بيلف في وسط الشاشة. */
+  var _netN = 0, _netBar = null, _btnSp = null, _netWd = null;
+  function netBarEl(){
+    if (_netBar && _netBar.parentNode) return _netBar;
+    _netBar = document.createElement('div');
+    _netBar.id = 'netbar';
+    _netBar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0;background:#d4af37;z-index:99999;transition:width .25s ease,opacity .35s ease;box-shadow:0 0 8px rgba(212,175,55,.55);pointer-events:none';
+    try { document.body.appendChild(_netBar); } catch (e) {}
+    return _netBar;
+  }
+  function netStart(){
+    _netN++;
+    var b = netBarEl();
+    if (b) { b.style.opacity = '1'; b.style.width = '0'; setTimeout(function(){ if (b) b.style.width = '72%'; }, 30); }
+    var btn = window.__lastBtn;
+    if (btn && btn.tagName === 'BUTTON' && !btn.__sp && btn.offsetParent !== null) {
+      btn.__sp = { html: btn.innerHTML, dis: btn.disabled };
+      btn.disabled = true;
+      btn.innerHTML = '<span class="bs"></span><span>جاري…</span>';
+      _btnSp = btn;
+    }
+    if (_netWd) clearTimeout(_netWd);
+    _netWd = setTimeout(function(){ try { netEnd(true); } catch (e) {} }, 20000);
+  }
+  function netEnd(force){
+    _netN = force ? 0 : Math.max(0, _netN - 1);
+    if (_netN > 0) return;
+    if (_netWd) { clearTimeout(_netWd); _netWd = null; }
+    var b = _netBar;
+    if (b) { b.style.width = '100%'; setTimeout(function(){ if (b) { b.style.opacity = '0'; b.style.width = '0'; } }, 200); }
+    if (_btnSp) {
+      var st = _btnSp.__sp || {};
+      try { if (st.html != null) _btnSp.innerHTML = st.html; _btnSp.disabled = !!st.dis; _btnSp.__sp = null; } catch (e) {}
+      _btnSp = null;
+    }
+  }
+  try {
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      while (t && t !== document.body && t.tagName !== 'BUTTON') t = t.parentNode;
+      window.__lastBtn = (t && t.tagName === 'BUTTON') ? t : null;
+    }, true);
+  } catch (eLC) {}
+
   function call(m, p, cb){
     /* في وضع البوابة مفيش أي نداء سيرفر: الاختبار بيتحكم في الحالة بنفسه،
        وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
@@ -805,9 +851,11 @@ select:focus{border-color:#d4af37}
     var _skipBusy = (m === 'empLogin' || m === 'login');
     _inflight++;
     if (!_skipBusy) busyOn();
+    try { netStart(); } catch (eNB0) {}
     function finish(r){
       if(done) return; done = true; _inflight = Math.max(0, _inflight - 1);
       if (!_skipBusy) busyOff();
+      try { netEnd(); } catch (eNB1) {}
       var res = r || {ok:false, error:'no_response'};
       /* أي رد ناجح من السيرفر معناه النت رجع — الشريط يتشال على طول */
       if (res && res.ok === true && S.offline) { try { onlineStripNow(); } catch (eOS) {} }
@@ -1039,6 +1087,8 @@ select:focus{border-color:#d4af37}
   }
 
   function render(){
+    /* وإحنا بندخل: مفيش رسم خالص — الشاشة تفضل زي ما هي لحد ما اليومية تفتح. */
+    if (window.__empLock && S.screen === 'emp') return;
     /* لو الموظف/الأدمن بيكتب في خانة على نفس الشاشة، مبنعيدش بناء الشاشة
        تحت إيده — الرد اللي جاي بعد كده مش بيمسح اللي كتبه. */
     var ae = document.activeElement;
@@ -7520,6 +7570,14 @@ select:focus{border-color:#d4af37}
 
   function viewEmp(){
     var list = S.empList || [];
+    /* نفس الموظف ما يتكررش في القايمة: بنشيل أي تكرار باليوزر نيم. */
+    var _seenU = {}, _uniq = [];
+    for (var _i = 0; _i < list.length; _i++) {
+      var _k = String((list[_i] && list[_i].username) || '').toLowerCase();
+      if (!_k || _seenU[_k]) continue;
+      _seenU[_k] = 1; _uniq.push(list[_i]);
+    }
+    list = _uniq;
     var h = topBar() + '<div class="sheet"><div class="card">' +
       '<h1 style="font-size:20px">مين اللي بيدخل؟</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">الخطوة 2 من 2: اكتب اليوزر نيم والرقم السري بتاعك. ' +
@@ -7606,6 +7664,9 @@ select:focus{border-color:#d4af37}
       if (!uv) { self._sbm = false; if (err) err.textContent = 'اكتب اليوزر نيم'; return; }
       if (!pv) { self._sbm = false; if (err) err.textContent = 'اكتب الرقم السري'; return; }
       self.disabled = true;
+      /* الشاشة مقفولة على الرسم وهي بتحمّل: مفيش تفريغ للخانات
+         ولا رجوع للشاشة الفاضية في نص الدخول. */
+      window.__empLock = 1;
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
       var _lbl = self.innerHTML;
       var _sw = self.offsetWidth, _sh = self.offsetHeight;
@@ -7617,6 +7678,7 @@ select:focus{border-color:#d4af37}
          ReferenceError، فالدخول كان بيقف ساكت بعد نجاح السيرفر. */
       var hard = null;
       function done2(){
+        try { window.__empLock = 0; } catch (eUL) {}
         self.disabled = false;
         self._sbm = false;
         self.innerHTML = _lbl;
