@@ -459,6 +459,13 @@ select:focus{border-color:#d4af37}
 .accbox .chips{margin-top:8px;justify-content:flex-start}
 .accbox .chip{border-color:rgba(212,175,55,.35)}
 .accbox .chip b{color:#d4af37}
+/* غلاف التحميل: لوجو برستيج بيلف فوق الشاشة اللي بتتحمل. الشاشة اللي ورا
+   بتفضل زي ما هي وبتعتم شوية، فمحدش بيتوه. مابيظهرش لو الرد جه بسرعة. */
+#busyov{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;
+  background:rgba(10,10,10,.66);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
+#busyov img{width:64px;height:auto;animation:busyspin 1.1s linear infinite;
+  filter:drop-shadow(0 0 14px rgba(212,175,55,.5))}
+@keyframes busyspin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -667,14 +674,40 @@ select:focus{border-color:#d4af37}
 
   var _inflight = 0;   /* كام نداء سيرفر شغال دلوقتي — النبضة مابتبعتش وهو شغال */
   var HB_API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
+  /* ===== غلاف التحميل =====
+     أي نداء سيرفر بيعمل العدّاد ده. لو الرد رجع قبل 330 مللي، الغلاف مابيظهرش
+     خالص (مفيش رعشة). لو أطول، لوجو برستيج بيلف فوق الشاشة الحالية —
+     الشاشة نفسها مابتتمسحش ومابتتبدلش. */
+  var _busyN = 0, _busyT = null;
+  function busyOn(){
+    _busyN++;
+    if (_busyT || document.getElementById('busyov')) return;
+    _busyT = setTimeout(function(){
+      _busyT = null;
+      if (_busyN <= 0 || document.getElementById('busyov')) return;
+      var d = document.createElement('div');
+      d.id = 'busyov';
+      d.innerHTML = '<img src="' + LOGO + '" alt="برستيج">';
+      document.body.appendChild(d);
+    }, 330);
+  }
+  function busyOff(){
+    _busyN = Math.max(0, _busyN - 1);
+    if (_busyN > 0) return;
+    if (_busyT) { clearTimeout(_busyT); _busyT = null; }
+    var d = document.getElementById('busyov');
+    if (d && d.parentNode) d.parentNode.removeChild(d);
+  }
   function call(m, p, cb){
     /* في وضع البوابة مفيش أي نداء سيرفر: الاختبار بيتحكم في الحالة بنفسه،
        وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
     if (window.__gateMode) return;
     var done = false;
     _inflight++;
+    busyOn();
     function finish(r){
       if(done) return; done = true; _inflight = Math.max(0, _inflight - 1);
+      busyOff();
       var res = r || {ok:false, error:'no_response'};
       /* أي رد ناجح من السيرفر معناه النت رجع — الشريط يتشال على طول */
       if (res && res.ok === true && S.offline) { try { onlineStripNow(); } catch (eOS) {} }
@@ -2918,7 +2951,7 @@ select:focus{border-color:#d4af37}
             if (r && r.ok) { toast('اتقفل كأجازة ✓'); S.day = ''; S.meta = null; S.closed = null; goDaily(); return; }
             var m = (r && r.error === 'closed') ? 'اليوم مقفول أصلاً'
               : (r && r.error === 'notopen') ? 'الأجازة على اليوم المفتوح بس'
-              : (r && r.error === 'branch') ? 'اختار الفرع الأول'
+              : (r && r.error === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
               : 'مش اتعمل. جرب تاني';
             S.err = m; toast(m); render();
           });
@@ -2975,7 +3008,7 @@ select:focus{border-color:#d4af37}
         var mm = (r && r.error === 'closed') ? 'اليوم مقفول — مفيش إضافة'
           : (r && r.error === 'amount') ? 'المبلغ غلط'
           : (r && r.error === 'item') ? 'اكتب بيان أوضح'
-          : (r && r.error === 'branch') ? 'اختار الفرع الأول'
+          : (r && r.error === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
           : (r && r.error === 'auth') ? 'الجلسة خلصت. دخل تاني'
           : 'مش اتنفذت. جرب تاني';
         toast(mm);
@@ -3049,7 +3082,8 @@ select:focus{border-color:#d4af37}
               : (e === 'locked') ? 'محاولات كتير غلط. استنى 10 دقايق'
               : (e === 'nopass') ? 'مفيش باسورد إدارة متسجل'
               : (e === 'open') ? 'اليوم مفتوح أصلاً'
-              : (e === 'branch') ? 'اختار الفرع تاني'
+              : (e === 'deleted') ? 'الحساب ده اتحذف — شغله وريبورته محفوظة عند الإدارة'
+              : (e === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
               : 'مش اتعمل. جرب تاني';
             toast(m); S.err = m; render();
           });
@@ -3086,7 +3120,8 @@ select:focus{border-color:#d4af37}
               : (e === 'locked') ? 'محاولات كتير غلط. استنى 10 دقايق'
               : (e === 'nopass') ? 'مفيش باسورد إدارة متسجل'
               : (e === 'open') ? 'اليوم مش مقفول، تقدر تعدّل عادي'
-              : (e === 'branch') ? 'اختار الفرع تاني'
+              : (e === 'deleted') ? 'الحساب ده اتحذف — شغله وريبورته محفوظة عند الإدارة'
+              : (e === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
               : 'مش اتعمل. جرب تاني';
             toast(m); S.err = m; render();
           });
@@ -3541,7 +3576,7 @@ select:focus{border-color:#d4af37}
         var e = r && r.error;
         var m = (e === 'amount') ? 'اكتب مبلغ صح'
           : (e === 'closed') ? 'اليوم مقفول — مفيش إضافة'
-          : (e === 'branch') ? 'اختار الفرع الأول'
+          : (e === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
           : (e === 'auth') ? 'الجلسة خلصت. دخل تاني'
           : 'مش اتسجل. جرب تاني';
         S.err = m; toast(m); render();
@@ -3744,7 +3779,7 @@ select:focus{border-color:#d4af37}
           S.screen = 'daily'; render(); loadDay();
         } else {
           var map = { worker: 'اختار الفني أو المشرف', days: 'عدد الأيام غلط', reason: 'اكتب السبب',
-                      date: 'التاريخ غلط', branch: 'اختار الفرع' };
+                      date: 'التاريخ غلط', branch: 'الفرع مش متظبط' };
           var msg = (r && map[r.error]) ? map[r.error] : 'مش اتسجل. جرب تاني';
           err.textContent = msg; toast(msg);
         }
@@ -4159,7 +4194,9 @@ select:focus{border-color:#d4af37}
     var E = S.empAdm;
     h += '<div class="sec"><h2>الموظفين</h2>' +
          '<p class="tiny" style="line-height:1.8">كل موظف له يوزر نيم ورقم سري. الدخول: باسورد الفرع الأول، وبعدين اليوزر والرقم السري. ' +
-         'اسمه بيتسجل على كل عملية يعملها، وبيفضل على العمليات القديمة حتى لو وقفته.</p>';
+         'اسمه بيتسجل على كل عملية يعملها، وبيفضل على العمليات القديمة حتى لو وقفته.</p>' +
+         '<p class="tiny" style="line-height:1.8;color:#8f8a7d">«موقوف» = مش بيدخل بس حسابه موجود. ' +
+         '«محذوف» = الدخول اتشال خالص، وكل شغله وريبورته محفوظة ومكتوب عليها اسمه.</p>';
     if (!E) {
       h += '<button class="secondary" data-act="emps">اعرض الموظفين</button>';
     } else {
@@ -4169,11 +4206,16 @@ select:focus{border-color:#d4af37}
         h += '<div class="admrow" style="flex-wrap:wrap">' +
              '<span style="flex:1;min-width:120px"><b>' + esc(el[ei].name) + '</b>' +
              '<div class="tiny">' + esc(el[ei].username) + ' · ' + esc(el[ei].role) + ' · ' + esc(el[ei].branch) +
-             (el[ei].active ? '' : ' · موقوف') + '</div></span>' +
-             '<button data-act="empact" data-id="' + esc(el[ei].id) + '" data-on="' + (el[ei].active ? '1' : '') + '">' + (el[ei].active ? 'إيقاف' : 'تشغيل') + '</button>' +
+             (el[ei].deleted ? (' · <b style="color:#ff8a80">محذوف</b>' +
+               (el[ei].deletedAt ? (' ' + esc(String(el[ei].deletedAt).slice(0, 10))) : ''))
+               : (el[ei].active ? '' : ' · موقوف')) + '</div></span>' +
+             (el[ei].deleted ? '' :
+               '<button data-act="empact" data-id="' + esc(el[ei].id) + '" data-on="' + (el[ei].active ? '1' : '') + '">' + (el[ei].active ? 'إيقاف' : 'تشغيل') + '</button>') +
              '<button data-act="empname" data-id="' + esc(el[ei].id) + '" data-name="' + esc(el[ei].name) + '">الاسم</button>' +
              '<button data-act="emppin" data-id="' + esc(el[ei].id) + '" data-name="' + esc(el[ei].name) + '">باسورد جديد</button>' +
              '<button data-act="emprpt" data-id="' + esc(el[ei].id) + '">ريبورت</button>' +
+             (el[ei].deleted ? '' :
+               '<button class="del" data-act="empdel" data-id="' + esc(el[ei].id) + '" data-name="' + esc(el[ei].name) + '">حذف</button>') +
              '</div>';
       }
       var RP = S.empRpt;
@@ -4388,7 +4430,7 @@ select:focus{border-color:#d4af37}
         : (e === 'pass') ? 'اكتب باسورد الإدارة'
         : (e === 'nopass') ? 'مفيش باسورد إدارة متسجل'
         : (e === 'confirm') ? 'التأكيد خلص أو مش مطابق. جرب تاني من الزرار.'
-        : (e === 'branch') ? 'اختار الفرع تاني'
+        : (e === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
         : 'مش اتعمل. جرب تاني';
       S.err = m; err.textContent = m; toast(m);
       if (e === 'auth') { S.screen = 'adm'; S.adm = null; render(); }
@@ -4511,6 +4553,25 @@ select:focus{border-color:#d4af37}
             if (r && r.ok) { S.empAdm = r.lists; toast('اتضاف ✓'); S.err = ''; render(); return; }
             done(r, '');
           });
+          return;
+        }
+        if (act === 'empdel'){
+          var did = this.getAttribute('data-id');
+          var dname = this.getAttribute('data-name') || '';
+          askConfirm({
+            title: 'حذف ' + dname,
+            body: 'الدخول بتاع <b>' + esc(dname) + '</b> هيتشال خالص، ومش هيقدر يدخل تاني.<br>' +
+                  '<span class="tiny">كل شغله محفوظ زي ما هو: العمليات، اسمه على الصفوف، وريبورته. ' +
+                  'الحذف مش بيمسح أي بيانات — الصف بيفضل معلّم «محذوف».</span>',
+            ok: 'احذف',
+            run: function(){
+              call('adminEmpDelete', { adm: S.adm, id: did }, function(r){
+                if (r && r.ok) { S.empAdm = r.lists; toast('اتحذف — شغله محفوظ'); S.err = ''; render(); return; }
+                done(r, '');
+              });
+            }
+          });
+          render();
           return;
         }
         if (act === 'empact'){
@@ -4962,7 +5023,7 @@ select:focus{border-color:#d4af37}
           return;
         }
         var map = { worker: 'اختار الموظف', amount: 'المبلغ غلط', date: 'التاريخ غلط',
-                    branch: 'اختار الفرع', closed: 'اليوم مقفول — مفيش تسجيل',
+                    branch: 'الفرع مش متظبط', closed: 'اليوم مقفول — مفيش تسجيل',
                     advdays: 'مفيش سلفة من يوم 1 لحد يوم 9 في الشهر — السلف بتفتح من يوم 10',
                     advcap: 'المبلغ أكبر من أقصى حد مسموح', advnosal: 'مفيش مرتب مسجل — مفيش سلفة' };
         var m2 = (r && r.msg) ? r.msg : ((r && map[r.error]) ? map[r.error] : 'مش اتسجلت. جرب تاني');
@@ -5290,7 +5351,7 @@ select:focus{border-color:#d4af37}
         var mm = (r && r.error === 'item') ? 'اكتب بيان أوضح'
           : (r && r.error === 'amount') ? 'اكتب مبلغ صح'
           : (r && r.error === 'both') ? 'الحركة يا ايراد يا مصروف'
-          : (r && r.error === 'branch') ? 'اختار الفرع الأول'
+          : (r && r.error === 'branch') ? 'الفرع مش متظبط — كلم الإدارة'
           : (r && r.error === 'date') ? 'التاريخ غلط'
           : 'مش اتنفذت. جرب تاني';
         toast(mm);
@@ -6199,7 +6260,7 @@ select:focus{border-color:#d4af37}
                     svcprice: 'اكتب سعر كل خدمة', svcsum: 'مجموع أسعار الخدمات مش زي المبلغ المدفوع',
                     svcmany: 'أقصى 6 خدمات في العملية الواحدة',
                     method: 'اختار طريقة الدفع', tech: 'اختار الفني', sup: 'المشرف غلط',
-                    pettynote: 'اكتب تفاصيل المصروف', date: 'التاريخ غلط', branch: 'اختار الفرع',
+                    pettynote: 'اكتب تفاصيل المصروف', date: 'التاريخ غلط', branch: 'الفرع مش متظبط',
                     closed: 'اليوم مقفول — مفيش تسجيل فيه' };
         var ne = String((r && r.error) || '');
         if (ne === 'network' || ne === 'offline' || ne === 'no_response' || ne === 'timeout') {
@@ -7174,7 +7235,7 @@ select:focus{border-color:#d4af37}
         var m = (e === 'dup') ? 'اليوزر نيم ده متاخد، اختار غيره'
           : (e === 'short') ? 'الباسورد 6 حروف أو أرقام على الأقل'
           : (e === 'username') ? 'اليوزر نيم 3-20 حرف انجليزي أو رقم'
-          : (e === 'branch') ? 'اختار الفرع'
+          : (e === 'branch') ? 'الفرع مش متظبط'
           : (e === 'reserved') ? 'اليوزر نيم ده محجوز للإدارة، اختار غيره'
           : (e === 'slow') ? 'تسجيلات كتير في وقت قصير. جرب بعد شوية'
           : 'مش قادر أسجل. جرب تاني';
