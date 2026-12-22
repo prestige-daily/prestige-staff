@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='ca7992e6';
+  var PV='375275d1';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1025,6 +1025,7 @@ select:focus{border-color:#d4af37}
     var ae = document.activeElement;
     var app = document.getElementById('app');
     var _typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') && app && app.contains(ae));
+    try { window.__dbgAdd('render:' + (S.screen||'') + (_typing?'/typing':'') + '/' + screenKey()); } catch (eDR) {}
     if (_typing && S.rkey && screenKey() === S.rkey && S.screen !== 'boot') {
       /* مفيش أي رسم وإحنا بنكتب — ولا حتى الرسم «الإجباري» (إشعار نسخة
          جديدة، رسايل الإدارة، تحديث خلفي): كلهم كانوا بيبدّلوا الحاوية
@@ -2095,6 +2096,7 @@ select:focus{border-color:#d4af37}
     try { var pn = window.PrestigeNative; if (pn && pn.setPhone && S.emp && S.emp.username) pn.setPhone(String(S.emp.username)); } catch(eS){}
   }
   function goDaily(){
+    try { window.__dbgAdd('goDaily:homeRes=' + (S._homeRes===undefined?'undef':(S._homeRes?'set':'null')) + ',waited=' + (S._homeWaited?1:0) + ',meta=' + (S.meta?1:0) + ',day=' + (S.dayCheck||'-')); } catch (eGD) {}
     S.screen = 'daily';
     /* لو البيانات اللي على الشاشة جاية من الكاش، حالة اليوم لسه «بيتأكد»،
        فلازم نداء جديد — مش بنكتفي بالكاش. */
