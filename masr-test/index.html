@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='dd41124b';
+  var PV='54dc0af2';
+  var VER='2';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -504,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = 'dd41124b';
+  var BUILD = '54dc0af2';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1768,8 +1769,10 @@ select:focus{border-color:#d4af37}
     /* مهلة صغيرة عشان الشكل الجديد يترسم قبل ما الصفحة تتعاد،
        والرابط بياخد بصمة وقت عشان المتصفح ما يرجّعش نسخة قديمة من الكاش */
     setTimeout(function(){
-      try { location.replace(location.pathname + '?b=' + Date.now()); }
-      catch (e2) { try { location.reload(); } catch (e3) {} }
+      /* نفس مسار التحديث: بيعلّم إن ده تحديث (عشان الرسالة) وبيحفظ مكانه
+         (عشان يرجع لنفس الشاشة) بدل ما يرجع لأول البرنامج. */
+      try { doUpdateNow(window.__PV || ''); }
+      catch (e2) { try { location.replace(location.pathname + '?b=' + Date.now()); } catch (e3) {} }
     }, 80);
   }
   function refreshApp(){
@@ -1830,6 +1833,9 @@ select:focus{border-color:#d4af37}
     } catch (eRS) {}
     /* ممنوع تحديث صامت: بنعلّم إن ده تحديث عشان تطلع رسالة بالنسخة بعد ما يرجع. */
     try { sessionStorage.setItem('pz_updated_v1', String(v || window.__PV || '1')); } catch (eSU) {}
+    /* بناخد صورة الشاشة اللي قدامه ونرسمها فورًا بعد الرجوع،
+       عشان ما يشوفش سبلاش اللوجو وهو واقف في نص شغله. */
+    try { var _ap0 = document.getElementById('app'); if (_ap0) sessionStorage.setItem('pz_snap_v1', _ap0.innerHTML); } catch (eSN) {}
     var url = location.pathname + '?b=' + Date.now() + (v ? ('&v=' + encodeURIComponent(v)) : '');
     try {
       if (window.caches && caches.keys) {
@@ -7883,13 +7889,22 @@ select:focus{border-color:#d4af37}
       S.day = S.day || S.meta.today || S.meta.openDay || '';
     }
   }
+  /* رجوع فوري لصورة الشاشة القديمة قبل أي حاجة — مفيش سبلاش في وشه. */
+  try {
+    var _snap = sessionStorage.getItem('pz_snap_v1');
+    if (_snap) {
+      sessionStorage.removeItem('pz_snap_v1');
+      var _apS = document.getElementById('app');
+      if (_apS) _apS.innerHTML = _snap;
+    }
+  } catch (eSnap) {}
   /* لو الصفحة دي جت من تحديث تلقائي، بنقول للموظف إنها اتحدثت —
      ممنوع أي تحديث صامت من غير إشارة. */
   try {
     var _uv = sessionStorage.getItem('pz_updated_v1');
     if (_uv) {
       sessionStorage.removeItem('pz_updated_v1');
-      var _vmsg = 'تم التحديث للنسخة ' + String(window.__PV || '');
+      var _vmsg = 'تم التحديث للنسخة ' + String(window.__VER || window.__PV || '');
       setTimeout(function(){ try { toast(_vmsg); } catch (eU2) {} }, 1200);
       setTimeout(function(){ try { toast(_vmsg); } catch (eU3) {} }, 3200);
     }
