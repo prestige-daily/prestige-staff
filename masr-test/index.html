@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='2409be94';
+  var PV='ea136ae2';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -726,6 +726,9 @@ select:focus{border-color:#d4af37}
   var _busyN = 0, _busyT = null, _busyMax = null;
   function busyOn(){
     _busyN++;
+    /* اللوجو الدوّار على شاشة الفتح بس. جوه البرنامج مفيش ستارة ولا لوجو:
+       التحميل بيبان بـ«بيتأكد» أو مؤشر صغير في الزرار. */
+    if (S.screen !== 'boot') return;
     if (_busyT || document.getElementById('busyov')) return;
     _busyT = setTimeout(function(){
       _busyT = null;
