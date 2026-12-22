@@ -1958,7 +1958,9 @@ select:focus{border-color:#d4af37}
   }
   function goDaily(){
     S.screen = 'daily';
-    if (S.meta && S.totals && S.jobs) { render(); return; }
+    /* لو البيانات اللي على الشاشة جاية من الكاش، حالة اليوم لسه «بيتأكد»،
+       فلازم نداء جديد — مش بنكتفي بالكاش. */
+    if (S.meta && S.totals && S.jobs && S.dayCheck !== 'checking') { render(); return; }
     /* لو نداء home لسه في الطريق بنستناه (بحد أقصى 4 ثواني) */
     if (S._homeRes === undefined && !S._homeWaited) {
       S._homeWait = true;
@@ -1989,7 +1991,7 @@ select:focus{border-color:#d4af37}
      كله تاني كل ما نرجع لليومية. أي كتابة بتنادي loadDay عادي فتتحدّث. */
   var daySeq = 0;
   function loadDayFresh(){
-    if (S.jobs && S.dayAt && (Date.now() - S.dayAt) < 60000) { render(); return; }
+    if (S.jobs && S.dayAt && (Date.now() - S.dayAt) < 60000 && S.dayCheck !== 'checking') { render(); return; }
     loadDay();
   }
   /* نفس اللي بيعمله رد «اليومية»، بس منفصل عشان الحفظ يقدر يستخدمه
