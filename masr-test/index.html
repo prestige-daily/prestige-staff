@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d40b2c20';
+  var PV='7c40f961';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -505,11 +505,13 @@ select:focus{border-color:#d4af37}
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
   var _cbAt = 0;
-  function checkBuild(){
-    /* الرسم بيحصل مع كل دوسة، والفحص ده كان بيتبعت مع كل رسم.
-       مرة كل ٥ دقايق كفاية لاكتشاف نسخة جديدة. */
+  /* النسخة اللي عندنا = البصمة اللي الصفحة نفسها اتبنت بيها. */
+  function mineBuild(){ try { return String(window.__PV || BUILD || ''); } catch (e0) { return BUILD || ''; } }
+  function checkBuild(force){
+    /* فحص خفيف: عند الفتح، وبعد الرجوع للبرنامج، وكل ٥ دقايق كحد أقصى.
+       بيشتغل زي ما هو في المتصفح وفي الـWebView (APK/PC). */
     var _now = Date.now();
-    if (_cbAt && (_now - _cbAt) < 300000) return;
+    if (!force && _cbAt && (_now - _cbAt) < 60000) return;
     _cbAt = _now;
     try {
       fetch('build.txt?t=' + _now, { cache: 'no-store' })
@@ -517,12 +519,18 @@ select:focus{border-color:#d4af37}
         .then(function(t){
           var v = String(t || '').trim().split('\n')[0].trim();
           window.__newBuild = v;
-          window.__thisBuild = BUILD;
+          window.__thisBuild = mineBuild();
+          try { if (window.refreshNewBuildFlag) window.refreshNewBuildFlag(); } catch (eR) {}
         })
         .catch(function(){});
     } catch (e2) {}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
+  try {
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkBuild(true); });
+    window.addEventListener('focus', function(){ checkBuild(true); });
+    window.addEventListener('pageshow', function(){ checkBuild(true); });
+  } catch (eVL) {}
   var TIMEOUT_MS = 15000;
   window.__dbg = window.__dbg || [];
   function dbg(x){ try { window.__dbg.push(String(x).slice(0,120)); if (window.__dbg.length > 60) window.__dbg.shift(); } catch (eDB) {} }
@@ -1800,7 +1808,7 @@ select:focus{border-color:#d4af37}
      بنقارنه بنسختنا ونطلع الإشعار. مفيش إشعار لو الأرقام زي بعض. */
   function refreshNewBuildFlag(){
     var v = '', mine = '';
-    try { v = window.__newBuild || ''; mine = window.__thisBuild || ''; } catch (e0) {}
+    try { v = window.__newBuild || ''; mine = window.__thisBuild || mineBuild(); } catch (e0) {}
     if (!v || !mine) return;
     if (v !== mine) { if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); } }
     else if (S.newBuild) { S.newBuild = ''; S._paintNow = true; render(); }
@@ -1981,7 +1989,20 @@ select:focus{border-color:#d4af37}
   function bindChrome(){
     placeNav();
     var nb = document.getElementById('newvergo');
-    if (nb) nb.onclick = function(){ try { location.replace(location.pathname + '?b=' + encodeURIComponent(S.newBuild || Date.now())); } catch (eNB) { location.reload(); } };
+    if (nb) nb.onclick = function(){
+      var nv = S.newBuild || '';
+      var url = location.pathname + '?b=' + Date.now() + (nv ? ('&v=' + encodeURIComponent(nv)) : '');
+      try {
+        /* نمسح أي كاش (service worker / caches) قبل ما نروح للنسخة الجديدة */
+        if (window.caches && caches.keys) {
+          caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).catch(function(){});
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try { r.update(); } catch (eU) {} }); }).catch(function(){});
+        }
+      } catch (eC) {}
+      try { location.replace(url); } catch (eNB) { location.reload(); }
+    };
     checkBuild();
     setTimeout(refreshNewBuildFlag, 1200);
     setTimeout(refreshNewBuildFlag, 2600);
