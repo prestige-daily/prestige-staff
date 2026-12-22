@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='00fa8b5a';
+  var PV='d6285d9a';
+  var VER='3';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -16,7 +17,10 @@
       var kill=[];
       for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^(prestige_|pz_)/.test(k))kill.push(k);}
       for(var j=0;j<kill.length;j++){try{localStorage.removeItem(kill[j]);}catch(eR){}}
+      var _keepR='',_keepU='';
+      try{_keepR=sessionStorage.getItem('pz_restore_v1')||'';_keepU=sessionStorage.getItem('pz_updated_v1')||'';}catch(eK){}
       try{sessionStorage.clear();}catch(eS){}
+      try{if(_keepR)sessionStorage.setItem('pz_restore_v1',_keepR);if(_keepU)sessionStorage.setItem('pz_updated_v1',_keepU);}catch(eK2){}
       try{localStorage.setItem('pz_pv',PV);localStorage.setItem(doneKey,'1');}catch(eW){}
       cleared=true;
     }
@@ -137,7 +141,7 @@ body{min-height:100vh;min-height:100dvh}
 .lock .sub{text-align:center;color:#8f8a7d;font-size:13px;margin:8px 0 28px;letter-spacing:1px}
 .lock p{font-size:15px;line-height:1.8;color:#c9c2b4;text-align:center;margin:0 0 4px}
 .err{color:#e0574f;font-size:13px;margin-top:10px;text-align:center;min-height:18px}
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#d4af37;color:#0a0a0a;font-weight:800;font-size:15px;padding:14px 22px;border-radius:16px;opacity:0;transition:.25s;pointer-events:none;max-width:88%;text-align:center;z-index:50}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#d4af37;color:#0a0a0a;font-weight:800;font-size:15px;padding:14px 22px;border-radius:16px;opacity:0;transition:.25s;pointer-events:none;max-width:88%;text-align:center;z-index:9000}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .foot{text-align:center;color:#4f4a42;font-size:11px;padding:26px 20px 0;line-height:1.9}
 .spin{width:26px;height:26px;border:3px solid #2a2a2a;border-top-color:#d4af37;border-radius:50%;margin:80px auto;animation:sp .8s linear infinite}
@@ -463,7 +467,7 @@ select:focus{border-color:#d4af37}
 .bottombar button[disabled]{opacity:.45}
 .card{padding:18px}
 .field{margin-top:12px}
-#toast{z-index:70}
+#toast{z-index:9000}
 .dayhead .big,.job .ja,.chip b,.bar b{white-space:nowrap}
 .frow .field{flex:1}
 .admrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
@@ -501,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbz8tcN3CiEnoi64Uzqb1YZVxU-t9wHhK01yw66ypLIOHE1Z5Sl2MQRGs7y_kMGveBEQrA/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = '00fa8b5a';
+  var BUILD = 'd6285d9a';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -791,6 +795,52 @@ select:focus{border-color:#d4af37}
     var d = document.getElementById('busyov');
     if (d && d.parentNode) d.parentNode.removeChild(d);
   }
+  /* ================= مؤشر التحميل =================
+     شريط رفيع فوق الشاشة بيبان مع أي نداء سيرفر، ودايرة صغيرة جوه الزرار
+     اللي اتضرب وبيتقفل وهو شغال. مفيش لوجو بيلف في وسط الشاشة. */
+  var _netN = 0, _netBar = null, _btnSp = null, _netWd = null;
+  function netBarEl(){
+    if (_netBar && _netBar.parentNode) return _netBar;
+    _netBar = document.createElement('div');
+    _netBar.id = 'netbar';
+    _netBar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0;background:#d4af37;z-index:99999;transition:width .25s ease,opacity .35s ease;box-shadow:0 0 8px rgba(212,175,55,.55);pointer-events:none';
+    try { document.body.appendChild(_netBar); } catch (e) {}
+    return _netBar;
+  }
+  function netStart(){
+    _netN++;
+    var b = netBarEl();
+    if (b) { b.style.opacity = '1'; b.style.width = '0'; setTimeout(function(){ if (b) b.style.width = '72%'; }, 30); }
+    var btn = window.__lastBtn;
+    if (btn && btn.tagName === 'BUTTON' && !btn.__sp && btn.offsetParent !== null) {
+      btn.__sp = { html: btn.innerHTML, dis: btn.disabled };
+      btn.disabled = true;
+      btn.innerHTML = '<span class="bs"></span><span>جاري…</span>';
+      _btnSp = btn;
+    }
+    if (_netWd) clearTimeout(_netWd);
+    _netWd = setTimeout(function(){ try { netEnd(true); } catch (e) {} }, 20000);
+  }
+  function netEnd(force){
+    _netN = force ? 0 : Math.max(0, _netN - 1);
+    if (_netN > 0) return;
+    if (_netWd) { clearTimeout(_netWd); _netWd = null; }
+    var b = _netBar;
+    if (b) { b.style.width = '100%'; setTimeout(function(){ if (b) { b.style.opacity = '0'; b.style.width = '0'; } }, 200); }
+    if (_btnSp) {
+      var st = _btnSp.__sp || {};
+      try { if (st.html != null) _btnSp.innerHTML = st.html; _btnSp.disabled = !!st.dis; _btnSp.__sp = null; } catch (e) {}
+      _btnSp = null;
+    }
+  }
+  try {
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      while (t && t !== document.body && t.tagName !== 'BUTTON') t = t.parentNode;
+      window.__lastBtn = (t && t.tagName === 'BUTTON') ? t : null;
+    }, true);
+  } catch (eLC) {}
+
   function call(m, p, cb){
     /* في وضع البوابة مفيش أي نداء سيرفر: الاختبار بيتحكم في الحالة بنفسه،
        وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
@@ -801,9 +851,11 @@ select:focus{border-color:#d4af37}
     var _skipBusy = (m === 'empLogin' || m === 'login');
     _inflight++;
     if (!_skipBusy) busyOn();
+    try { netStart(); } catch (eNB0) {}
     function finish(r){
       if(done) return; done = true; _inflight = Math.max(0, _inflight - 1);
       if (!_skipBusy) busyOff();
+      try { netEnd(); } catch (eNB1) {}
       var res = r || {ok:false, error:'no_response'};
       /* أي رد ناجح من السيرفر معناه النت رجع — الشريط يتشال على طول */
       if (res && res.ok === true && S.offline) { try { onlineStripNow(); } catch (eOS) {} }
@@ -1035,6 +1087,8 @@ select:focus{border-color:#d4af37}
   }
 
   function render(){
+    /* وإحنا بندخل: مفيش رسم خالص — الشاشة تفضل زي ما هي لحد ما اليومية تفتح. */
+    if (window.__empLock && S.screen === 'emp') return;
     /* لو الموظف/الأدمن بيكتب في خانة على نفس الشاشة، مبنعيدش بناء الشاشة
        تحت إيده — الرد اللي جاي بعد كده مش بيمسح اللي كتبه. */
     var ae = document.activeElement;
@@ -1765,8 +1819,10 @@ select:focus{border-color:#d4af37}
     /* مهلة صغيرة عشان الشكل الجديد يترسم قبل ما الصفحة تتعاد،
        والرابط بياخد بصمة وقت عشان المتصفح ما يرجّعش نسخة قديمة من الكاش */
     setTimeout(function(){
-      try { location.replace(location.pathname + '?b=' + Date.now()); }
-      catch (e2) { try { location.reload(); } catch (e3) {} }
+      /* نفس مسار التحديث: بيعلّم إن ده تحديث (عشان الرسالة) وبيحفظ مكانه
+         (عشان يرجع لنفس الشاشة) بدل ما يرجع لأول البرنامج. */
+      try { doUpdateNow(window.__PV || ''); }
+      catch (e2) { try { location.replace(location.pathname + '?b=' + Date.now()); } catch (e3) {} }
     }, 80);
   }
   function refreshApp(){
@@ -1819,6 +1875,17 @@ select:focus{border-color:#d4af37}
      بنقارنه بنسختنا ونطلع الإشعار. مفيش إشعار لو الأرقام زي بعض. */
   /* زرار التحديث: يمسح أي كاش ويروح على نسخة جديدة بالبصمة. */
   function doUpdateNow(v){
+    /* بنحفظ مكانه (الشاشة واليوم والفرع) قبل إعادة التحميل، ونرجّعه بعدها. */
+    try {
+      sessionStorage.setItem('pz_restore_v1', JSON.stringify({
+        s: S.screen || 'daily', d: S.day || '', b: S.branch || '', t: Date.now()
+      }));
+    } catch (eRS) {}
+    /* ممنوع تحديث صامت: بنعلّم إن ده تحديث عشان تطلع رسالة بالنسخة بعد ما يرجع. */
+    try { sessionStorage.setItem('pz_updated_v1', String(v || window.__PV || '1')); } catch (eSU) {}
+    /* بناخد صورة الشاشة اللي قدامه ونرسمها فورًا بعد الرجوع،
+       عشان ما يشوفش سبلاش اللوجو وهو واقف في نص شغله. */
+    try { var _ap0 = document.getElementById('app'); if (_ap0) sessionStorage.setItem('pz_snap_v1', _ap0.innerHTML); } catch (eSN) {}
     var url = location.pathname + '?b=' + Date.now() + (v ? ('&v=' + encodeURIComponent(v)) : '');
     try {
       if (window.caches && caches.keys) {
@@ -2168,6 +2235,23 @@ select:focus{border-color:#d4af37}
 
   /* بعد باسورد الفرع: لو في موظفين مسجلين، بنسأل مين اللي بيدخل.
      الموظف مربوط بالجلسة، وكل عملية بتتسجل باسمه. */
+  /* بعد تحديث: نرجّعه لنفس الشاشة ونفس اليوم بدل ما نرجّعه لأول البرنامج. */
+  function restoreAfterUpdate(){
+    var raw = null;
+    try { raw = sessionStorage.getItem('pz_restore_v1'); } catch (e1) { return; }
+    if (!raw) return;
+    try { sessionStorage.removeItem('pz_restore_v1'); } catch (e2) {}
+    var o = null;
+    try { o = JSON.parse(raw); } catch (e3) { return; }
+    if (!o || !o.t || (Date.now() - o.t) > 180000) return;
+    if (o.b && S.branch && o.b !== S.branch) return;
+    if (o.d) S.day = o.d;
+    var sc = o.s || 'daily';
+    if (sc === 'boot' || sc === 'lock' || sc === 'emp' || sc === 'setup') sc = 'daily';
+    S.screen = sc;
+    try { render(); } catch (e4) {}
+    try { if (sc === 'daily' || sc === 'report' || sc === 'hist' || sc === 'acc' || sc === 'pety') loadDay(); } catch (e5) {}
+  }
   var EMPLIST_KEY = 'pz_emplist_v1';
   function empListCacheGet(){
     try { var a = JSON.parse(localStorage.getItem(EMPLIST_KEY) || '[]'); return (a && a.length) ? a : null; } catch (e) { return null; }
@@ -2227,6 +2311,7 @@ select:focus{border-color:#d4af37}
          غير لما الموظف يعرّف نفسه. */
       if (!S.emp && S.empList.length) { S.screen = 'emp'; S.err = ''; render(); return; }
       goDaily();
+      try { restoreAfterUpdate(); } catch (eRA) {}
     });
   }
 
@@ -4789,7 +4874,7 @@ select:focus{border-color:#d4af37}
           call('adminEmpAdd', { adm: S.adm, username: uv, name: nv,
             role: (rEl ? rEl.value : ''), branch: (bEl ? bEl.value : ''), pin: pv }, function(r){
             self.disabled = false;
-            if (r && r.ok) { S.empAdm = r.lists; toast('اتضاف ✓'); S.err = ''; render(); return; }
+            if (r && r.ok) { S.cf = null; S.empAdm = r.lists; toast('اتضاف ✓'); S.err = ''; render(); return; }
             done(r, '');
           });
           return;
@@ -4805,7 +4890,7 @@ select:focus{border-color:#d4af37}
             ok: 'احذف',
             run: function(){
               call('adminEmpDelete', { adm: S.adm, id: did }, function(r){
-                if (r && r.ok) { S.empAdm = r.lists; toast('اتحذف — شغله محفوظ'); S.err = ''; render(); return; }
+                if (r && r.ok) { S.cf = null; S.empAdm = r.lists; toast('اتحذف — شغله محفوظ'); S.err = ''; render(); return; }
                 done(r, '');
               });
             }
@@ -4819,7 +4904,7 @@ select:focus{border-color:#d4af37}
           self.disabled = true;
           call('adminEmpSave', { adm: S.adm, id: eid, active: !eon }, function(r){
             self.disabled = false;
-            if (r && r.ok) { S.empAdm = r.lists; toast(eon ? 'اتوقف' : 'اتشغّل'); S.err = ''; render(); return; }
+            if (r && r.ok) { S.cf = null; S.empAdm = r.lists; toast(eon ? 'اتوقف' : 'اتشغّل'); S.err = ''; render(); return; }
             done(r, '');
           });
           return;
@@ -7485,6 +7570,14 @@ select:focus{border-color:#d4af37}
 
   function viewEmp(){
     var list = S.empList || [];
+    /* نفس الموظف ما يتكررش في القايمة: بنشيل أي تكرار باليوزر نيم. */
+    var _seenU = {}, _uniq = [];
+    for (var _i = 0; _i < list.length; _i++) {
+      var _k = String((list[_i] && list[_i].username) || '').toLowerCase();
+      if (!_k || _seenU[_k]) continue;
+      _seenU[_k] = 1; _uniq.push(list[_i]);
+    }
+    list = _uniq;
     var h = topBar() + '<div class="sheet"><div class="card">' +
       '<h1 style="font-size:20px">مين اللي بيدخل؟</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">الخطوة 2 من 2: اكتب اليوزر نيم والرقم السري بتاعك. ' +
@@ -7571,6 +7664,9 @@ select:focus{border-color:#d4af37}
       if (!uv) { self._sbm = false; if (err) err.textContent = 'اكتب اليوزر نيم'; return; }
       if (!pv) { self._sbm = false; if (err) err.textContent = 'اكتب الرقم السري'; return; }
       self.disabled = true;
+      /* الشاشة مقفولة على الرسم وهي بتحمّل: مفيش تفريغ للخانات
+         ولا رجوع للشاشة الفاضية في نص الدخول. */
+      window.__empLock = 1;
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
       var _lbl = self.innerHTML;
       var _sw = self.offsetWidth, _sh = self.offsetHeight;
@@ -7582,6 +7678,7 @@ select:focus{border-color:#d4af37}
          ReferenceError، فالدخول كان بيقف ساكت بعد نجاح السيرفر. */
       var hard = null;
       function done2(){
+        try { window.__empLock = 0; } catch (eUL) {}
         self.disabled = false;
         self._sbm = false;
         self.innerHTML = _lbl;
@@ -7854,14 +7951,24 @@ select:focus{border-color:#d4af37}
       S.day = S.day || S.meta.today || S.meta.openDay || '';
     }
   }
+  /* رجوع فوري لصورة الشاشة القديمة قبل أي حاجة — مفيش سبلاش في وشه. */
+  try {
+    var _snap = sessionStorage.getItem('pz_snap_v1');
+    if (_snap) {
+      sessionStorage.removeItem('pz_snap_v1');
+      var _apS = document.getElementById('app');
+      if (_apS) _apS.innerHTML = _snap;
+    }
+  } catch (eSnap) {}
   /* لو الصفحة دي جت من تحديث تلقائي، بنقول للموظف إنها اتحدثت —
      ممنوع أي تحديث صامت من غير إشارة. */
   try {
     var _uv = sessionStorage.getItem('pz_updated_v1');
     if (_uv) {
       sessionStorage.removeItem('pz_updated_v1');
-      setTimeout(function(){ try { toast('تم التحديث للنسخة الجديدة'); } catch (eU2) {} }, 900);
-      setTimeout(function(){ try { toast('تم التحديث للنسخة الجديدة'); } catch (eU3) {} }, 2600);
+      var _vmsg = 'تم التحديث للنسخة ' + String(window.__VER || window.__PV || '');
+      setTimeout(function(){ try { toast(_vmsg); } catch (eU2) {} }, 1200);
+      setTimeout(function(){ try { toast(_vmsg); } catch (eU3) {} }, 3200);
     }
   } catch (eU1) {}
   boot();
