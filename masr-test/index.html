@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='9af2f7d7';
+  var PV='086b1881';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -500,7 +500,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
-  var BUILD = 'b20261220-0120';
+  var BUILD = '086b1881';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -526,6 +526,11 @@ select:focus{border-color:#d4af37}
     } catch (e2) {}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
+  /* لو الصفحة اتفتحت بـ?v=، معناها إحنا جربنا النسخة دي خلاص */
+  try {
+    var _mv = location.search.match(/[?&]v=([^&]+)/);
+    if (_mv) window.__triedBuild = decodeURIComponent(_mv[1]);
+  } catch (eMV) {}
   try {
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkBuild(true); });
     window.addEventListener('focus', function(){ checkBuild(true); });
@@ -1848,12 +1853,38 @@ select:focus{border-color:#d4af37}
     var b = document.getElementById('newverbar');
     if (b && b.parentNode) b.parentNode.removeChild(b);
   }
+  /* الأمان: منعملش تحديث تلقائي وإحنا في نص إدخال — الشغل اللي مكتوب يضيع.
+     الشاشات الآمنة بس هي اللي بنحدّث فيها لوحدنا. */
+  function safeToReload(){
+    try {
+      var sc = S.screen || '';
+      if (sc === 'job' || sc === 'exp' || sc === 'ded' || sc === 'adv' || sc === 'pety' ||
+          sc === 'reg' || sc === 'setup' || sc === 'adm' || sc === 'search') return false;
+      var ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return false;
+      if (typeof outboxCount === 'function' && outboxCount() > 0) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  var _autoUpdAt = 0;
   function refreshNewBuildFlag(){
     var v = '', mine = '';
     try { v = window.__newBuild || ''; mine = window.__thisBuild || mineBuild(); } catch (e0) {}
     if (!v || !mine) return;
-    if (v !== mine) { if (S.newBuild !== v) showNewVerBar(v); }
-    else if (S.newBuild) hideNewVerBar();
+    if (v !== mine) {
+      /* نسخة جديدة: بنحدّث نفسنا لوحدنا لو الشاشة آمنة، وإلا بنعرض شريط
+         وزرار، والفحص الجاي بيحدّث لوحده أول ما الوضع يبقى آمن. */
+      /* لو جربنا نفس النسخة قبل كده وما اتغيرش، منلفّش على نفسنا في حلقة:
+         بنعرض الشريط بس. */
+      var tried = '';
+      try { tried = window.__triedBuild || ''; } catch (eT) {}
+      if (v === tried) { if (S.newBuild !== v) showNewVerBar(v); return; }
+      if (safeToReload()) {
+        var t = Date.now();
+        if (t - _autoUpdAt > 8000) { _autoUpdAt = t; window.__triedBuild = v; doUpdateNow(v); return; }
+      }
+      if (S.newBuild !== v) showNewVerBar(v);
+    } else if (S.newBuild) hideNewVerBar();
   }
   try { window.refreshNewBuildFlag = refreshNewBuildFlag; } catch (eRN) {}
 
