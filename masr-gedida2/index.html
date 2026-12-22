@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='9a058925';
+  var PV='9af2f7d7';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1394,8 +1394,14 @@ select:focus{border-color:#d4af37}
       if (navigator.onLine === false) { localNow(); return; }
       call('login', {pass:v}, function(r){
         if (settled) return;
+        if (r.ok) {
+          /* نجح: الزرار يفضل «بيدخل…» لحد ما الشاشة اللي بعدها تترسم فعلاً.
+             مفيش رجوع لحالته الطبيعية غير لو حصل خطأ. */
+          settled = true;
+          if (hardT) { clearTimeout(hardT); hardT = null; }
+          oFailClear(); applyLogin(r); enterApp(); return;
+        }
         done2();
-        if (r.ok) { settled = true; oFailClear(); applyLogin(r); enterApp(); return; }
         var ne = String((r && r.error) || '');
         if (ne === 'net' || ne === 'network' || ne === 'offline' || ne === 'no_response' || ne === 'timeout') { localNow(); return; }
         settled = true;
@@ -2120,9 +2126,22 @@ select:focus{border-color:#d4af37}
 
   /* بعد باسورد الفرع: لو في موظفين مسجلين، بنسأل مين اللي بيدخل.
      الموظف مربوط بالجلسة، وكل عملية بتتسجل باسمه. */
+  var EMPLIST_KEY = 'pz_emplist_v1';
+  function empListCacheGet(){
+    try { var a = JSON.parse(localStorage.getItem(EMPLIST_KEY) || '[]'); return (a && a.length) ? a : null; } catch (e) { return null; }
+  }
+  function empListCachePut(list){
+    try { if (list && list.length) localStorage.setItem(EMPLIST_KEY, JSON.stringify(list.slice(0, 40))); } catch (e) {}
+  }
   function enterApp(){
     try { hbStart(); } catch (eHB) {}
     try { startMsgPoll(); } catch (eMP) {}
+    /* لو عندنا قايمة الموظفين من آخر دخول على الجهاز، بنرسم شاشة الموظف
+       على طول بدل ما نستنى نداء empSession — والنداء بيصحح بعد كده. */
+    if (!S.emp && S.screen !== 'emp') {
+      var _cl = empListCacheGet();
+      if (_cl) { S.empList = _cl; S.screen = 'emp'; S.err = ''; try { render(); } catch (eCL) {} }
+    }
     /* نداء واحد بيجيب الميتا واليوم مع بعض (home) وبيتبعت بالتوازي مع
        empSession بدل ما نستنى الأربع نداءات ورا بعض. لو رجع أي حاجة غريبة
        بنرجع للطريقة القديمة زي ما هي. */
@@ -2158,6 +2177,7 @@ select:focus{border-color:#d4af37}
         return;
       }
       S.empList = r.list || [];
+      empListCachePut(S.empList);
       S.emp = r.employee || null;
       S.branch = r.branch || S.branch;
       S.empChecked = true;
