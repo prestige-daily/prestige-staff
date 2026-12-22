@@ -689,9 +689,17 @@ select:focus{border-color:#d4af37}
       d.id = 'busyov';
       d.innerHTML = '<img src="' + LOGO + '" alt="برستيج">';
       document.body.appendChild(d);
-      /* صمام أمان: مفيش غلاف يفضل على الشاشة للأبد لو رد ضاع */
-      if (_busyMax) clearTimeout(_busyMax);
-      _busyMax = setTimeout(function(){ _busyN = 0; busyOff(); }, 12000);
+      /* مفيش سقف زمني: الغلاف بيفضل لحد ما السيرفر يرد. بعد ٦ ثواني يظهر
+         «إلغاء» صغير يقفل الغلاف من غير ما يقول إن العملية فشلت. */
+      var cx = document.createElement('button');
+      cx.id = 'busycx'; cx.type = 'button'; cx.textContent = 'إلغاء';
+      cx.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:401;background:#141414;border:1px solid #2a2a2a;color:#a8a29a;font-family:inherit;font-size:14px;padding:9px 20px;border-radius:11px;display:none';
+      cx.onclick = function(){
+        _busyN = 0; busyOff();
+        if (typeof window.__cxHook === 'function') { var h = window.__cxHook; window.__cxHook = null; try { h(); } catch (eC) {} }
+      };
+      d.appendChild(cx);
+      setTimeout(function(){ if (document.getElementById('busycx')) cx.style.display = 'block'; }, 6000);
     }, 330);
   }
   function busyOff(){
@@ -1255,29 +1263,44 @@ select:focus{border-color:#d4af37}
       if (!v) return;
       var btn = document.getElementById('go');
       btn.disabled = true;
-      var settled = false, tm = null;
+      /* نفس درس شاشة الموظف: السكوت مش مقبول في الدخول */
+      var _lbl = btn.textContent;
+      btn.textContent = 'بيدخل…';
+      var errB0 = document.getElementById('err');
+      if (errB0) errB0.textContent = '';
+      var settled = false, hook = null;
+      function done2(){
+        btn.disabled = false;
+        btn.textContent = _lbl;
+        if (window.__cxHook === hook) window.__cxHook = null;
+      }
+      /* مفيش سقف زمني: بنستنى السيرفر لحد ما يرد — «بيدخل…» واللوجو بيلف،
+         وبعد شوية «إلغاء» بيوقف الانتظار من غير ما يقول إن الدخول فشل. */
+      hook = function(){ if (settled) return; settled = true; done2(); var eBc = document.getElementById('err'); if (eBc) eBc.textContent = ''; };
+      window.__cxHook = hook;
       function localNow(){
         if (settled) return;
         settled = true;
-        if (tm) clearTimeout(tm);
+        done2();
         oTryLocalLogin(v, inp, btn);
       }
       /* مفيش نت خالص (طيران/الشبكة مقفولة): منستناش السيرفر */
       if (navigator.onLine === false) { localNow(); return; }
-      /* النت واصل بس السيرفر مش بيرد: بعد 4 ثواني بندوّر محلي */
-      tm = setTimeout(localNow, 4000);
       call('login', {pass:v}, function(r){
         if (settled) return;
-        if (tm) clearTimeout(tm);
+        done2();
         if (r.ok) { settled = true; oFailClear(); applyLogin(r); enterApp(); return; }
         var ne = String((r && r.error) || '');
         if (ne === 'net' || ne === 'network' || ne === 'offline' || ne === 'no_response' || ne === 'timeout') { localNow(); return; }
         settled = true;
         var msg = (r.error === 'locked') ? ('محاولات كتير غلط. استنى ' + (r.minutes || 10) + ' دقيقة.') :
                   (r.error === 'nopass') ? 'مفيش باسورد متسجل. اعمل واحد جديد.' :
-                  (r.error === 'retired') ? 'الباسورد القديم اتوقف. خد باسورد الفرع من الإدارة.' : 'الباسورد غلط';
-        document.getElementById('err').textContent = msg;
-        document.getElementById('go').disabled = false;
+                  (r.error === 'retired') ? 'الباسورد القديم اتوقف. خد باسورد الفرع من الإدارة.' :
+                  (r.error === 'bad') ? 'الباسورد غلط' : ('مش قادر أدخلك (' + (ne || 'unknown') + '). جرب تاني');
+        var eB2 = document.getElementById('err');
+        if (eB2) eB2.textContent = msg;
+        btn.disabled = false;
+        btn.textContent = _lbl;
         inp.value = '';
       });
     }
@@ -7328,27 +7351,23 @@ select:focus{border-color:#d4af37}
       var _lbl = self.textContent;
       self.textContent = 'بيدخل…';
       if (err) err.textContent = '';
-      var settled = false, tm = null, hard = null;
+      var settled = false, hook = null;
       function done2(){
         self.disabled = false;
         self.textContent = _lbl;
-        if (tm) { clearTimeout(tm); tm = null; }
-        if (hard) { clearTimeout(hard); hard = null; }
+        if (window.__cxHook === hook) window.__cxHook = null;
       }
+      /* مفيش سقف زمني: بنستنى السيرفر لحد ما يرد — «بيدخل…» واللوجو بيلف،
+         وبعد شوية «إلغاء» بيوقف الانتظار من غير ما يقول إن الدخول فشل. */
+      hook = function(){ if (settled) return; settled = true; done2(); if (err) err.textContent = ''; };
+      window.__cxHook = hook;
       function localNow(){
         if (settled) return;
         settled = true;
-        if (tm) { clearTimeout(tm); tm = null; }
+        done2();
         oTryLocalLoginEmp(uv, pv, p, self);
       }
       if (navigator.onLine === false) { localNow(); return; }
-      /* السيرفر ممكن ياخد ٥-٧ ثواني وهو بارد: بنستناه، ومش بنسيب الشاشة ساكتة */
-      tm = setTimeout(localNow, 12000);
-      hard = setTimeout(function(){
-        if (settled) return;
-        settled = true; done2();
-        if (err) err.textContent = 'السيرفر مش بيرد — جرب تاني بعد لحظة';
-      }, 25000);
       call('empLogin', { username: uv, pin: pv }, function(r){
         if (settled) return;
         done2();
