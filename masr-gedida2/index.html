@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='442c359b';
+  var PV='ea136ae2';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -10,13 +10,14 @@
   try{window.__PV=PV;}catch(ePV){}
   var cleared=false;
   try{
+    var doneKey='pz_pv_done_'+PV;
     var seen=localStorage.getItem('pz_pv');
-    if(seen!==PV){
+    if(seen!==PV && !localStorage.getItem(doneKey)){
       var kill=[];
       for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^(prestige_|pz_)/.test(k))kill.push(k);}
       for(var j=0;j<kill.length;j++){try{localStorage.removeItem(kill[j]);}catch(eR){}}
       try{sessionStorage.clear();}catch(eS){}
-      try{localStorage.setItem('pz_pv',PV);}catch(eW){}
+      try{localStorage.setItem('pz_pv',PV);localStorage.setItem(doneKey,'1');}catch(eW){}
       cleared=true;
     }
   }catch(eC){}
@@ -725,6 +726,9 @@ select:focus{border-color:#d4af37}
   var _busyN = 0, _busyT = null, _busyMax = null;
   function busyOn(){
     _busyN++;
+    /* اللوجو الدوّار على شاشة الفتح بس. جوه البرنامج مفيش ستارة ولا لوجو:
+       التحميل بيبان بـ«بيتأكد» أو مؤشر صغير في الزرار. */
+    if (S.screen !== 'boot') return;
     if (_busyT || document.getElementById('busyov')) return;
     _busyT = setTimeout(function(){
       _busyT = null;
@@ -7605,6 +7609,16 @@ select:focus{border-color:#d4af37}
   registerShell();
 
   function boot(tries){
+    /* سقف لشاشة البداية: لو السيرفر ما ردش في ٥ ثواني بنفتح شاشة الدخول
+       برضه — ممنوع نقف على اللوجو للأبد */
+    if (!boot._wd) {
+      boot._wd = 1;
+      setTimeout(function(){
+        if (S.screen === 'boot') {
+          S.hasPass = true; S.screen = 'lock'; S.err = ''; render();
+        }
+      }, 5000);
+    }
     /* أي محاولة دخول جديدة بتفترض إن فيه نت لحد ما تثبت العكس */
     S.offline = false; S.offlineAt = 0;
     if (!tries && window.checkBuild) window.checkBuild();
