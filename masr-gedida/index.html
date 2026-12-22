@@ -7324,21 +7324,37 @@ select:focus{border-color:#d4af37}
       if (!pv) { err.textContent = 'اكتب الرقم السري'; return; }
       this.disabled = true;
       var self = this;
-      var settled = false, tm = null;
+      /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
+      var _lbl = self.textContent;
+      self.textContent = 'بيدخل…';
+      if (err) err.textContent = '';
+      var settled = false, tm = null, hard = null;
+      function done2(){
+        self.disabled = false;
+        self.textContent = _lbl;
+        if (tm) { clearTimeout(tm); tm = null; }
+        if (hard) { clearTimeout(hard); hard = null; }
+      }
       function localNow(){
         if (settled) return;
         settled = true;
-        if (tm) clearTimeout(tm);
+        if (tm) { clearTimeout(tm); tm = null; }
         oTryLocalLoginEmp(uv, pv, p, self);
       }
       if (navigator.onLine === false) { localNow(); return; }
-      tm = setTimeout(localNow, 4000);
+      /* السيرفر ممكن ياخد ٥-٧ ثواني وهو بارد: بنستناه، ومش بنسيب الشاشة ساكتة */
+      tm = setTimeout(localNow, 12000);
+      hard = setTimeout(function(){
+        if (settled) return;
+        settled = true; done2();
+        if (err) err.textContent = 'السيرفر مش بيرد — جرب تاني بعد لحظة';
+      }, 25000);
       call('empLogin', { username: uv, pin: pv }, function(r){
         if (settled) return;
-        if (tm) clearTimeout(tm);
-        self.disabled = false;
+        done2();
         if (r && r.ok && r.admin) {
           settled = true;
+          if (hard) { clearTimeout(hard); hard = null; }
           /* حساب الإدارة: بيدخل بصلاحية إدارة كاملة، وبيسجل عملياته باسم «الإدارة» */
           S.adm = r.adm; S.mode = 'admin'; S.kind = 'admin';
           S.emp = r.employee || null;
@@ -7351,6 +7367,7 @@ select:focus{border-color:#d4af37}
         }
         if (r && r.ok) {
           settled = true;
+          if (hard) { clearTimeout(hard); hard = null; }
           S.emp = r.employee;
           S.err = '';
           oFailClear();
