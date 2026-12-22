@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='0730b285';
+  var PV='4eeb7327';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -735,6 +735,14 @@ select:focus{border-color:#d4af37}
       document.body.appendChild(d);
       /* مفيش سقف زمني: الغلاف بيفضل لحد ما السيرفر يرد. بعد ٦ ثواني يظهر
          «إلغاء» صغير يقفل الغلاف من غير ما يقول إن العملية فشلت. */
+      /* الغلاف بصري بس: لو أي رد ضاع، الغلاف بيتشال لوحده بعد ١٥ ثانية
+         والطلب بيكمل عادي — غلاف واقف للأبد أسوأ من مفيش غلاف. */
+      if (_busyMax) clearTimeout(_busyMax);
+      _busyMax = setTimeout(function(){
+        _busyMax = null;
+        var dd = document.getElementById('busyov');
+        if (dd && dd.parentNode) dd.parentNode.removeChild(dd);
+      }, 15000);
       var cx = document.createElement('button');
       cx.id = 'busycx'; cx.type = 'button'; cx.textContent = 'إلغاء';
       cx.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:401;background:#141414;border:1px solid #2a2a2a;color:#a8a29a;font-family:inherit;font-size:14px;padding:9px 20px;border-radius:11px;display:none';
@@ -788,6 +796,7 @@ select:focus{border-color:#d4af37}
     try {
       google.script.run
         .withSuccessHandler(function(r){
+          try {
           /* السيرفر رفض الكتابة: الجلسة مش مربوطة بموظف — نرجّعه لخطوة الموظف */
           if (r && r.error === 'noemp') {
             S.emp = null; S.empChecked = false; enterApp(); finish(r); return;
@@ -798,11 +807,11 @@ select:focus{border-color:#d4af37}
               render(); finish({ok:false, error:'auth'}); return;
             }
             S.token = null; try{ localStorage.removeItem(KEY); }catch(e){}
-            S.screen = 'lock'; S.err = ''; render(); finish({ok:false, error:'auth'}); return;
+            S.screen = 'lock'; S.err = 'الجلسة خلصت — دخل باسورد الفرع تاني'; render(); finish({ok:false, error:'auth'}); return;
           }
           /* جرس التنبيه: أي عملية خلصت بنجاح. لو الصوت مش متاح، مفيش أي أثر. */
           try { if (RING_OK[m]) { if (r && r.ok) bell(RING_OK[m]); else bell('fail'); } } catch (eB) {}
-          finish(r);
+          } finally { finish(r); }
         })
         .withFailureHandler(function(e){ finish({ok:false, error:(e && e.message) || 'network'}); })
         .api(payload);
@@ -1016,6 +1025,8 @@ select:focus{border-color:#d4af37}
       return;
     }
     S._paintNow = false;
+    /* الشاشة اترسمت خلاص — مفيش غلاف يفضل فوقها */
+    try { var _ov = document.getElementById('busyov'); if (_ov && _ov.parentNode) _ov.parentNode.removeChild(_ov); _busyN = 0; if (_busyT) { clearTimeout(_busyT); _busyT = null; } } catch (eOV) {}
     if (S.screen === 'boot') { app.innerHTML = '<div class="bootwrap"><div class="bootbox"><img class="bootl" src="' + LOGO + '" alt="برستيج"></div><div class="boott">loading</div><div class="boots">جهز نفسك للشغل</div></div>'; return; }
     /* الشاشة بتتبني من الأول مع كل دوسة، وكان ده بيرجّع السكرول لفوق.
        بنقيس المكان قبل الرسم ونرجّعه بعده طالما الشاشة ما اتغيّرتش. */
