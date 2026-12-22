@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='086b1881';
+  var PV='b4b48fad';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -500,7 +500,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
-  var BUILD = '086b1881';
+  var BUILD = 'b4b48fad';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1860,8 +1860,11 @@ select:focus{border-color:#d4af37}
       var sc = S.screen || '';
       if (sc === 'job' || sc === 'exp' || sc === 'ded' || sc === 'adv' || sc === 'pety' ||
           sc === 'reg' || sc === 'setup' || sc === 'adm' || sc === 'search') return false;
+      /* خانة فاضية (زي باسورد لسه ما اتكتبش) مش سبب نأجل التحديث.
+         خانة فيها كلام مكتوب = بنستنى. */
       var ae = document.activeElement;
-      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return false;
+      var isField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+      if (isField && String(ae.value || '').length > 0) return false;
       if (typeof outboxCount === 'function' && outboxCount() > 0) return false;
       return true;
     } catch (e) { return false; }
