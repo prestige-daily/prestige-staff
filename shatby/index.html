@@ -970,6 +970,14 @@ select:focus{border-color:#d4af37}
       else app.innerHTML = html;
     } catch (eSwap) { app.innerHTML = html; }
     if (after) after();
+    /* وإحنا لسه بنتأكد من حالة اليوم: أي زرار حفظ/إضافة في شاشات الإدخال
+       بيتقفل، عشان محدش يبدأ يسجل وهو مش متأكد إن اليوم مفتوح. */
+    if (dayPending()) {
+      try {
+        var _bs = app.querySelectorAll('.primary, .act, [data-act], [data-pmact], [data-etact], [data-msgact]');
+        for (var _bi = 0; _bi < _bs.length; _bi++) { try { _bs[_bi].disabled = true; } catch (eBD) {} }
+      } catch (eBG) {}
+    }
     /* نفس الشاشة: مكان الصفحة لازم يفضل زي ما هو بالظبط */
     if (rkey === S.rkey && keepY) {
       try { if (Math.abs((window.pageYOffset || 0) - keepY) > 2) window.scrollTo(0, keepY); } catch (eY) {}
@@ -1982,19 +1990,28 @@ select:focus{border-color:#d4af37}
   }
   /* نفس اللي بيعمله رد «اليومية»، بس منفصل عشان الحفظ يقدر يستخدمه
      من غير نداء تاني على السيرفر. */
-  function applyDay(r){
+  /* fromCache = البيانات دي من نسخة محفوظة على الجهاز. كل حاجة بتترسم منها
+     ما عدا حالة اليوم (مقفول/مفتوح): دي حقيقة بتحدد لو الكتابة مسموحة،
+     فمبتجيش من كاش أبدًا — بتتأكد من السيرفر الأول. */
+  function applyDay(r, fromCache){
     if (!r || !r.ok) return false;
     if (r.nextOpen !== undefined) S.nextOpen = r.nextOpen || '';
     S.day = r.date; S.dayAr = r.dateAr; S.jobs = r.jobs || []; S.totals = r.totals;
     S.dayAt = Date.now();
     S.dayLoading = false;
     S.deds = r.deductions || [];
-    S.closedDay = !!r.closed;
-    S.closedAuto = !!r.closedAuto;
-    S.closedBy = r.closedBy || ''; S.closedAt = r.closedAt || '';
-    S.dayUnlock = !!r.unlocked;
-    S.dayUnlockMin = r.unlockMin || 0;
-    if (!r.unlocked) S.unlockTok = null;
+    if (!fromCache) {
+      S.closedDay = !!r.closed;
+      S.closedAuto = !!r.closedAuto;
+      S.closedBy = r.closedBy || ''; S.closedAt = r.closedAt || '';
+      S.dayUnlock = !!r.unlocked;
+      S.dayUnlockMin = r.unlockMin || 0;
+      if (!r.unlocked) S.unlockTok = null;
+      S.dayCheck = r.closed ? 'closed' : 'open';
+    } else {
+      /* من الكاش: بنعرض الأرقام بس، والحالة «بيتأكد» لحد ما الرد الجديد يوصل */
+      S.dayCheck = 'checking';
+    }
     S.advs = r.advances || [];
     S.other = r.other || 0; S.otherList = r.otherList || [];
     S.acc = r.acc || 0; S.accByChannel = r.accByChannel || []; S.accList = r.accList || [];
@@ -2031,18 +2048,29 @@ select:focus{border-color:#d4af37}
     var ck = dayCacheKey();
     var c = cacheGet(ck);
     if (c && c.ok) {
-      applyDay(c);
+      applyDay(c, true);
       S.dayStale = true;
       if (S.screen === 'daily') render();
+    } else {
+      S.dayCheck = 'checking';
     }
     call('day', { date: S.day, branch: S.branch }, function(r){
       /* رد قديم وصل متأخر: اتجاهله عشان ما يكتبش فوق الأحدث */
       if (mySeq !== daySeq) return;
-      if (!r || !r.ok) { S.dayLoading = false; if (!c) toast('مش قادر أجيب اليومية'); return; }
+      if (!r || !r.ok) {
+        S.dayLoading = false;
+        /* مقدرناش نتأكد من حالة اليوم: مش بنقول «مفتوح» ولا بنسمح بالكتابة */
+        S.dayCheck = 'unknown';
+        if (S.screen === 'daily') render();
+        if (!c) toast('مش قادر أجيب اليومية');
+        return;
+      }
       applyDay(r);
       S.dayStale = false;
       cachePut(ck, r);
-      if (S.screen === 'daily') render();
+      /* أي شاشة إدخال لازم تتحدث أول ما حالة اليوم تتأكد (الأزرار تتفتح) */
+      if (S.screen === 'daily' || S.screen === 'exp' || S.screen === 'adv' ||
+          S.screen === 'pety' || S.screen === 'other' || S.screen === 'acc') render();
       if (cb) cb(r);
     });
   }
@@ -2050,7 +2078,9 @@ select:focus{border-color:#d4af37}
   /* اليوم المقفول: التعديل بيتفتح باسورد الإدارة بس، واليوم يفضل مقفول.
      dayEditable = الشاشة تسمح بالكتابة دلوقتي (اليوم مفتوح، أو الفتح شغال). */
   function dayUnlocked(){ return !!S.dayUnlock; }
-  function dayEditable(){ return !S.closedDay || !!S.dayUnlock; }
+  /* الكتابة مسموحة بس لما حالة اليوم تكون متأكدة: مش «بيتأكد» ومش «مش قادر أتأكد» */
+  function dayPending(){ return S.dayCheck === 'checking' || S.dayCheck === 'unknown'; }
+  function dayEditable(){ if (dayPending()) return false; return !S.closedDay || !!S.dayUnlock; }
   /* لون خانة التاريخ: أحمر لو اليوم مقفول، أصفر لو مفتوح، عادي وهو بيتحمّل */
   function dayState(){
     return (S.closedDay === true) ? 'closed' : ((S.closedDay === false) ? 'open' : '');
@@ -2285,6 +2315,10 @@ select:focus{border-color:#d4af37}
          '</div>' + bonusLine(t);
     /* اليوم المقفول: التنبيه وزراير الفتح/القفل بيفتحوا الشاشة — أول حاجة
        بيشوفها الموظف قبل ما يحاول يعدّل أي حاجة */
+    if (S.dayCheck === 'checking') h += '<div class="tiny" style="margin:4px 0 0;color:#f0d585">بيتأكد من حالة اليوم…</div>';
+    if (S.dayCheck === 'unknown') h += '<div class="closednote" style="border-color:rgba(255,138,128,.6);line-height:1.9">' +
+      'مش قادر أتأكد إن اليوم مقفول أو مفتوح — الكتابة متوقفة لحد ما النت يرجع.' +
+      '<div class="tiny">ده حماية: اليوم ممكن يكون مقفول.</div></div>';
     if (S.closedDay) h += unlockNoteHtml();
     if (S.dayLoading && !S.dayStale) h += '<div class="tiny" style="margin:2px 0 0">بجيب بيانات اليوم…</div>';
     if (S.dayStale) h += '<div class="tiny" style="margin:2px 0 0;color:#d4af37">بيتحدث…</div>';
@@ -2549,7 +2583,7 @@ select:focus{border-color:#d4af37}
     h += '<button class="act" id="newexp"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>مصروف</b></button>' +
          '<button class="act" id="newded"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>جزاءات</b></button>' +
          '<button class="act" id="newadv"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>سلفة</b></button>' +
-         '<button class="act gold" id="accsales"><span class="ai">◈</span><b>إيراد الاكسسوارات</b></button>' +
+         '<button class="act gold" id="accsales"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">◈</span><b>إيراد الاكسسوارات</b></button>' +
          ((dayEditable() && !S.closedDay) ? '<button class="act" id="dayoff"><span class="ai">☾</span><b>يوم أجازة</b></button>' : '') +
          '<button class="act" id="monthrep"><span class="ai">▤</span><b>الإقرار الشهري</b></button>';
     h += '<button class="act" id="dayrep"><span class="ai">▦</span><b>تقرير اليوم</b></button>' +
@@ -2568,7 +2602,7 @@ select:focus{border-color:#d4af37}
         files: S.adminFile.files || []
       }) + '</div>';
     }
-    if (!S.closedDay){
+    if (!S.closedDay && !dayPending()){
       h += '<button class="act gold" id="closeday"><span class="ai">✓</span><b>اقفال اليوم</b></button>';
     }
     /* مفتاح الواتساب: مقفول = العملية بتتحفظ وبس، مفيش شاشة فاتورة ولا واتساب */
@@ -7415,7 +7449,9 @@ select:focus{border-color:#d4af37}
     var d = r.day;
     if (d && d.ok) {
       S.day = d.date; S.dayAr = d.dateAr; S.jobs = d.jobs || []; S.totals = d.totals;
-      S.deds = d.deductions || []; S.closedDay = !!d.closed; S.advs = d.advances || [];
+      S.deds = d.deductions || []; S.advs = d.advances || [];
+      /* حالة القفل مش من الكاش: بنسيبها «بيتأكد» لحد ما اليومية تيجي من السيرفر */
+      S.dayCheck = 'checking';
       S.acc = d.acc || 0; S.accByChannel = d.accByChannel || []; S.accList = d.accList || [];
       S.accCash = d.accCash || 0; S.cashTotal = d.cashTotal || 0; S.closedOff = !!d.closedOff;
     } else if (S.meta) {
