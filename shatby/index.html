@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='feb06c55';
+  var PV='afb661f9';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1038,6 +1038,11 @@ select:focus{border-color:#d4af37}
       return;
     }
     S._paintNow = false;
+    /* مفيش يومية قبل دخول الموظف: لو الفرع فيه موظفين والجلسة لسه من غير
+       موظف، الشاشة اللي تترسم هي شاشة الموظف. */
+    try {
+      if (S.screen === 'daily' && !S.emp && S.mode !== 'admin' && (S.empList || []).length) S.screen = 'emp';
+    } catch (eGE) {}
     /* الشاشة اترسمت خلاص — مفيش غلاف يفضل فوقها */
     try { var _ov = document.getElementById('busyov'); if (_ov && _ov.parentNode) _ov.parentNode.removeChild(_ov); _busyN = 0; if (_busyT) { clearTimeout(_busyT); _busyT = null; } } catch (eOV) {}
     if (S.screen === 'boot') { app.innerHTML = '<div class="bootwrap"><div class="bootbox"><img class="bootl" src="' + LOGO + '" alt="برستيج"></div><div class="boott">loading</div><div class="boots">جهز نفسك للشغل</div></div>'; return; }
@@ -2082,10 +2087,10 @@ select:focus{border-color:#d4af37}
        بعلامة «بيتحدث»، والنداء الجديد بيصحح الأرقام في مكانها. */
     var hc = cacheGet(homeCacheKey());
     if (hc && hc.ok) {
+      /* بنجهّز البيانات من الكاش من غير أي رسم: شاشة اليومية ممنوعة
+         تظهر قبل ما نعرف مين الموظف. */
       applyHome(hc, true);
       S.dayStale = true;
-      S.screen = 'daily';
-      render();
     }
     call('home', { branch: S.branch || '' }, function(r){
       S._homeRes = (r && r.ok && r.day && r.day.ok && r.day.date) ? r : null;
@@ -7594,15 +7599,7 @@ select:focus{border-color:#d4af37}
   }, true);
 
   /* رقم النسخة اللي الجهاز شايفها — صغير تحت الشاشة */
-  try {
-    if (window.__PV) {
-      var pvT = document.createElement('div');
-      pvT.id = 'pvtag';
-      pvT.style.cssText = 'position:fixed;bottom:3px;left:8px;z-index:9998;font-size:10px;color:#5a5a5a;font-family:inherit;pointer-events:none';
-      pvT.textContent = 'v ' + window.__PV;
-      document.body.appendChild(pvT);
-    }
-  } catch (ePV2) {}
+  /* رقم النسخة بقى داخلي بس (window.__PV) — مش معروض على الشاشة. */
 
   /* أول ما الخانة تسيب التركيز، بنرسم اللي اتأجل */
   document.addEventListener('focusout', function(){
