@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='ea136ae2';
+  var PV='d35dc533';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -522,6 +522,8 @@ select:focus{border-color:#d4af37}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
   var TIMEOUT_MS = 15000;
+  window.__dbg = window.__dbg || [];
+  function dbg(x){ try { window.__dbg.push(String(x).slice(0,120)); if (window.__dbg.length > 60) window.__dbg.shift(); } catch (eDB) {} }
   var MAX_TRIES = 2;
   function makeRunner(){
     var self = { _s: null, _f: null };
@@ -549,14 +551,15 @@ select:focus{border-color:#d4af37}
           var a = txt.indexOf('('), b = txt.lastIndexOf(')');
           if (a >= 0 && b > a) { try { d = JSON.parse(txt.slice(a + 1, b)); } catch (e2) { d = null; } }
         }
-        if (d === null) { viaScript(req, 1); return; }
+        if (d === null) { dbg('parse-null:' + String(txt).slice(0, 30)); viaScript(req, 1); return; }
+        dbg('ok-resp:' + req.m);
         if (self._s) self._s(d);
       }
       try {
         fetch(apiUrl(req, ''), { method:'GET', mode:'cors', credentials:'omit', redirect:'follow', cache:'no-store', signal: ctl ? ctl.signal : undefined })
           .then(function(r){ return r.text(); })
           .then(ok)
-          .catch(function(){ if (doneF) return; doneF = true; clearTimeout(t); viaScript(req, 1); });
+          .catch(function(){ if (doneF) return; doneF = true; clearTimeout(t); dbg('fetch-catch:' + req.m); viaScript(req, 1); });
       } catch (eF) { if (!doneF) { doneF = true; clearTimeout(t); viaScript(req, 1); } }
     }
     function viaScript(req, n){
@@ -565,6 +568,7 @@ select:focus{border-color:#d4af37}
       var done = false;
       var t = setTimeout(function(){
         if (done) return; done = true; cleanup();
+        dbg('script-timeout:' + req.m + ':' + n);
         if (n < MAX_TRIES) { viaScript(req, n + 1); return; }
         if (self._f) self._f({ message: 'timeout' });
       }, TIMEOUT_MS);
@@ -572,6 +576,7 @@ select:focus{border-color:#d4af37}
       window[cb] = function(d){ if (done) return; done = true; cleanup(); if (self._s) self._s(d); };
       sc.onerror = function(){
         if (done) return; done = true; cleanup();
+        dbg('script-err:' + req.m + ':' + n);
         if (n < MAX_TRIES) { viaScript(req, n + 1); return; }
         if (self._f) self._f({ message: 'net' });
       };
@@ -7411,6 +7416,7 @@ select:focus{border-color:#d4af37}
     function empDo(self){
       if (!self) self = document.getElementById('ego');
       if (!self || self._sbm) return;
+      dbg('empclick');
       self._sbm = true;
       /* بنقرا الخانات من الصفحة دلوقتي — مش من مراجع قديمة اتخدت وقت الربط.
          لو الشاشة اتعادت، المراجع القديمة بقت مش موجودة وقيمتها فاضية،
@@ -7439,6 +7445,7 @@ select:focus{border-color:#d4af37}
       hook = function(){ if (settled) return; settled = true; done2(); if (err) err.textContent = ''; };
       window.__cxHook = hook;
       function localNow(){
+        dbg('localNow');
         if (settled) return;
         settled = true;
         done2();
@@ -7446,7 +7453,8 @@ select:focus{border-color:#d4af37}
       }
       if (navigator.onLine === false) { localNow(); return; }
       call('empLogin', { username: uv, pin: pv }, function(r){
-        if (settled) return;
+        dbg('empresp:' + JSON.stringify(r).slice(0, 80));
+        if (settled) { dbg('settled-skip'); return; }
         done2();
         if (r && r.ok && r.admin) {
           settled = true;
@@ -7462,6 +7470,7 @@ select:focus{border-color:#d4af37}
           return;
         }
         if (r && r.ok) {
+          dbg('ok-branch');
           settled = true;
           if (hard) { clearTimeout(hard); hard = null; }
           S.emp = r.employee;
