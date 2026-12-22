@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='a681a814';
+  var PV='a9dfaa25';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -500,7 +500,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxyMYqdMVo7pFFBemAyDr4ffIwrZ_KDS-GklAT0SVpvKhRuWc5bnWIM6enks6MyBAuO/exec';
-  var BUILD = 'a681a814';
+  var BUILD = 'a9dfaa25';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1887,7 +1887,11 @@ select:focus{border-color:#d4af37}
       if (v === tried) { if (S.newBuild !== v) showNewVerBar(v); return; }
       if (safeToReload()) {
         var t = Date.now();
-        if (t - _autoUpdAt > 8000) { _autoUpdAt = t; window.__triedBuild = v; doUpdateNow(v); return; }
+        if (t - _autoUpdAt > 8000) {
+          _autoUpdAt = t; window.__triedBuild = v;
+          try { sessionStorage.setItem('pz_updated_v1', v || '1'); } catch (eSU) {}
+          doUpdateNow(v); return;
+        }
       }
       if (S.newBuild !== v) showNewVerBar(v);
     } else if (S.newBuild) hideNewVerBar();
@@ -7849,6 +7853,16 @@ select:focus{border-color:#d4af37}
       S.day = S.day || S.meta.today || S.meta.openDay || '';
     }
   }
+  /* لو الصفحة دي جت من تحديث تلقائي، بنقول للموظف إنها اتحدثت —
+     ممنوع أي تحديث صامت من غير إشارة. */
+  try {
+    var _uv = sessionStorage.getItem('pz_updated_v1');
+    if (_uv) {
+      sessionStorage.removeItem('pz_updated_v1');
+      setTimeout(function(){ try { toast('تم التحديث للنسخة الجديدة'); } catch (eU2) {} }, 900);
+      setTimeout(function(){ try { toast('تم التحديث للنسخة الجديدة'); } catch (eU3) {} }, 2600);
+    }
+  } catch (eU1) {}
   boot();
 })();
 </script>
