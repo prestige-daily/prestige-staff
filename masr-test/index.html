@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='1714763f';
+  var PV='dd41124b';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -504,7 +504,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = '1714763f';
+  var BUILD = 'dd41124b';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1828,6 +1828,8 @@ select:focus{border-color:#d4af37}
         s: S.screen || 'daily', d: S.day || '', b: S.branch || '', t: Date.now()
       }));
     } catch (eRS) {}
+    /* ممنوع تحديث صامت: بنعلّم إن ده تحديث عشان تطلع رسالة بالنسخة بعد ما يرجع. */
+    try { sessionStorage.setItem('pz_updated_v1', String(v || window.__PV || '1')); } catch (eSU) {}
     var url = location.pathname + '?b=' + Date.now() + (v ? ('&v=' + encodeURIComponent(v)) : '');
     try {
       if (window.caches && caches.keys) {
