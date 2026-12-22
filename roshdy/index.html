@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>(function(){try{var PV='433c6a43';if(PV.length!==8)return;if(location.search.indexOf('v=')>=0)return;var q=location.search?(location.search+'&v='+PV):('?v='+PV);location.replace(location.pathname+q+(location.hash||''));}catch(e){}})();</script>
+<script>(function(){try{var PV='1b72fd42';if(PV.length!==8)return;if(location.search.indexOf('v=')>=0)return;var q=location.search?(location.search+'&v='+PV):('?v='+PV);location.replace(location.pathname+q+(location.hash||''));}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
@@ -716,11 +716,14 @@ select:focus{border-color:#d4af37}
        وأي رد متأخر كان بيغيّر الشاشة ويحرّك السكرول من غير داعي. */
     if (window.__gateMode) return;
     var done = false;
+    /* شاشات الدخول: مفيش غلاف بيتغطّى على الشاشة — السبينر جوه الزرار نفسه،
+       عشان أي غلاف عالق ما يقدرش يبلع دوسة «دخول». */
+    var _skipBusy = (m === 'empLogin' || m === 'login');
     _inflight++;
-    busyOn();
+    if (!_skipBusy) busyOn();
     function finish(r){
       if(done) return; done = true; _inflight = Math.max(0, _inflight - 1);
-      busyOff();
+      if (!_skipBusy) busyOff();
       var res = r || {ok:false, error:'no_response'};
       /* أي رد ناجح من السيرفر معناه النت رجع — الشريط يتشال على طول */
       if (res && res.ok === true && S.offline) { try { onlineStripNow(); } catch (eOS) {} }
@@ -1265,14 +1268,14 @@ select:focus{border-color:#d4af37}
       var btn = document.getElementById('go');
       btn.disabled = true;
       /* نفس درس شاشة الموظف: السكوت مش مقبول في الدخول */
-      var _lbl = btn.textContent;
-      btn.textContent = 'بيدخل…';
+      var _lbl = btn.innerHTML;
+      btn.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
       var errB0 = document.getElementById('err');
       if (errB0) errB0.textContent = '';
       var settled = false, hook = null;
       function done2(){
         btn.disabled = false;
-        btn.textContent = _lbl;
+        btn.innerHTML = _lbl;
         if (window.__cxHook === hook) window.__cxHook = null;
       }
       /* مفيش سقف زمني: بنستنى السيرفر لحد ما يرد — «بيدخل…» واللوجو بيلف،
@@ -1301,7 +1304,7 @@ select:focus{border-color:#d4af37}
         var eB2 = document.getElementById('err');
         if (eB2) eB2.textContent = msg;
         btn.disabled = false;
-        btn.textContent = _lbl;
+        btn.innerHTML = _lbl;
         inp.value = '';
       });
     }
@@ -7349,13 +7352,13 @@ select:focus{border-color:#d4af37}
       this.disabled = true;
       var self = this;
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
-      var _lbl = self.textContent;
-      self.textContent = 'بيدخل…';
+      var _lbl = self.innerHTML;
+      self.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
       if (err) err.textContent = '';
       var settled = false, hook = null;
       function done2(){
         self.disabled = false;
-        self.textContent = _lbl;
+        self.innerHTML = _lbl;
         if (window.__cxHook === hook) window.__cxHook = null;
       }
       /* مفيش سقف زمني: بنستنى السيرفر لحد ما يرد — «بيدخل…» واللوجو بيلف،
