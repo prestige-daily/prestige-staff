@@ -1,7 +1,30 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>(function(){try{var PV='1b72fd42';if(PV.length!==8)return;if(location.search.indexOf('v=')>=0)return;var q=location.search?(location.search+'&v='+PV):('?v='+PV);location.replace(location.pathname+q+(location.hash||''));}catch(e){}})();</script>
+<script>(function(){
+  var PV='5d24cb08';
+  if(PV.length!==8) return;
+  /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
+     (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
+     وبعدها بنعيد التحميل مرة واحدة على رابط جديد. */
+  var cleared=false;
+  try{
+    var seen=localStorage.getItem('pz_pv');
+    if(seen!==PV){
+      var kill=[];
+      for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^(prestige_|pz_)/.test(k))kill.push(k);}
+      for(var j=0;j<kill.length;j++){try{localStorage.removeItem(kill[j]);}catch(eR){}}
+      try{sessionStorage.clear();}catch(eS){}
+      try{localStorage.setItem('pz_pv',PV);}catch(eW){}
+      cleared=true;
+    }
+  }catch(eC){}
+  try{
+    if(location.search.indexOf('v=')>=0){ if(cleared){ location.reload(); } return; }
+    var q=location.search?(location.search+'&v='+PV):('?v='+PV);
+    location.replace(location.pathname+q+(location.hash||''));
+  }catch(eR2){}
+})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
