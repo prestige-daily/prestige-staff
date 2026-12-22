@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='9f4be838';
+  var PV='01968bcd';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -7437,6 +7437,9 @@ select:focus{border-color:#d4af37}
       self.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
       if (err) err.textContent = '';
       var settled = false, hook = null;
+      /* hard كان بيتقري وهو مش معرّف: قراءة متغير غير معرّف بترمي
+         ReferenceError، فالدخول كان بيقف ساكت بعد نجاح السيرفر. */
+      var hard = null;
       function done2(){
         self.disabled = false;
         self._sbm = false;
