@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d40b2c20';
+  var PV='9a058925';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -505,11 +505,13 @@ select:focus{border-color:#d4af37}
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
   var _cbAt = 0;
-  function checkBuild(){
-    /* الرسم بيحصل مع كل دوسة، والفحص ده كان بيتبعت مع كل رسم.
-       مرة كل ٥ دقايق كفاية لاكتشاف نسخة جديدة. */
+  /* النسخة اللي عندنا = البصمة اللي الصفحة نفسها اتبنت بيها. */
+  function mineBuild(){ try { return String(window.__PV || BUILD || ''); } catch (e0) { return BUILD || ''; } }
+  function checkBuild(force){
+    /* فحص خفيف: عند الفتح، وبعد الرجوع للبرنامج، وكل ٥ دقايق كحد أقصى.
+       بيشتغل زي ما هو في المتصفح وفي الـWebView (APK/PC). */
     var _now = Date.now();
-    if (_cbAt && (_now - _cbAt) < 300000) return;
+    if (!force && _cbAt && (_now - _cbAt) < 60000) return;
     _cbAt = _now;
     try {
       fetch('build.txt?t=' + _now, { cache: 'no-store' })
@@ -517,12 +519,18 @@ select:focus{border-color:#d4af37}
         .then(function(t){
           var v = String(t || '').trim().split('\n')[0].trim();
           window.__newBuild = v;
-          window.__thisBuild = BUILD;
+          window.__thisBuild = mineBuild();
+          try { if (window.refreshNewBuildFlag) window.refreshNewBuildFlag(); } catch (eR) {}
         })
         .catch(function(){});
     } catch (e2) {}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
+  try {
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkBuild(true); });
+    window.addEventListener('focus', function(){ checkBuild(true); });
+    window.addEventListener('pageshow', function(){ checkBuild(true); });
+  } catch (eVL) {}
   var TIMEOUT_MS = 15000;
   window.__dbg = window.__dbg || [];
   function dbg(x){ try { window.__dbg.push(String(x).slice(0,120)); if (window.__dbg.length > 60) window.__dbg.shift(); } catch (eDB) {} }
@@ -1009,11 +1017,7 @@ select:focus{border-color:#d4af37}
   function go(screen){ S.screen = screen; S.err = ''; render(); }
 
   function topBar(){
-    var banner = S.newBuild
-      ? '<div class="newver" style="display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(240,213,133,.45);border-radius:12px;background:rgba(240,213,133,.10)">' +
-        '<div style="flex:1 1 auto;min-width:0;line-height:1.7;color:#f5f1e8;white-space:normal">فيه نسخة جديدة — اضغط تحديث للحصول عليها</div>' +
-        '<button class="primary" id="newvergo" style="flex:0 0 auto;width:auto;max-width:38%;padding:8px 14px;white-space:nowrap">تحديث</button></div>'
-      : '';
+    var banner = S.newBuild ? newVerHtml() : '';
     var right = (S.screen === 'boot' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
     var btag = S.branch ? '<span class="brname">' + esc(S.branch) + '</span>' : '';
     return '<div class="top" style="display:flex;align-items:center;justify-content:space-between"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
@@ -1798,12 +1802,52 @@ select:focus{border-color:#d4af37}
 
   /* إشعار النسخة الجديدة: الشيم اللي فوق بيجيب رقم النسخة المنشورة، وهنا
      بنقارنه بنسختنا ونطلع الإشعار. مفيش إشعار لو الأرقام زي بعض. */
+  /* زرار التحديث: يمسح أي كاش ويروح على نسخة جديدة بالبصمة. */
+  function doUpdateNow(v){
+    var url = location.pathname + '?b=' + Date.now() + (v ? ('&v=' + encodeURIComponent(v)) : '');
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).catch(function(){});
+      }
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try { r.update(); } catch (eU) {} }); }).catch(function(){});
+      }
+    } catch (eC) {}
+    try { location.replace(url); } catch (eNB) { location.reload(); }
+  }
+  function newVerHtml(){
+    return '<div class="newver" id="newverbar" style="display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(240,213,133,.45);border-radius:12px;background:rgba(240,213,133,.10)">' +
+      '<div style="flex:1 1 auto;min-width:0;line-height:1.7;color:#f5f1e8;white-space:normal">فيه نسخة جديدة — دوس تحديث للحصول عليها</div>' +
+      '<button class="primary" id="newvergo" style="flex:0 0 auto;width:auto;max-width:38%;padding:8px 14px;white-space:nowrap">تحديث</button></div>';
+  }
+  function bindNewVer(){
+    var nb = document.getElementById('newvergo');
+    if (nb) nb.onclick = function(){ doUpdateNow(S.newBuild || ''); };
+  }
+  /* بنحط الشريط في الصفحة على طول بدل ما نعيد رسم الشاشة:
+     الرسم بيتأجل لو حد بيكتب في خانة، والشريط لازم يظهر في كل الأحوال. */
+  function showNewVerBar(v){
+    S.newBuild = v;
+    if (document.getElementById('newvergo')) { bindNewVer(); return; }
+    var top = document.querySelector('#app .top') || document.querySelector('.top');
+    if (!top || !top.parentNode) { S._paintNow = true; try { render(); } catch (e1) {} bindNewVer(); return; }
+    var w = document.createElement('div');
+    w.innerHTML = newVerHtml();
+    var el = w.firstChild;
+    top.parentNode.insertBefore(el, top.nextSibling);
+    bindNewVer();
+  }
+  function hideNewVerBar(){
+    S.newBuild = '';
+    var b = document.getElementById('newverbar');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+  }
   function refreshNewBuildFlag(){
     var v = '', mine = '';
-    try { v = window.__newBuild || ''; mine = window.__thisBuild || ''; } catch (e0) {}
+    try { v = window.__newBuild || ''; mine = window.__thisBuild || mineBuild(); } catch (e0) {}
     if (!v || !mine) return;
-    if (v !== mine) { if (S.newBuild !== v) { S.newBuild = v; S._paintNow = true; render(); } }
-    else if (S.newBuild) { S.newBuild = ''; S._paintNow = true; render(); }
+    if (v !== mine) { if (S.newBuild !== v) showNewVerBar(v); }
+    else if (S.newBuild) hideNewVerBar();
   }
   try { window.refreshNewBuildFlag = refreshNewBuildFlag; } catch (eRN) {}
 
@@ -1981,7 +2025,7 @@ select:focus{border-color:#d4af37}
   function bindChrome(){
     placeNav();
     var nb = document.getElementById('newvergo');
-    if (nb) nb.onclick = function(){ try { location.replace(location.pathname + '?b=' + encodeURIComponent(S.newBuild || Date.now())); } catch (eNB) { location.reload(); } };
+    if (nb) nb.onclick = function(){ doUpdateNow(S.newBuild || ''); };
     checkBuild();
     setTimeout(refreshNewBuildFlag, 1200);
     setTimeout(refreshNewBuildFlag, 2600);
