@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='c1e4bdfb';
+  var PV='c194ecbc';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1317,6 +1317,7 @@ select:focus{border-color:#d4af37}
     var inp = document.getElementById('pw');
     inp.focus();
     function submit(el){
+      inp = document.getElementById('pw') || inp;
       var v = inp.value;
       if (!v) return;
       var btn = el || document.getElementById('go');
@@ -7407,10 +7408,16 @@ select:focus{border-color:#d4af37}
       if (!self) self = document.getElementById('ego');
       if (!self || self._sbm) return;
       self._sbm = true;
+      /* بنقرا الخانات من الصفحة دلوقتي — مش من مراجع قديمة اتخدت وقت الربط.
+         لو الشاشة اتعادت، المراجع القديمة بقت مش موجودة وقيمتها فاضية،
+         فالدوسة كانت بترجع ساكتة من غير أي رسالة. */
+      u = document.getElementById('e_user') || u;
+      p = document.getElementById('e_pin') || p;
+      err = document.getElementById('err') || err;
       var uv = (u ? u.value : '').trim();
       var pv = (p ? p.value : '').trim();
-      if (!uv) { self._sbm = false; err.textContent = 'اكتب اليوزر نيم'; return; }
-      if (!pv) { self._sbm = false; err.textContent = 'اكتب الرقم السري'; return; }
+      if (!uv) { self._sbm = false; if (err) err.textContent = 'اكتب اليوزر نيم'; return; }
+      if (!pv) { self._sbm = false; if (err) err.textContent = 'اكتب الرقم السري'; return; }
       self.disabled = true;
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
       var _lbl = self.innerHTML;
