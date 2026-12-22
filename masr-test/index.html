@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='55b8d9e3';
+  var PV='c23b1e7c';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1341,7 +1341,7 @@ select:focus{border-color:#d4af37}
       var _lbl = btn.innerHTML;
       /* مقاس الزرار يتقفل قبل ما الكلام يتغيّر — ميكبرش ولا يتحوّل لمربع */
       var _bw = btn.offsetWidth, _bh = btn.offsetHeight;
-      try { btn.style.minWidth = _bw + 'px'; btn.style.height = _bh + 'px'; btn.style.padding = '0 18px'; } catch (eBW) {}
+      try { btn.style.minWidth = _bw + 'px'; btn.style.height = _bh + 'px'; btn.style.padding = '0 18px'; btn.style.opacity = '1'; } catch (eBW) {}
       btn.innerHTML = '<span class="bs"></span><span>بيدخل…</span>';
       var errB0 = document.getElementById('err');
       if (errB0) errB0.textContent = '';
@@ -1350,7 +1350,7 @@ select:focus{border-color:#d4af37}
         btn.disabled = false;
         btn._sbm = false;
         btn.innerHTML = _lbl;
-        try { btn.style.minWidth = ''; btn.style.height = ''; btn.style.padding = ''; } catch (eBR) {}
+        try { btn.style.minWidth = ''; btn.style.height = ''; btn.style.padding = ''; btn.style.opacity = ''; } catch (eBR) {}
         if (hardT) { clearTimeout(hardT); hardT = null; }
         if (window.__cxHook === hook) window.__cxHook = null;
       }
@@ -7452,7 +7452,7 @@ select:focus{border-color:#d4af37}
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
       var _lbl = self.innerHTML;
       var _sw = self.offsetWidth, _sh = self.offsetHeight;
-      try { self.style.minWidth = _sw + 'px'; self.style.height = _sh + 'px'; self.style.padding = '0 18px'; } catch (eSW) {}
+      try { self.style.minWidth = _sw + 'px'; self.style.height = _sh + 'px'; self.style.padding = '0 18px'; self.style.opacity = '1'; } catch (eSW) {}
       self.innerHTML = '<span class="bs"></span><span>بيدخل…</span>';
       if (err) err.textContent = '';
       var settled = false, hook = null;
@@ -7463,7 +7463,7 @@ select:focus{border-color:#d4af37}
         self.disabled = false;
         self._sbm = false;
         self.innerHTML = _lbl;
-        try { self.style.minWidth = ''; self.style.height = ''; self.style.padding = ''; } catch (eSR) {}
+        try { self.style.minWidth = ''; self.style.height = ''; self.style.padding = ''; self.style.opacity = ''; } catch (eSR) {}
         if (hard) { clearTimeout(hard); hard = null; }
         if (window.__cxHook === hook) window.__cxHook = null;
       }
