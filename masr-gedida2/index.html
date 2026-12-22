@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='01968bcd';
+  var PV='23c2dc0f';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -141,6 +141,8 @@ body{min-height:100vh;min-height:100dvh}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .foot{text-align:center;color:#4f4a42;font-size:11px;padding:26px 20px 0;line-height:1.9}
 .spin{width:26px;height:26px;border:3px solid #2a2a2a;border-top-color:#d4af37;border-radius:50%;margin:80px auto;animation:sp .8s linear infinite}
+/* دائرة صغيرة جوه الزرار — من غير لوجو، والزرار بيفضل بنفس مقاسه */
+.bs{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin:0 7px 0 0;padding:0;background:none;box-sizing:border-box}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* شاشة التحميل: لوجو برستيج بيلف 360 درجة وتحته loading */
 .bootwrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0a0a;z-index:1}
@@ -595,7 +597,7 @@ select:focus{border-color:#d4af37}
 </script>
 
 <script>var PRESTIGE_LOGO='data:image/png;base64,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';</script>
-<script>(function(){try{var s=document.createElement('style');s.textContent='.spin{width:44px;height:44px;border:0 !important;border-radius:0 !important;background:url("'+PRESTIGE_LOGO+'") center/contain no-repeat;animation:sp 1.3s linear infinite}';document.head.appendChild(s);}catch(e){}})();</script>
+
 <div id="app"><div class="bootwrap"><div class="bootbox"><img class="bootl" id="bootlg" alt="برستيج"></div><div class="boott">loading</div><div class="boots">جهز نفسك للشغل</div></div></div>
 <script>(function(){try{var e=document.getElementById('bootlg');if(e)e.src=PRESTIGE_LOGO;}catch(x){}})();</script>
 <div id="toast"></div>
@@ -1089,7 +1091,13 @@ select:focus{border-color:#d4af37}
     if (dayPending()) {
       try {
         var _bs = app.querySelectorAll('.primary, .act, [data-act], [data-pmact], [data-etact], [data-msgact]');
-        for (var _bi = 0; _bi < _bs.length; _bi++) { try { _bs[_bi].disabled = true; } catch (eBD) {} }
+        for (var _bi = 0; _bi < _bs.length; _bi++) {
+          /* زراير الدخول مش بتتقفل أبدًا: ده كان بيقفل «دخول» و«دخول الموظف»
+             ويسيبهم مطفّيين من غير أي رسالة. */
+          var _bid = _bs[_bi].id || '';
+          if (_bid === 'go' || _bid === 'ego') continue;
+          try { _bs[_bi].disabled = true; } catch (eBD) {}
+        }
       } catch (eBG) {}
     }
     /* نفس الشاشة: مكان الصفحة لازم يفضل زي ما هو بالظبط */
@@ -1144,7 +1152,7 @@ select:focus{border-color:#d4af37}
       '<div class="lock">' +
       '<div class="logo">برستيج</div>' +
       '<div class="sub">لوحة التشغيل</div>' +
-      '<p>دخل باسورد الموظفين</p>' +
+      '<p>دخل باسورد الفرع</p>' +
       '<div class="field"><input id="pw" type="password" inputmode="text" autocomplete="current-password" placeholder="الباسورد"></div>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
       '<button class="primary" id="go">دخول</button>' +
@@ -1332,20 +1340,37 @@ select:focus{border-color:#d4af37}
       var v = inp.value;
       if (!v) return;
       var btn = el || document.getElementById('go');
-      if (!btn || btn._sbm) return;
-      btn._sbm = true;
+      if (!btn) return;
+      /* حارس بمدة مش بعلم دايم: أي دوسة جديدة بعد 20 ثانية بتشتغل مهما حصل */
+      if (btn._sbm && (Date.now() - (btn._sbmAt || 0)) < 20000) return;
+      btn._sbm = true; btn._sbmAt = Date.now();
       btn.disabled = true;
       /* نفس درس شاشة الموظف: السكوت مش مقبول في الدخول */
       var _lbl = btn.innerHTML;
-      btn.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
+      /* مقاس الزرار يتقفل قبل ما الكلام يتغيّر — ميكبرش ولا يتحوّل لمربع */
+      var _bw = btn.offsetWidth, _bh = btn.offsetHeight;
+      try { btn.style.minWidth = _bw + 'px'; btn.style.height = _bh + 'px'; btn.style.padding = '0 18px'; btn.style.opacity = '1'; } catch (eBW) {}
+      btn.innerHTML = '<span class="bs"></span><span>بيدخل…</span>';
       var errB0 = document.getElementById('err');
       if (errB0) errB0.textContent = '';
-      var settled = false, hook = null;
+      var settled = false, hook = null, hardT = null;
       function done2(){
         btn.disabled = false;
+        btn._sbm = false;
         btn.innerHTML = _lbl;
+        try { btn.style.minWidth = ''; btn.style.height = ''; btn.style.padding = ''; btn.style.opacity = ''; } catch (eBR) {}
+        if (hardT) { clearTimeout(hardT); hardT = null; }
         if (window.__cxHook === hook) window.__cxHook = null;
       }
+      /* سقف 15 ثانية: الزرار يرجع لحالته الطبيعية في كل الأحوال،
+         ولو السيرفر ما ردش بنكتب رسالة بدل السكوت. */
+      hardT = setTimeout(function(){
+        if (settled) return;
+        settled = true;
+        done2();
+        var eH = document.getElementById('err');
+        if (eH) eH.textContent = 'السيرفر مش بيرد. جرب تاني.';
+      }, 15000);
       /* مفيش سقف زمني: بنستنى السيرفر لحد ما يرد — «بيدخل…» واللوجو بيلف،
          وبعد شوية «إلغاء» بيوقف الانتظار من غير ما يقول إن الدخول فشل. */
       hook = function(){ if (settled) return; settled = true; done2(); var eBc = document.getElementById('err'); if (eBc) eBc.textContent = ''; };
@@ -1376,7 +1401,9 @@ select:focus{border-color:#d4af37}
         inp.value = '';
       });
     }
-    document.getElementById('go').onclick = function(){ submit(this); };
+    var _gb = document.getElementById('go');
+    if (_gb) { _gb.disabled = false; _gb._sbm = false; }
+    _gb.onclick = function(){ submit(this); };
     S.lockSubmit = submit;
     inp.onkeydown = function(e){ if (e.key === 'Enter') submit(); };
     var rg = document.getElementById('empreg');
@@ -3901,8 +3928,8 @@ select:focus{border-color:#d4af37}
       '<div class="card">' +
       '<h1 style="font-size:20px">إدارة النظام</h1>' +
       '<p class="tiny" style="margin-top:6px;line-height:1.8">' +
-      (has ? 'دخل باسورد الإدارة (مش باسورد الموظفين).'
-           : 'أول مرة: اعمل باسورد للإدارة. ده باسورد تاني غير باسورد الموظفين.') + '</p>' +
+      (has ? 'دخل باسورد الإدارة (مش باسورد الفرع).'
+           : 'أول مرة: اعمل باسورد للإدارة. ده باسورد تاني غير باسورد الفرع.') + '</p>' +
       '<div class="field"><input id="apw" type="password" autocomplete="off" placeholder="باسورد الإدارة"></div>' +
       (has ? '' : '<div class="field"><input id="apw2" type="password" autocomplete="off" placeholder="تأكيد الباسورد"></div>') +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
@@ -6689,7 +6716,7 @@ select:focus{border-color:#d4af37}
     { k: ['بحث','ادور على عميل','أدور على عميل','الاقي عميل','دور على عميل','رقم امر العمل','امر الشغل'],
       a: 'من القايمة ☰ دوس «بحث عميل أو أمر عمل»:\n١) اختار «عميل» أو «أمر عمل».\n٢) عميل: اكتب الاسم أو التليفون أو نوع السيارة أو رقمها.\n٣) أمر عمل: اكتب رقمه (مثال 13 أو #13).\nالبحث بيدور في كل الأيام، مش النهاردة بس.' },
     { k: ['باسورد','رقم سري','الرقم السري','تغيير الرقم','ادخل البرنامج','ازاي ادخل','login','نسيت الرقم'],
-      a: 'الدخول: افتح البرنامج واكتب باسورد الموظفين في خانة «الباسورد» ودوس «دخول».\nتغيير الرقم: من القايمة ☰ دوس «تغيير رقمي السري»، اكتب القديم وبعده الجديد مرتين ودوس «غيّر». الرقم من ٤ لـ ٦ أرقام.\nولو الرقم اتنسي، كلّم الإدارة — هي اللي بتظبط حساب الموظف من «القوائم».' },
+      a: 'الدخول: افتح البرنامج واكتب باسورد الفرع في خانة «الباسورد» ودوس «دخول».\nتغيير الرقم: من القايمة ☰ دوس «تغيير رقمي السري»، اكتب القديم وبعده الجديد مرتين ودوس «غيّر». الرقم من ٤ لـ ٦ أرقام.\nولو الرقم اتنسي، كلّم الإدارة — هي اللي بتظبط حساب الموظف من «القوائم».' },
     { k: ['من غير نت','بدون نت','اوفلاين','أوفلاين','النت قطع','مفيش نت','offline','النت واقف'],
       a: 'البرنامج بيشتغل من غير نت: بتشوف آخر بيانات محفوظة، والشريط اللي فوق بيقول «مفيش نت — دي آخر بيانات محفوظة».\nأي عملية بتحفظها من غير نت بتتحفظ على الجهاز وبتدخل الطابور، والشريط بيقول «فيه كذا عملية مستنية النت — هتتبعت لوحدها أول ما يرجع».\nأول ما النت يرجع بتتبعت لوحدها ومش بتتكرر، ولو عايز تجرب على طول دوس «جرب النت» في الشريط.' },
     { k: ['عهدة','العهدة','رصيد العهدة','حركة عهدة','حركه عهده'],
@@ -7414,13 +7441,14 @@ select:focus{border-color:#d4af37}
     };
     if (u) u.focus();
     var go = document.getElementById('ego');
-    if (go) go.onclick = function(){ empDo(this); };
+    if (go) { go.disabled = false; go._sbm = false; go.onclick = function(){ empDo(this); }; }
     S.empDo = empDo;
     function empDo(self){
       if (!self) self = document.getElementById('ego');
-      if (!self || self._sbm) return;
+      if (!self) return;
+      if (self._sbm && (Date.now() - (self._sbmAt || 0)) < 20000) return;
       window.__dbgAdd('empclick');
-      self._sbm = true;
+      self._sbm = true; self._sbmAt = Date.now();
       /* بنقرا الخانات من الصفحة دلوقتي — مش من مراجع قديمة اتخدت وقت الربط.
          لو الشاشة اتعادت، المراجع القديمة بقت مش موجودة وقيمتها فاضية،
          فالدوسة كانت بترجع ساكتة من غير أي رسالة. */
@@ -7434,7 +7462,9 @@ select:focus{border-color:#d4af37}
       self.disabled = true;
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
       var _lbl = self.innerHTML;
-      self.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
+      var _sw = self.offsetWidth, _sh = self.offsetHeight;
+      try { self.style.minWidth = _sw + 'px'; self.style.height = _sh + 'px'; self.style.padding = '0 18px'; self.style.opacity = '1'; } catch (eSW) {}
+      self.innerHTML = '<span class="bs"></span><span>بيدخل…</span>';
       if (err) err.textContent = '';
       var settled = false, hook = null;
       /* hard كان بيتقري وهو مش معرّف: قراءة متغير غير معرّف بترمي
@@ -7444,11 +7474,19 @@ select:focus{border-color:#d4af37}
         self.disabled = false;
         self._sbm = false;
         self.innerHTML = _lbl;
+        try { self.style.minWidth = ''; self.style.height = ''; self.style.padding = ''; self.style.opacity = ''; } catch (eSR) {}
+        if (hard) { clearTimeout(hard); hard = null; }
         if (window.__cxHook === hook) window.__cxHook = null;
       }
       /* مفيش سقف زمني: بنستنى السيرفر لحد ما يرد — «بيدخل…» واللوجو بيلف،
          وبعد شوية «إلغاء» بيوقف الانتظار من غير ما يقول إن الدخول فشل. */
       hook = function(){ if (settled) return; settled = true; done2(); if (err) err.textContent = ''; };
+      hard = setTimeout(function(){
+        if (settled) return;
+        settled = true;
+        done2();
+        if (err) err.textContent = 'السيرفر مش بيرد. جرب تاني.';
+      }, 15000);
       window.__cxHook = hook;
       function localNow(){
         window.__dbgAdd('localNow');
