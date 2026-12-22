@@ -1929,7 +1929,13 @@ select:focus{border-color:#d4af37}
     }
     call('home', { branch: S.branch || '' }, function(r){
       S._homeRes = (r && r.ok && r.day && r.day.ok && r.day.date) ? r : null;
-      if (S._homeRes) { S.dayStale = false; cachePut(homeCacheKey(), S._homeRes); if (S.screen === 'daily') render(); }
+      if (S._homeRes) {
+        S.dayStale = false;
+        cachePut(homeCacheKey(), S._homeRes);
+        /* الرد الجديد بيتطبق على الشاشة على طول: ده اللي بيحول «بيتأكد» لمقفول/مفتوح */
+        try { applyHome(S._homeRes); } catch (eAH) {}
+        if (S.screen === 'daily') render();
+      }
       if (S._homeWait) { S._homeWait = false; goDaily(); }
     });
     /* كل دخول بيسأل السيرفر: مين الموظف مربوط بالجلسة دي؟
@@ -2301,11 +2307,14 @@ select:focus{border-color:#d4af37}
        على الموبايل زي ما هو بالظبط لأن الغلافين divs من غير تنسيق. */
     var h = topBar() + '<div class="pad daypad"><div class="colL">' + msgCardHtml();
     var bsel;
-    if (S.mode === 'admin') {
+    /* اختيار الفرع مالوش وجود في برنامج فرع واحد: الفرع هو البرنامج نفسه.
+       القايمة بتظهر بس لو البرنامج فعلًا فيه أكتر من فرع. */
+    var _nBr = (m.branches || []).length;
+    if (S.mode === 'admin' && _nBr > 1) {
       var bl = [{ raw: '', label: 'كل الفروع' }];
-      for (var bi = 0; bi < (m.branches || []).length; bi++) bl.push({ raw: m.branches[bi], label: m.branches[bi] });
+      for (var bi = 0; bi < _nBr; bi++) bl.push({ raw: m.branches[bi], label: m.branches[bi] });
       bsel = '<select id="branch">' + opts(bl, S.branch) + '</select>';
-    } else if (S.kind === 'legacy') {
+    } else if (S.kind === 'legacy' && (S.allowed || m.branches || []).length > 1) {
       bsel = '<select id="branch">' + opts(S.allowed || m.branches || [], S.branch) + '</select>';
     } else {
       bsel = '<span class="brtag">' + esc(S.branch) + (S.emp ? (' · ' + esc(S.emp.name)) : '') + '</span>';
@@ -7122,9 +7131,8 @@ select:focus{border-color:#d4af37}
     }
     return topBar() + '<div class="sheet"><div class="card">' +
       '<h1 style="font-size:20px">تسجيل حساب موظف جديد</h1>' +
-      '<p class="tiny" style="margin-top:6px;line-height:1.8">اختار الفرع، واكتب يوزر نيم وباسورد. ' +
-      'الحساب بيتسجل على طول، بس بيفضل موقوف لحد ما الإدارة تشغّله من القوائم.</p>' +
-      '<div class="field"><label>الفرع</label><select id="rg_branch">' + opts + '</select></div>' +
+      '<p class="tiny" style="margin-top:6px;line-height:1.8">اكتب يوزر نيم وباسورد. ' +
+      'الحساب بيتسجل على الفرع ده على طول، وبيفضل موقوف لحد ما الإدارة تشغّله من القوائم.</p>' +
       '<div class="field"><label>اليوزر نيم (حروف انجليزي وأرقام)</label>' +
       '<input id="rg_user" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثال: ahmed"></div>' +
       '<div class="field"><label>الباسورد (6 على الأقل)</label>' +
@@ -7145,8 +7153,9 @@ select:focus{border-color:#d4af37}
     if (!save) return;
     save.onclick = function(){
       var v = function(id){ var e = document.getElementById(id); return e ? String(e.value || '') : ''; };
-      var br = v('rg_branch'), u = v('rg_user').trim(), p1 = v('rg_pass'), p2 = v('rg_pass2');
-      if (!br) { err.textContent = 'اختار الفرع'; return; }
+      /* مفيش اختيار فرع: الفرع هو فرع البرنامج نفسه */
+      var br = S.branch || (S.branchList && S.branchList[0]) || '';
+      var u = v('rg_user').trim(), p1 = v('rg_pass'), p2 = v('rg_pass2');
       if (!/^[a-zA-Z0-9._-]{3,20}$/.test(u)) { err.textContent = 'اليوزر نيم 3-20 حرف انجليزي أو رقم'; return; }
       if (p1.length < 6) { err.textContent = 'الباسورد 6 حروف أو أرقام على الأقل'; return; }
       if (p1 !== p2) { err.textContent = 'الباسوردين مش زي بعض'; return; }
