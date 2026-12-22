@@ -1441,7 +1441,10 @@ select:focus{border-color:#d4af37}
 
   /* ================= اليومية | daily log UI ================= */
 
+  /* القيمة اللي لسه ماوصلتش (undefined/null/'') بتطلع «—» مش صفر.
+     الصفر الحقيقي (0) بيفضل صفر، لأن ده ممكن يكون الإجابة الصح. */
   function money(n){
+    if (n === undefined || n === null || n === '') return '\u2014';
     var v = Math.round(Number(n || 0) * 100) / 100;
     var parts = String(v).split('.');
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -1450,6 +1453,7 @@ select:focus{border-color:#d4af37}
 
   /* رقم بالجنيه من غير كلمة «ج» — للجداول اللي عمودها مكتوب فيه الوحدة */
   function num0(n){
+    if (n === undefined || n === null || n === '') return '\u2014';
     var v = Math.round(Number(n || 0) * 100) / 100;
     var parts = String(v).split('.');
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -5147,7 +5151,15 @@ select:focus{border-color:#d4af37}
     return h + '</div>';
   }
   function viewPety(){
-    var r = S.pety || { rows: [], balance: 0, inTotal: 0, outTotal: 0 };
+    /* قبل ما العهدة توصل مفيش أرقام وهمية: الرصيد «—» والحركات «بيتأكد».
+       باقي الشاشة بترسم على طول زي ما هي. */
+    if (!S.pety){
+      return topBar() + '<div class="pad">' +
+        '<div class="dayhead"><div class="dlab">رصيد العهدة · ' + esc(S.branch || 'كل الفروع') + '</div>' +
+        '<div class="big">\u2014</div><div class="dsub">بيتأكد…</div></div>' +
+        '<div class="sec"><h2>حركات العهدة</h2><div class="empty">بيتأكد من الحركات…</div></div></div>';
+    }
+    var r = S.pety;
     var e = S.petyEdit || null;
     var tp = S.petyType || 'in';
     var h = topBar() + '<div class="pad">';
