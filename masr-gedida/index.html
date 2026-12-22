@@ -2,11 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='e98dbfd4';
+  var PV='a392a59d';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
      وبعدها بنعيد التحميل مرة واحدة على رابط جديد. */
+  try{window.__PV=PV;}catch(ePV){}
   var cleared=false;
   try{
     var seen=localStorage.getItem('pz_pv');
@@ -612,6 +613,25 @@ select:focus{border-color:#d4af37}
   try { S.branch = localStorage.getItem(BRKEY) || ''; } catch(e){}
   if (!S.branch) S.branch = '';
   try { S.waAuto = (localStorage.getItem(WAKEY) === 'off') ? false : true; } catch(e){ S.waAuto = true; }
+
+  /* أي خطأ في الشاشة يتسجل على السيرفر ويتقال للمستخدم — مفيش سكوت ولا سبينر واقف */
+  window.onerror = function(msg, src, line, col, err){
+    try {
+      var t = String(msg || '') + ' @' + String(line || 0) + ':' + String(col || 0) + ' ' + String(S && S.screen || '');
+      call('zzDiag', { username: ('ERR ' + t).slice(0, 120) });
+    } catch (eOE) {}
+    try {
+      var ov = document.getElementById('errov');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'errov';
+        ov.style.cssText = 'position:fixed;left:8px;right:8px;bottom:10px;z-index:99999;background:#2a1212;border:1px solid #6b2a2a;color:#ffb4a8;font-family:inherit;font-size:13px;padding:10px 12px;border-radius:10px;text-align:center';
+        ov.textContent = 'حصل خطأ في الشاشة — اضغط «تحديث» فوق';
+        document.body.appendChild(ov);
+      }
+    } catch (eOV) {}
+    return false;
+  };
 
   function toAsciiDigits(v){
     return String(v == null ? '' : v)
@@ -1285,10 +1305,12 @@ select:focus{border-color:#d4af37}
   function bindLock(){
     var inp = document.getElementById('pw');
     inp.focus();
-    function submit(){
+    function submit(el){
       var v = inp.value;
       if (!v) return;
-      var btn = document.getElementById('go');
+      var btn = el || document.getElementById('go');
+      if (!btn || btn._sbm) return;
+      btn._sbm = true;
       btn.disabled = true;
       /* نفس درس شاشة الموظف: السكوت مش مقبول في الدخول */
       var _lbl = btn.innerHTML;
@@ -1331,7 +1353,8 @@ select:focus{border-color:#d4af37}
         inp.value = '';
       });
     }
-    document.getElementById('go').onclick = submit;
+    document.getElementById('go').onclick = function(){ submit(this); };
+    S.lockSubmit = submit;
     inp.onkeydown = function(e){ if (e.key === 'Enter') submit(); };
     var rg = document.getElementById('empreg');
     if (rg) rg.onclick = function(){
@@ -7367,13 +7390,17 @@ select:focus{border-color:#d4af37}
     };
     if (u) u.focus();
     var go = document.getElementById('ego');
-    if (go) go.onclick = function(){
+    if (go) go.onclick = function(){ empDo(this); };
+    S.empDo = empDo;
+    function empDo(self){
+      if (!self) self = document.getElementById('ego');
+      if (!self || self._sbm) return;
+      self._sbm = true;
       var uv = (u ? u.value : '').trim();
       var pv = (p ? p.value : '').trim();
-      if (!uv) { err.textContent = 'اكتب اليوزر نيم'; return; }
-      if (!pv) { err.textContent = 'اكتب الرقم السري'; return; }
-      this.disabled = true;
-      var self = this;
+      if (!uv) { self._sbm = false; err.textContent = 'اكتب اليوزر نيم'; return; }
+      if (!pv) { self._sbm = false; err.textContent = 'اكتب الرقم السري'; return; }
+      self.disabled = true;
       /* الزرار بيقول إنه بيدخل على طول — السكوت مش مقبول في الدخول */
       var _lbl = self.innerHTML;
       self.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
@@ -7381,6 +7408,7 @@ select:focus{border-color:#d4af37}
       var settled = false, hook = null;
       function done2(){
         self.disabled = false;
+        self._sbm = false;
         self.innerHTML = _lbl;
         if (window.__cxHook === hook) window.__cxHook = null;
       }
@@ -7437,7 +7465,7 @@ select:focus{border-color:#d4af37}
         S.err = m; err.textContent = m;
         if (p) p.value = '';
       });
-    };
+    }
     var fg = document.getElementById('eforgot');
     if (fg) fg.onclick = function(){
       var uv = (u ? u.value : '').trim();
@@ -7476,6 +7504,29 @@ select:focus{border-color:#d4af37}
     if (p) p.onkeydown = function(e){ if (e.key === 'Enter') { var b = document.getElementById('ego'); if (b) b.click(); } };
   }
 
+
+  /* دوسة «دخول» بتتنفذ من مكان واحد على مستوى الصفحة — حتى لو الشاشة
+     اتعادت والعنصر القديم اتشال، الدوسة بتوصل. */
+  document.addEventListener('click', function(ev){
+    var t = ev.target;
+    var b = (t && t.closest) ? t.closest('#ego, #go') : null;
+    if (!b) return;
+    try {
+      if (b.id === 'ego' && typeof S.empDo === 'function') { ev.preventDefault(); S.empDo(b); }
+      else if (b.id === 'go' && typeof S.lockSubmit === 'function') { ev.preventDefault(); S.lockSubmit(b); }
+    } catch (eDel) {}
+  }, true);
+
+  /* رقم النسخة اللي الجهاز شايفها — صغير تحت الشاشة */
+  try {
+    if (window.__PV) {
+      var pvT = document.createElement('div');
+      pvT.id = 'pvtag';
+      pvT.style.cssText = 'position:fixed;bottom:3px;left:8px;z-index:9998;font-size:10px;color:#5a5a5a;font-family:inherit;pointer-events:none';
+      pvT.textContent = 'v ' + window.__PV;
+      document.body.appendChild(pvT);
+    }
+  } catch (ePV2) {}
 
   /* أول ما الخانة تسيب التركيز، بنرسم اللي اتأجل */
   document.addEventListener('focusout', function(){
