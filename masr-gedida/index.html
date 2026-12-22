@@ -946,7 +946,7 @@ select:focus{border-color:#d4af37}
         '<div style="flex:1 1 auto;min-width:0;line-height:1.7;color:#f5f1e8;white-space:normal">فيه نسخة جديدة — اضغط تحديث للحصول عليها</div>' +
         '<button class="primary" id="newvergo" style="flex:0 0 auto;width:auto;max-width:38%;padding:8px 14px;white-space:nowrap">تحديث</button></div>'
       : '';
-    var right = (S.screen === 'boot' || S.screen === 'lock' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
+    var right = (S.screen === 'boot' || S.screen === 'setup') ? '' : '<button class="ghost" id="refresh">تحديث</button>';
     var btag = S.branch ? '<span class="brname">' + esc(S.branch) + '</span>' : '';
     return '<div class="top" style="display:flex;align-items:center;justify-content:space-between"><div class="brand"><img class="lg" src="' + LOGO + '" alt="برستيج" height="38">' +
       '<div class="btxt">برستيج<small>لوحة التشغيل</small></div>' + btag + '</div>' + right + '</div>' + banner +
