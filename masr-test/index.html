@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='cde6acf8';
+  var PV='23c2dc0f';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1091,7 +1091,13 @@ select:focus{border-color:#d4af37}
     if (dayPending()) {
       try {
         var _bs = app.querySelectorAll('.primary, .act, [data-act], [data-pmact], [data-etact], [data-msgact]');
-        for (var _bi = 0; _bi < _bs.length; _bi++) { try { _bs[_bi].disabled = true; } catch (eBD) {} }
+        for (var _bi = 0; _bi < _bs.length; _bi++) {
+          /* زراير الدخول مش بتتقفل أبدًا: ده كان بيقفل «دخول» و«دخول الموظف»
+             ويسيبهم مطفّيين من غير أي رسالة. */
+          var _bid = _bs[_bi].id || '';
+          if (_bid === 'go' || _bid === 'ego') continue;
+          try { _bs[_bi].disabled = true; } catch (eBD) {}
+        }
       } catch (eBG) {}
     }
     /* نفس الشاشة: مكان الصفحة لازم يفضل زي ما هو بالظبط */
