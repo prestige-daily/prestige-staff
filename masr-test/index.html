@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='c23b1e7c';
+  var PV='1bb9384d';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -1334,8 +1334,10 @@ select:focus{border-color:#d4af37}
       var v = inp.value;
       if (!v) return;
       var btn = el || document.getElementById('go');
-      if (!btn || btn._sbm) return;
-      btn._sbm = true;
+      if (!btn) return;
+      /* حارس بمدة مش بعلم دايم: أي دوسة جديدة بعد 20 ثانية بتشتغل مهما حصل */
+      if (btn._sbm && (Date.now() - (btn._sbmAt || 0)) < 20000) return;
+      btn._sbm = true; btn._sbmAt = Date.now();
       btn.disabled = true;
       /* نفس درس شاشة الموظف: السكوت مش مقبول في الدخول */
       var _lbl = btn.innerHTML;
@@ -1393,7 +1395,9 @@ select:focus{border-color:#d4af37}
         inp.value = '';
       });
     }
-    document.getElementById('go').onclick = function(){ submit(this); };
+    var _gb = document.getElementById('go');
+    if (_gb) { _gb.disabled = false; _gb._sbm = false; }
+    _gb.onclick = function(){ submit(this); };
     S.lockSubmit = submit;
     inp.onkeydown = function(e){ if (e.key === 'Enter') submit(); };
     var rg = document.getElementById('empreg');
@@ -7431,13 +7435,14 @@ select:focus{border-color:#d4af37}
     };
     if (u) u.focus();
     var go = document.getElementById('ego');
-    if (go) go.onclick = function(){ empDo(this); };
+    if (go) { go.disabled = false; go._sbm = false; go.onclick = function(){ empDo(this); }; }
     S.empDo = empDo;
     function empDo(self){
       if (!self) self = document.getElementById('ego');
-      if (!self || self._sbm) return;
+      if (!self) return;
+      if (self._sbm && (Date.now() - (self._sbmAt || 0)) < 20000) return;
       window.__dbgAdd('empclick');
-      self._sbm = true;
+      self._sbm = true; self._sbmAt = Date.now();
       /* بنقرا الخانات من الصفحة دلوقتي — مش من مراجع قديمة اتخدت وقت الربط.
          لو الشاشة اتعادت، المراجع القديمة بقت مش موجودة وقيمتها فاضية،
          فالدوسة كانت بترجع ساكتة من غير أي رسالة. */
