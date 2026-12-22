@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='71f4e2d4';
+  var PV='1fc122b7';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -501,7 +501,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = '71f4e2d4';
+  var BUILD = '1fc122b7';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -1819,6 +1819,12 @@ select:focus{border-color:#d4af37}
      بنقارنه بنسختنا ونطلع الإشعار. مفيش إشعار لو الأرقام زي بعض. */
   /* زرار التحديث: يمسح أي كاش ويروح على نسخة جديدة بالبصمة. */
   function doUpdateNow(v){
+    /* بنحفظ مكانه (الشاشة واليوم والفرع) قبل إعادة التحميل، ونرجّعه بعدها. */
+    try {
+      sessionStorage.setItem('pz_restore_v1', JSON.stringify({
+        s: S.screen || 'daily', d: S.day || '', b: S.branch || '', t: Date.now()
+      }));
+    } catch (eRS) {}
     var url = location.pathname + '?b=' + Date.now() + (v ? ('&v=' + encodeURIComponent(v)) : '');
     try {
       if (window.caches && caches.keys) {
@@ -2168,6 +2174,23 @@ select:focus{border-color:#d4af37}
 
   /* بعد باسورد الفرع: لو في موظفين مسجلين، بنسأل مين اللي بيدخل.
      الموظف مربوط بالجلسة، وكل عملية بتتسجل باسمه. */
+  /* بعد تحديث: نرجّعه لنفس الشاشة ونفس اليوم بدل ما نرجّعه لأول البرنامج. */
+  function restoreAfterUpdate(){
+    var raw = null;
+    try { raw = sessionStorage.getItem('pz_restore_v1'); } catch (e1) { return; }
+    if (!raw) return;
+    try { sessionStorage.removeItem('pz_restore_v1'); } catch (e2) {}
+    var o = null;
+    try { o = JSON.parse(raw); } catch (e3) { return; }
+    if (!o || !o.t || (Date.now() - o.t) > 180000) return;
+    if (o.b && S.branch && o.b !== S.branch) return;
+    if (o.d) S.day = o.d;
+    var sc = o.s || 'daily';
+    if (sc === 'boot' || sc === 'lock' || sc === 'emp' || sc === 'setup') sc = 'daily';
+    S.screen = sc;
+    try { render(); } catch (e4) {}
+    try { if (sc === 'daily' || sc === 'report' || sc === 'hist' || sc === 'acc' || sc === 'pety') loadDay(); } catch (e5) {}
+  }
   var EMPLIST_KEY = 'pz_emplist_v1';
   function empListCacheGet(){
     try { var a = JSON.parse(localStorage.getItem(EMPLIST_KEY) || '[]'); return (a && a.length) ? a : null; } catch (e) { return null; }
@@ -2227,6 +2250,7 @@ select:focus{border-color:#d4af37}
          غير لما الموظف يعرّف نفسه. */
       if (!S.emp && S.empList.length) { S.screen = 'emp'; S.err = ''; render(); return; }
       goDaily();
+      try { restoreAfterUpdate(); } catch (eRA) {}
     });
   }
 
@@ -7860,8 +7884,9 @@ select:focus{border-color:#d4af37}
     var _uv = sessionStorage.getItem('pz_updated_v1');
     if (_uv) {
       sessionStorage.removeItem('pz_updated_v1');
-      setTimeout(function(){ try { toast('تم التحديث للنسخة الجديدة'); } catch (eU2) {} }, 900);
-      setTimeout(function(){ try { toast('تم التحديث للنسخة الجديدة'); } catch (eU3) {} }, 2600);
+      var _vmsg = 'تم التحديث للنسخة ' + String(window.__PV || '');
+      setTimeout(function(){ try { toast(_vmsg); } catch (eU2) {} }, 1200);
+      setTimeout(function(){ try { toast(_vmsg); } catch (eU3) {} }, 3200);
     }
   } catch (eU1) {}
   boot();
