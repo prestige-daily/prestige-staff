@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='c194ecbc';
+  var PV='a9a70acc';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -10,13 +10,14 @@
   try{window.__PV=PV;}catch(ePV){}
   var cleared=false;
   try{
+    var doneKey='pz_pv_done_'+PV;
     var seen=localStorage.getItem('pz_pv');
-    if(seen!==PV){
+    if(seen!==PV && !localStorage.getItem(doneKey)){
       var kill=[];
       for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^(prestige_|pz_)/.test(k))kill.push(k);}
       for(var j=0;j<kill.length;j++){try{localStorage.removeItem(kill[j]);}catch(eR){}}
       try{sessionStorage.clear();}catch(eS){}
-      try{localStorage.setItem('pz_pv',PV);}catch(eW){}
+      try{localStorage.setItem('pz_pv',PV);localStorage.setItem(doneKey,'1');}catch(eW){}
       cleared=true;
     }
   }catch(eC){}
@@ -521,6 +522,9 @@ select:focus{border-color:#d4af37}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
   var TIMEOUT_MS = 15000;
+  window.__dbg = window.__dbg || [];
+  function dbg(x){ try { window.__dbg.push(String(x).slice(0,120)); if (window.__dbg.length > 60) window.__dbg.shift(); } catch (eDB) {} }
+  window.__dbgAdd = dbg;
   var MAX_TRIES = 2;
   function makeRunner(){
     var self = { _s: null, _f: null };
@@ -548,14 +552,15 @@ select:focus{border-color:#d4af37}
           var a = txt.indexOf('('), b = txt.lastIndexOf(')');
           if (a >= 0 && b > a) { try { d = JSON.parse(txt.slice(a + 1, b)); } catch (e2) { d = null; } }
         }
-        if (d === null) { viaScript(req, 1); return; }
+        if (d === null) { dbg('parse-null:' + String(txt).slice(0, 30)); viaScript(req, 1); return; }
+        dbg('ok-resp:' + req.m);
         if (self._s) self._s(d);
       }
       try {
         fetch(apiUrl(req, ''), { method:'GET', mode:'cors', credentials:'omit', redirect:'follow', cache:'no-store', signal: ctl ? ctl.signal : undefined })
           .then(function(r){ return r.text(); })
           .then(ok)
-          .catch(function(){ if (doneF) return; doneF = true; clearTimeout(t); viaScript(req, 1); });
+          .catch(function(){ if (doneF) return; doneF = true; clearTimeout(t); dbg('fetch-catch:' + req.m); viaScript(req, 1); });
       } catch (eF) { if (!doneF) { doneF = true; clearTimeout(t); viaScript(req, 1); } }
     }
     function viaScript(req, n){
@@ -564,6 +569,7 @@ select:focus{border-color:#d4af37}
       var done = false;
       var t = setTimeout(function(){
         if (done) return; done = true; cleanup();
+        dbg('script-timeout:' + req.m + ':' + n);
         if (n < MAX_TRIES) { viaScript(req, n + 1); return; }
         if (self._f) self._f({ message: 'timeout' });
       }, TIMEOUT_MS);
@@ -571,6 +577,7 @@ select:focus{border-color:#d4af37}
       window[cb] = function(d){ if (done) return; done = true; cleanup(); if (self._s) self._s(d); };
       sc.onerror = function(){
         if (done) return; done = true; cleanup();
+        dbg('script-err:' + req.m + ':' + n);
         if (n < MAX_TRIES) { viaScript(req, n + 1); return; }
         if (self._f) self._f({ message: 'net' });
       };
@@ -725,6 +732,9 @@ select:focus{border-color:#d4af37}
   var _busyN = 0, _busyT = null, _busyMax = null;
   function busyOn(){
     _busyN++;
+    /* اللوجو الدوّار على شاشة الفتح بس. جوه البرنامج مفيش ستارة ولا لوجو:
+       التحميل بيبان بـ«بيتأكد» أو مؤشر صغير في الزرار. */
+    if (S.screen !== 'boot') return;
     if (_busyT || document.getElementById('busyov')) return;
     _busyT = setTimeout(function(){
       _busyT = null;
@@ -1015,6 +1025,7 @@ select:focus{border-color:#d4af37}
     var ae = document.activeElement;
     var app = document.getElementById('app');
     var _typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') && app && app.contains(ae));
+    try { window.__dbgAdd('render:' + (S.screen||'') + (_typing?'/typing':'') + '/' + screenKey()); } catch (eDR) {}
     if (_typing && S.rkey && screenKey() === S.rkey && S.screen !== 'boot') {
       /* مفيش أي رسم وإحنا بنكتب — ولا حتى الرسم «الإجباري» (إشعار نسخة
          جديدة، رسايل الإدارة، تحديث خلفي): كلهم كانوا بيبدّلوا الحاوية
@@ -2085,6 +2096,7 @@ select:focus{border-color:#d4af37}
     try { var pn = window.PrestigeNative; if (pn && pn.setPhone && S.emp && S.emp.username) pn.setPhone(String(S.emp.username)); } catch(eS){}
   }
   function goDaily(){
+    try { window.__dbgAdd('goDaily:homeRes=' + (S._homeRes===undefined?'undef':(S._homeRes?'set':'null')) + ',waited=' + (S._homeWaited?1:0) + ',meta=' + (S.meta?1:0) + ',day=' + (S.dayCheck||'-')); } catch (eGD) {}
     S.screen = 'daily';
     /* لو البيانات اللي على الشاشة جاية من الكاش، حالة اليوم لسه «بيتأكد»،
        فلازم نداء جديد — مش بنكتفي بالكاش. */
@@ -7407,6 +7419,7 @@ select:focus{border-color:#d4af37}
     function empDo(self){
       if (!self) self = document.getElementById('ego');
       if (!self || self._sbm) return;
+      window.__dbgAdd('empclick');
       self._sbm = true;
       /* بنقرا الخانات من الصفحة دلوقتي — مش من مراجع قديمة اتخدت وقت الربط.
          لو الشاشة اتعادت، المراجع القديمة بقت مش موجودة وقيمتها فاضية،
@@ -7424,6 +7437,9 @@ select:focus{border-color:#d4af37}
       self.innerHTML = '<span class="spin" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-inline-end:6px"></span><span>بيدخل…</span>';
       if (err) err.textContent = '';
       var settled = false, hook = null;
+      /* hard كان بيتقري وهو مش معرّف: قراءة متغير غير معرّف بترمي
+         ReferenceError، فالدخول كان بيقف ساكت بعد نجاح السيرفر. */
+      var hard = null;
       function done2(){
         self.disabled = false;
         self._sbm = false;
@@ -7435,6 +7451,7 @@ select:focus{border-color:#d4af37}
       hook = function(){ if (settled) return; settled = true; done2(); if (err) err.textContent = ''; };
       window.__cxHook = hook;
       function localNow(){
+        window.__dbgAdd('localNow');
         if (settled) return;
         settled = true;
         done2();
@@ -7442,7 +7459,8 @@ select:focus{border-color:#d4af37}
       }
       if (navigator.onLine === false) { localNow(); return; }
       call('empLogin', { username: uv, pin: pv }, function(r){
-        if (settled) return;
+        window.__dbgAdd('empresp:' + JSON.stringify(r).slice(0, 80));
+        if (settled) { dbg('settled-skip'); return; }
         done2();
         if (r && r.ok && r.admin) {
           settled = true;
@@ -7458,15 +7476,17 @@ select:focus{border-color:#d4af37}
           return;
         }
         if (r && r.ok) {
+          window.__dbgAdd('ok-branch');
           settled = true;
           if (hard) { clearTimeout(hard); hard = null; }
-          S.emp = r.employee;
-          S.err = '';
-          oFailClear();
-          /* بصمة كلمة السر على الجهاز — عشان يقدر يدخل من غير نت بعد كده */
-          try { oRemember(r.employee, pv, S.token); } catch (eRM) {}
-          toast('أهلاً ' + (r.employee.name || ''));
-          goDaily();
+          /* كل خطوة لوحدها: أي عطل في التنبيه أو حفظ البصمة ما يمنعش
+             فتح اليومية. قبل كده كان أي خطأ هنا بيوقف الدخول في نصه. */
+          try { S.emp = r.employee; S.err = ''; } catch (eS1) { window.__dbgAdd('s1:' + eS1); }
+          /* الشاشة الأول: أي حاجة بعد كده لو وقعت مش هتمنع فتح اليومية */
+          try { goDaily(); } catch (eS5) { window.__dbgAdd('s5:' + eS5); }
+          try { oFailClear(); } catch (eS2) { window.__dbgAdd('s2:' + eS2); }
+          try { oRemember(r.employee, pv, S.token); } catch (eRM) { window.__dbgAdd('s3:' + eRM); }
+          try { toast('أهلاً ' + (r.employee.name || '')); } catch (eS4) { window.__dbgAdd('s4:' + eS4); }
           return;
         }
         var e = r && r.error;
@@ -7605,6 +7625,16 @@ select:focus{border-color:#d4af37}
   registerShell();
 
   function boot(tries){
+    /* سقف لشاشة البداية: لو السيرفر ما ردش في ٥ ثواني بنفتح شاشة الدخول
+       برضه — ممنوع نقف على اللوجو للأبد */
+    if (!boot._wd) {
+      boot._wd = 1;
+      setTimeout(function(){
+        if (S.screen === 'boot') {
+          S.hasPass = true; S.screen = 'lock'; S.err = ''; render();
+        }
+      }, 5000);
+    }
     /* أي محاولة دخول جديدة بتفترض إن فيه نت لحد ما تثبت العكس */
     S.offline = false; S.offlineAt = 0;
     if (!tries && window.checkBuild) window.checkBuild();
