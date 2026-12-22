@@ -1999,6 +1999,7 @@ select:focus{border-color:#d4af37}
     S.other = r.other || 0; S.otherList = r.otherList || [];
     S.acc = r.acc || 0; S.accByChannel = r.accByChannel || []; S.accList = r.accList || [];
     S.accCash = r.accCash || 0; S.cashTotal = r.cashTotal || 0; S.closedOff = !!r.closedOff;
+    S.cashFlow = r.cashFlow || null;
     S.lastOrder = r.lastOrder || 0;
     if (r.req) S.req = r.req;
     S.techOpen = false; S.opsOpen = false; S.svcOpen = false; S.expOpen = false;
@@ -3097,7 +3098,8 @@ select:focus{border-color:#d4af37}
       /* تأكيد قبل الإقفال: بعد القفل التعديل مش هينفع */
       askConfirm({
         title: 'اقفال اليوم',
-        body: 'بعد ما تقفل اليوم مش هتقدر تعدّل فيه تاني: لا عمليات ولا مصروفات ولا خصومات ولا سلف.<br>' +
+        body: cashFlowHtml(S.cashFlow, 'كاش اليوم اللي هيتحول للعهدة') +
+              'بعد ما تقفل اليوم مش هتقدر تعدّل فيه تاني: لا عمليات ولا مصروفات ولا خصومات ولا سلف.<br>' +
               '<span class="tiny">العهدة بتفضل شغالة. ولو احتجت تعديل بعد كده، الإدارة بس هي اللي تقدر تفتح اليوم ' +
               'بباسورد الإدارة.</span>',
         ok: 'اقفل اليوم',
@@ -5084,6 +5086,32 @@ select:focus{border-color:#d4af37}
     });
   }
 
+  /* تفصيل كاش اليوم: اللي دخل الدرج، اللي طلع منه، والصافي اللي بيتحول للعهدة.
+     بيظهر قبل الإقفال (وقت التحويل) وفي شاشة العهدة، عشان الرقم يبان من إيه. */
+  function cashFlowHtml(cf, title){
+    if (!cf) return '';
+    var h = '<div style="margin-top:12px;border:1px solid rgba(212,175,55,.35);border-radius:12px;padding:10px 12px;background:rgba(212,175,55,.05)">';
+    h += '<div style="font-weight:800;color:#f0d585;font-size:14px">' + esc(title || 'كاش اليوم اللي هيتحول للعهدة') + '</div>';
+    var i, rows = cf.inRows || [];
+    h += '<div class="tiny" style="margin-top:8px;color:#a5d6a7;font-weight:700">داخل الدرج</div>';
+    if (!rows.length) h += '<div class="tiny">مفيش كاش دخل</div>';
+    for (i = 0; i < rows.length; i++) h += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>' + esc(rows[i].label) + '</span><span>' + money(rows[i].amount) + '</span></div>';
+    h += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid rgba(255,255,255,.12)"><b>إجمالي الكاش الداخل</b><b>' + money(cf.cashIn) + '</b></div>';
+    rows = cf.outRows || [];
+    h += '<div class="tiny" style="margin-top:8px;color:#ff8a80;font-weight:700">طلع من الدرج</div>';
+    if (!rows.length) h += '<div class="tiny">مفيش كاش طلع</div>';
+    for (i = 0; i < rows.length; i++) h += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>' + esc(rows[i].label) + '</span><span>-' + money(rows[i].amount) + '</span></div>';
+    h += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid rgba(255,255,255,.12)"><b>إجمالي اللي طلع</b><b>' + money(cf.cashOut) + '</b></div>';
+    h += '<div style="display:flex;justify-content:space-between;font-size:16px;padding:8px 0 2px;border-top:1px solid rgba(212,175,55,.35);margin-top:6px"><b style="color:#f0d585">صافي الكاش للعهدة</b><b style="color:#f0d585">' + money(cf.net) + '</b></div>';
+    var nc = cf.nonCash || [];
+    if (nc.length){
+      var ns = [];
+      for (i = 0; i < nc.length; i++) ns.push(nc[i].label + ' ' + money(nc[i].amount));
+      h += '<div class="tiny" style="margin-top:8px;line-height:1.8;color:#8f8a7d">مش كاش (مش داخل في الرقم): ' + esc(ns.join(' · ')) + '</div>';
+    }
+    if (cf.diff) h += '<div class="tiny" style="margin-top:6px;color:#8f8a7d">الطريقة القديمة كانت هتطلع ' + money(cf.oldRule) + ' — الفرق ' + money(cf.diff) + '</div>';
+    return h + '</div>';
+  }
   function viewPety(){
     var r = S.pety || { rows: [], balance: 0, inTotal: 0, outTotal: 0 };
     var e = S.petyEdit || null;
@@ -5104,6 +5132,7 @@ select:focus{border-color:#d4af37}
     var rows = allRows.slice();
     if (S.petyBackdated) rows = rows.filter(isBack);
     rows.reverse();
+    h += cashFlowHtml(S.cashFlow, 'كاش اليوم الحالي (' + esc(S.day || '') + ')');
     h += '<div class="sec"><h2>حركات العهدة</h2>';
     if (!rows.length) h += '<div class="empty">' + (S.petyBackdated ? 'مفيش حركات بتاريخ مختلف' : 'مفيش حركات عهدة لسه') + '</div>';
     else {
