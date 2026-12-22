@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='b4b48fad';
+  var PV='973e667b';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -500,7 +500,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbyWrHWcFu6PHf5YWhF3cSRTA9JOV_1NlH97veyTWGGZhOw517f1pzauOYdX-jB1Qjv07w/exec';
-  var BUILD = 'b4b48fad';
+  var BUILD = '973e667b';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -511,7 +511,7 @@ select:focus{border-color:#d4af37}
     /* فحص خفيف: عند الفتح، وبعد الرجوع للبرنامج، وكل ٥ دقايق كحد أقصى.
        بيشتغل زي ما هو في المتصفح وفي الـWebView (APK/PC). */
     var _now = Date.now();
-    if (!force && _cbAt && (_now - _cbAt) < 60000) return;
+    if (!force && _cbAt && (_now - _cbAt) < 55000) return;
     _cbAt = _now;
     try {
       fetch('build.txt?t=' + _now, { cache: 'no-store' })
@@ -535,6 +535,9 @@ select:focus{border-color:#d4af37}
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkBuild(true); });
     window.addEventListener('focus', function(){ checkBuild(true); });
     window.addEventListener('pageshow', function(){ checkBuild(true); });
+    /* مؤقّت حقيقي: الفحص مش بيحصل غير لما الصفحة ترسم، فلو الجهاز سايب
+       البرنامج مفتوح من غير أي دوسة لازم يفضل يسأل كل دقيقة. */
+    setInterval(function(){ checkBuild(false); }, 60000);
   } catch (eVL) {}
   var TIMEOUT_MS = 15000;
   window.__dbg = window.__dbg || [];
