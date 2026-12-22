@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='21d1c4f2';
+  var PV='9f4be838';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -7479,10 +7479,11 @@ select:focus{border-color:#d4af37}
           /* كل خطوة لوحدها: أي عطل في التنبيه أو حفظ البصمة ما يمنعش
              فتح اليومية. قبل كده كان أي خطأ هنا بيوقف الدخول في نصه. */
           try { S.emp = r.employee; S.err = ''; } catch (eS1) { window.__dbgAdd('s1:' + eS1); }
+          /* الشاشة الأول: أي حاجة بعد كده لو وقعت مش هتمنع فتح اليومية */
+          try { goDaily(); } catch (eS5) { window.__dbgAdd('s5:' + eS5); }
           try { oFailClear(); } catch (eS2) { window.__dbgAdd('s2:' + eS2); }
           try { oRemember(r.employee, pv, S.token); } catch (eRM) { window.__dbgAdd('s3:' + eRM); }
           try { toast('أهلاً ' + (r.employee.name || '')); } catch (eS4) { window.__dbgAdd('s4:' + eS4); }
-          try { goDaily(); } catch (eS5) { window.__dbgAdd('s5:' + eS5); }
           return;
         }
         var e = r && r.error;
