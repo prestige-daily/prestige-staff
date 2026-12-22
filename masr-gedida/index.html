@@ -1140,7 +1140,7 @@ select:focus{border-color:#d4af37}
     var cached = readHomeCache();
     if (cached) {
       S.offlineAt = cached.at;
-      applyHome(cached.r);
+      applyHome(cached.r, true);
       if (!S.day) S.day = (cached.r.day && cached.r.day.date) || '';
       S.screen = 'daily';
     } else {
@@ -1922,7 +1922,7 @@ select:focus{border-color:#d4af37}
        بعلامة «بيتحدث»، والنداء الجديد بيصحح الأرقام في مكانها. */
     var hc = cacheGet(homeCacheKey());
     if (hc && hc.ok) {
-      applyHome(hc);
+      applyHome(hc, true);
       S.dayStale = true;
       S.screen = 'daily';
       render();
@@ -7424,7 +7424,7 @@ select:focus{border-color:#d4af37}
           S.mode = 'staff';
           S.kind = (cached.r && cached.r.kind) || 'branch';
           S.branch = (cached.r && cached.r.branch) || S.branch || '';
-          applyHome(cached.r);
+          applyHome(cached.r, true);
           if (!S.day) S.day = (cached.r.day && cached.r.day.date) || '';
           S.screen = 'daily';
           S.err = '';
@@ -7454,7 +7454,7 @@ select:focus{border-color:#d4af37}
     });
   }
   /* بيملا الحالة باللي رجع من نداء الفتح الواحد */
-  function applyHome(r){
+  function applyHome(r, fromCache){
     saveHomeCache(r);
     if (r.meta && r.meta.ok) S.meta = r.meta;
     if (r.list && r.list.ok) S.results = r.list.list || [];
@@ -7462,8 +7462,13 @@ select:focus{border-color:#d4af37}
     if (d && d.ok) {
       S.day = d.date; S.dayAr = d.dateAr; S.jobs = d.jobs || []; S.totals = d.totals;
       S.deds = d.deductions || []; S.advs = d.advances || [];
-      /* حالة القفل مش من الكاش: بنسيبها «بيتأكد» لحد ما اليومية تيجي من السيرفر */
-      S.dayCheck = 'checking';
+      if (fromCache) {
+        /* حالة القفل مش من الكاش: بنسيبها «بيتأكد» لحد ما الرد الجديد يوصل */
+        S.dayCheck = 'checking';
+      } else {
+        S.closedDay = !!d.closed;
+        S.dayCheck = d.closed ? 'closed' : 'open';
+      }
       S.acc = d.acc || 0; S.accByChannel = d.accByChannel || []; S.accList = d.accList || [];
       S.accCash = d.accCash || 0; S.cashTotal = d.cashTotal || 0; S.closedOff = !!d.closedOff;
     } else if (S.meta) {
