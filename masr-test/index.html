@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d35dc533';
+  var PV='ca7992e6';
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
      (التوكن، بصمات الدخول من غير نت، كاش اليوم) — مش داتا شغل —
@@ -524,6 +524,7 @@ select:focus{border-color:#d4af37}
   var TIMEOUT_MS = 15000;
   window.__dbg = window.__dbg || [];
   function dbg(x){ try { window.__dbg.push(String(x).slice(0,120)); if (window.__dbg.length > 60) window.__dbg.shift(); } catch (eDB) {} }
+  window.__dbgAdd = dbg;
   var MAX_TRIES = 2;
   function makeRunner(){
     var self = { _s: null, _f: null };
@@ -7416,7 +7417,7 @@ select:focus{border-color:#d4af37}
     function empDo(self){
       if (!self) self = document.getElementById('ego');
       if (!self || self._sbm) return;
-      dbg('empclick');
+      window.__dbgAdd('empclick');
       self._sbm = true;
       /* بنقرا الخانات من الصفحة دلوقتي — مش من مراجع قديمة اتخدت وقت الربط.
          لو الشاشة اتعادت، المراجع القديمة بقت مش موجودة وقيمتها فاضية،
@@ -7445,7 +7446,7 @@ select:focus{border-color:#d4af37}
       hook = function(){ if (settled) return; settled = true; done2(); if (err) err.textContent = ''; };
       window.__cxHook = hook;
       function localNow(){
-        dbg('localNow');
+        window.__dbgAdd('localNow');
         if (settled) return;
         settled = true;
         done2();
@@ -7453,7 +7454,7 @@ select:focus{border-color:#d4af37}
       }
       if (navigator.onLine === false) { localNow(); return; }
       call('empLogin', { username: uv, pin: pv }, function(r){
-        dbg('empresp:' + JSON.stringify(r).slice(0, 80));
+        window.__dbgAdd('empresp:' + JSON.stringify(r).slice(0, 80));
         if (settled) { dbg('settled-skip'); return; }
         done2();
         if (r && r.ok && r.admin) {
@@ -7470,7 +7471,7 @@ select:focus{border-color:#d4af37}
           return;
         }
         if (r && r.ok) {
-          dbg('ok-branch');
+          window.__dbgAdd('ok-branch');
           settled = true;
           if (hard) { clearTimeout(hard); hard = null; }
           S.emp = r.employee;
