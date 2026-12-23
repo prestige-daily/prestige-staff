@@ -220,7 +220,7 @@ select:focus{border-color:#d4af37}
 <script>
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
-  var BUILD = 'b20261220-0120';
+  var BUILD = 'b20261223-0245';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -243,8 +243,8 @@ select:focus{border-color:#d4af37}
     } catch (e2) {}
   }
   try { window.checkBuild = checkBuild; } catch (eCB) {}
-  var TIMEOUT_MS = 15000;
-  var MAX_TRIES = 2;
+  var TIMEOUT_MS = 45000;
+  var MAX_TRIES = 3;
   function makeRunner(){
     var self = { _s: null, _f: null };
     self.withSuccessHandler = function(f){ self._s = f; return self; };
@@ -314,7 +314,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
   var TIMEOUT_MS = 90000;
-  var MAX_TRIES = 2;
+  var MAX_TRIES = 3;
   function makeRunner(){
     var self = { _s: null, _f: null };
     self.withSuccessHandler = function(f){ self._s = f; return self; };
