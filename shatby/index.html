@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d6285d9a';
+  var PV='d6285d9b';
   var VER='3';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
@@ -505,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbz8tcN3CiEnoi64Uzqb1YZVxU-t9wHhK01yw66ypLIOHE1Z5Sl2MQRGs7y_kMGveBEQrA/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = 'd6285d9a';
+  var BUILD = 'd6285d9b';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -5873,7 +5873,7 @@ select:focus{border-color:#d4af37}
         for (var lgR = 0; lgR < LB.rows.length; lgR++){
           var lr2 = LB.rows[lgR];
           h += '<div class="bar"><div>' + lr2.rank + '. ' + esc(lr2.tech) +
-               '<div class="tiny">' + lr2.jobs + ' عملية' + (lr2.tie ? ' · تعادل' : '') + '</div></div>' +
+               '<div class="tiny">' + lr2.jobs + ' عملية · ' + (lr2.days || 0) + ' يوم عمل' + (lr2.tie ? ' · تعادل' : '') + '</div></div>' +
                '<b>' + lr2.points + ' نقطة' + (lr2.bonus ? (' · ' + money(lr2.bonus)) : '') + '</b></div>';
         }
         h += '<div class="bar"><div>عربيات عملت كيماوي موتور</div><b>' + ((LB.motor && LB.motor.count) || 0) + '</b></div>';
