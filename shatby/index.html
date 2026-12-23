@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d6285d9e';
+  var PV='d6285d9f';
   var VER='3';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
@@ -505,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbz8tcN3CiEnoi64Uzqb1YZVxU-t9wHhK01yw66ypLIOHE1Z5Sl2MQRGs7y_kMGveBEQrA/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = 'd6285d9e';
+  var BUILD = 'd6285d9f';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -6774,14 +6774,10 @@ select:focus{border-color:#d4af37}
         var blob = new Blob([b64Bytes(f.base64)], { type: 'application/pdf' });
         url = URL.createObjectURL(blob);
       } catch (e6) { toast('مش قادر أفتح الفاتورة هنا'); return; }
-      /* ١) تاب جديد: بيشتغل في المتصفح العادي */
-      var w = null;
-      try { w = window.open(url, '_blank'); } catch (e7) {}
-      if (w && w.location && !w.closed) { setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e5) {} }, 300000); return; }
-      /* ٢) التاب اتقفل (WebView جوه التطبيق، أو المتصفح منع النوافذ):
-         بنعرض الفاتورة جوه البرنامج نفسه بدل ما الزرار مايعملش حاجة.
-         جوّه الـWebView مفيش عارض PDF، فاللينك اللي على الدرايف هو
-         الطريق اللي بيفتح بره، وفوقه ملخّص الفاتورة بالنص. */
+      /* بنعرض الفاتورة جوه البرنامج على طول، من غير أي نافذة جديدة:
+         الـWebView بيرجّع كائن للنافذة من غير ما يفتح حاجة، فالحل
+         الوحيد المضمون إن العرض يحصل هنا. جوّاه زرار «فتح الفاتورة»
+         بيفتح لينك الدرايف بره البرنامج. */
       showInvHere(f, url);
     };
   }
