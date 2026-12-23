@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d6285d9c';
+  var PV='d6285d9e';
   var VER='3';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
@@ -505,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbz8tcN3CiEnoi64Uzqb1YZVxU-t9wHhK01yw66ypLIOHE1Z5Sl2MQRGs7y_kMGveBEQrA/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = 'd6285d9c';
+  var BUILD = 'd6285d9e';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -2577,10 +2577,13 @@ select:focus{border-color:#d4af37}
   })();
   /* بصمة ثابتة لبلوك الرسايل: بتتجاهل الوقت الحالي ووقت كل واحد موجود،
      عشان النداء الدوري ما يبقاش «جديد» كل مرة ويعيد رسم الشاشة وهي بتتهز. */
+  function msgArr(x){ if (Array.isArray(x)) return x; if (x && Array.isArray(x.msgs)) return x.msgs; return []; }
   function msgAdminSig(A){
     A = A || {};
-    var m = (A.msgs || []).map(function(x){ return [x.id, x.status, x.text, x.answerText || ''].join('|'); }).join('#');
-    var o = (A.online || []).map(function(x){ return x.user + '@' + (x.branch || ''); }).sort().join(',');
+    var _ms = msgArr(A.msgs);
+    var _on = Array.isArray(A.online) ? A.online : msgArr(A.online);
+    var m = _ms.map(function(x){ return [x.id, x.status, x.text, x.answerText || ''].join('|'); }).join('#');
+    var o = _on.map(function(x){ return x.user + '@' + (x.branch || ''); }).sort().join(',');
     return m + '//' + o;
   }
   function pollMsgs(){
@@ -3188,7 +3191,7 @@ select:focus{border-color:#d4af37}
           if (!to.trim() || !tx.trim()){ toast('اكتب اليوزر والرسالة'); return; }
           this.disabled = true;
           call('msgSend', { adm: S.adm, to: to.trim().toLowerCase(), text: tx.trim() }, function(r){
-            if (r && r.ok){ toast('اتبعتت ✓'); S.msgAdmin = { msgs: r.msgs || [], online: (S.msgAdmin || {}).online || [] }; render(); return; }
+            if (r && r.ok){ toast('اتبعتت ✓'); S.msgAdmin = { msgs: msgArr(r.msgs), online: (S.msgAdmin || {}).online || [] }; render(); return; }
             var e = r && r.error;
             toast(e === 'nouser' ? 'مفيش موظف باليوزر ده' : 'مش اتبعتت. جرب تاني');
           });
@@ -3200,7 +3203,7 @@ select:focus{border-color:#d4af37}
           if (!confirm('حذف رد الموظف؟ الرد هيتشال من الرسالة، والرسالة ترجع «اتشافت» من غير رد. كلام الموظف مش بيتعدل — بيتشال بس.')) return;
           this.disabled = true;
           call('msgDelAnswer', { adm: S.adm, id: mid }, function(r){
-            if (r && r.ok){ toast('الرد اتشال'); S.msgAdmin = { msgs: r.msgs || [], online: (S.msgAdmin || {}).online || [] }; render(); return; }
+            if (r && r.ok){ toast('الرد اتشال'); S.msgAdmin = { msgs: msgArr(r.msgs), online: (S.msgAdmin || {}).online || [] }; render(); return; }
             var e2 = r && r.error;
             toast(e2 === 'noanswer' ? 'مفيش رد على الرسالة دي' : 'مش اتشال. جرب تاني');
           });
@@ -6053,7 +6056,7 @@ select:focus{border-color:#d4af37}
       '<div class="card">' +
       '<h1 style="font-size:20px">' + (S.edit ? ('تعديل عملية #' + esc(S.edit.order)) : 'عملية جديدة') + '</h1>' +
       '<div class="field"><label>بحث بالكود</label><div style="display:flex;gap:8px;align-items:stretch">' +
-      '<input id="f_code" inputmode="numeric" autocomplete="off" placeholder="كود العميل (6 أرقام) — من تطبيق العملاء" style="flex:1 1 auto;min-width:0">' +
+      '<input id="f_code" inputmode="numeric" autocomplete="off" value="' + esc((f && f.code) || '') + '" placeholder="كود العميل (6 أرقام) — من تطبيق العملاء" style="flex:1 1 auto;min-width:0">' +
       '<button type="button" id="f_codesrch" aria-label="بحث بالكود" class="secondary" style="flex:0 0 auto;width:54px;padding:0;font-size:20px;line-height:1">🔍</button>' +
       '</div></div>' +
       '<div class="field"><label>اسم العميل</label><input id="f_name" autocomplete="off" style="font-size:16px" value="' + esc(f.name || '') + '"></div>' +
@@ -6214,6 +6217,7 @@ select:focus{border-color:#d4af37}
         if (pA && phv) { pA.value = phv; if (S.form) S.form.phone = phv; }
         var cdv = String(c.code || '').trim();
         if (cA && cdv) cA.value = cdv;
+        if (S.form && cdv) S.form.code = cdv;
         if (car && (car.brand || car.plate)) {
           if (bA && car.brand) bA.value = car.brand;
           if (pLA && car.plate) pLA.value = car.plate;
@@ -6773,7 +6777,7 @@ select:focus{border-color:#d4af37}
       /* ١) تاب جديد: بيشتغل في المتصفح العادي */
       var w = null;
       try { w = window.open(url, '_blank'); } catch (e7) {}
-      if (w) { setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e5) {} }, 300000); return; }
+      if (w && w.location && !w.closed) { setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (e5) {} }, 300000); return; }
       /* ٢) التاب اتقفل (WebView جوه التطبيق، أو المتصفح منع النوافذ):
          بنعرض الفاتورة جوه البرنامج نفسه بدل ما الزرار مايعملش حاجة.
          جوّه الـWebView مفيش عارض PDF، فاللينك اللي على الدرايف هو
