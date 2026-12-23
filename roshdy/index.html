@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){
-  var PV='d6285d9b';
+  var PV='d6285d9c';
   var VER='3';window.__VER=VER;
   if(PV.length!==8) return;
   /* نسخة جديدة على السيرفر: بنمسح حالة التطبيق القديمة على الجهاز
@@ -505,7 +505,7 @@ select:focus{border-color:#d4af37}
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbxyMYqdMVo7pFFBemAyDr4ffIwrZ_KDS-GklAT0SVpvKhRuWc5bnWIM6enks6MyBAuO/exec';
   /* BUILD = بصمة النشر الحالية. لازم تساوي اللي في build.txt بالحرف. */
-  var BUILD = 'd6285d9b';
+  var BUILD = 'd6285d9c';
   /* لو في نسخة جديدة منشورة، بنقوله ونستنى هو يدوس تحديث.
      بنقرا رقم النسخة من ملف صغير (build.txt) بيتكتب مع نفس النشر،
      فمستحيل يظهر إشعار لنسخة لسه ما اتنشرتش. */
@@ -2957,7 +2957,7 @@ select:focus{border-color:#d4af37}
          '<button class="act" id="newadv"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">−</span><b>سلفة</b></button>' +
          '<button class="act gold" id="accsales"' + (dayEditable() ? '' : ' disabled') + '><span class="ai">◈</span><b>إيراد الاكسسوارات</b></button>' +
          ((dayEditable() && !S.closedDay) ? '<button class="act" id="dayoff"><span class="ai">☾</span><b>يوم أجازة</b></button>' : '') +
-         '<button class="act" id="monthrep"><span class="ai">▤</span><b>الإقرار الشهري</b></button>';
+         '<button class="act" id="monthrep"><span class="ai">▤</span><b>التقرير الشهري</b></button>';
     h += '<button class="act" id="dayrep"><span class="ai">▦</span><b>تقرير اليوم</b></button>' +
          '<button class="act" id="csexl"><span class="ai">▤</span><b>Excel خدمة العملاء</b></button>' +
          '<button class="act" id="notesbtn"><span class="ai">✎</span><b>ملاحظات</b></button>';
@@ -5809,7 +5809,7 @@ select:focus{border-color:#d4af37}
     var r = S.report;
     var h = topBar() + '<div class="sheet">' +
       '<button class="back" id="back">‹ رجوع</button>' +
-      '<div class="card"><h1 style="font-size:20px">الإقرار الشهري</h1>' + (S.repStale ? '<div class="tiny" style="color:#d4af37">بيتحدث…</div>' : '') + '<button class="primary" id="gorat" style="margin:10px 0">تقييمات العملاء</button>' +
+      '<div class="card"><h1 style="font-size:20px">التقرير الشهري</h1>' + (S.repStale ? '<div class="tiny" style="color:#d4af37">بيتحدث…</div>' : '') + '<button class="primary" id="gorat" style="margin:10px 0">تقييمات العملاء</button>' +
       '<div class="field"><label>الشهر</label><input id="rmonth" type="month" value="' + esc(S.repMonth || '') + '"></div>';
     if (!S.adm){
       h += '<div class="field"><label>باسورد الإدارة</label><input id="admpass" type="password" inputmode="text" autocomplete="current-password"></div>' +
@@ -6905,8 +6905,8 @@ select:focus{border-color:#d4af37}
       a: 'من اليومية دوس «− سلفة»:\n١) اختار الموظف.\n٢) اكتب المبلغ.\n٣) اكتب ملاحظة لو حبت (مثال: سلفة نص الشهر).\n٤) دوس «حفظ السلفة».\nالسلفة بتتخصم من كاش اليوم، وفيها حد أقصى بيتحسب من مرتب الموظف واليوم اللي عدّى.' },
     { k: ['تقرير اليوم','تقرير pdf','بي دي اف','pdf','تنزيل التقرير','التقرير اليومي'],
       a: 'من اليومية دوس «تقرير اليوم»:\n١) استنى لحد ما التقرير يجهز.\n٢) دوس «تنزيل الـ PDF» — الملف بيتنزل على الجهاز.\n٣) أو دوس «إرسال الـ PDF على واتساب» لو عايز تبعته على طول.\nوفي «تقرير الإدارة PDF» في اليومية كمان، وده بيبان للإدارة بس.' },
-    { k: ['اقرار شهري','الإقرار الشهري','تقرير الشهر','التقرير الشهري','اقرار الشهر'],
-      a: 'الإقرار الشهري من اليومية: دوس «الإقرار الشهري»، اختار الشهر، اكتب باسورد الإدارة، وبعدين دوس «افتح التقرير» — ومن هناك فيه كمان «تقييمات العملاء».\nالتقرير ده للإدارة بس: من غير باسورد الإدارة مش بيتفتح ولا بيتنزّل.' },
+    { k: ['تقرير الشهر','التقرير الشهري','تقرير شهري'],
+      a: 'التقرير الشهري من اليومية: دوس «التقرير الشهري»، اختار الشهر، اكتب باسورد الإدارة، وبعدين دوس «افتح التقرير» — ومن هناك فيه كمان «تقييمات العملاء».\nالتقرير ده للإدارة بس: من غير باسورد الإدارة مش بيتفتح ولا بيتنزّل.' },
     { k: ['excel','اكسل','إكسل','اكسيل','xlsx','شيت','تقرير اكسل'],
       a: 'الاكسل من نفس مكان التقرير: من اليومية دوس «تقرير اليوم» وبعدها «تنزيل الإكسل».\nوفيه كمان «تقرير الإدارة Excel» و«Excel خدمة العملاء» في اليومية، و«تقرير العهدة Excel» في تبويب العهدة.\nالملف بيتنزل على الجهاز، وفيه زرار يبعته على واتساب.' },
     { k: ['بحث','ادور على عميل','أدور على عميل','الاقي عميل','دور على عميل','رقم امر العمل','امر الشغل'],
