@@ -4657,7 +4657,7 @@ select:focus{border-color:#d4af37}
         h += '<div class="admrow" style="display:block">' +
              '<div style="display:flex;gap:8px;align-items:baseline"><span style="flex:1;font-weight:700">' + esc(q.name) + '</span>' +
              '<span class="tiny">' + q.count + ' يوم</span></div>' +
-             '<div class="tiny" style="line-height:1.8">' + ((q.days && q.days.length) ? esc(q.days.join(' · ')) : 'مفيش أيام مسجلة') + '</div>' +
+             '<div class="tiny" style="line-height:1.8">' + ((q.days && q.days.length) ? esc(q.days.map(function(d){ return String(d).slice(8, 10) + '/' + String(d).slice(5, 7); }).join(' · ')) : 'مفيش أيام مسجلة') + '</div>' +
              '<div class="tiny" style="line-height:1.8;font-weight:700">' +
              ((q.salary === null || q.salary === undefined) ? 'المرتب مش متسجل' : ('المرتب ' + q.salary + ' · المستحق ' + q.due + ' · سقف السلفة ' + q.cap)) +
              '</div></div>';
