@@ -4643,6 +4643,30 @@ select:focus{border-color:#d4af37}
            '</div>';
     }
     h += '<button class="primary" data-act="salsave">حفظ المرتبات</button></div>';
+    var pr = S.payroll || null;
+    h += '<div class="sec"><h2>أيام العمل والمستحق' + (pr ? (' — ' + esc(pr.month)) : '') + '</h2>' +
+         '<p class="tiny" style="line-height:1.8">أيام العمل = كل يوم ظهر فيه اسمه في عمليات اليومية (فني أو مشرف، ويوم واحد لو ظهر في الاتنين). المستحق = المرتب ÷ 30 × أيام العمل. وسقف السلفة = 70% من المستحق.</p>' +
+         '<button class="primary" data-act="payroll">' + (pr ? 'حدّث الحساب' : 'احسب أيام العمل والمستحق') + '</button>';
+    if (pr && pr.people){
+      var totD = 0, totDue = 0, totCap = 0, missS = 0;
+      for (var pp = 0; pp < pr.people.length; pp++){
+        var q = pr.people[pp];
+        totD += q.count;
+        if (q.due !== null && q.due !== undefined) { totDue += q.due; totCap += q.cap; }
+        else if (q.count > 0) missS++;
+        h += '<div class="admrow" style="display:block">' +
+             '<div style="display:flex;gap:8px;align-items:baseline"><span style="flex:1;font-weight:700">' + esc(q.name) + '</span>' +
+             '<span class="tiny">' + q.count + ' يوم</span></div>' +
+             '<div class="tiny" style="line-height:1.8">' + ((q.days && q.days.length) ? esc(q.days.map(function(d){ return String(d).slice(8, 10) + '/' + String(d).slice(5, 7); }).join(' · ')) : 'مفيش أيام مسجلة') + '</div>' +
+             '<div class="tiny" style="line-height:1.8;font-weight:700">' +
+             ((q.salary === null || q.salary === undefined) ? 'المرتب مش متسجل' : ('المرتب ' + q.salary + ' · المستحق ' + q.due + ' · سقف السلفة ' + q.cap)) +
+             '</div></div>';
+      }
+      h += '<p class="tiny" style="line-height:1.8;font-weight:700">إجمالي الأيام ' + totD + ' · إجمالي المستحق ' + (Math.round(totDue * 100) / 100) + ' · إجمالي السقوف ' + (Math.round(totCap * 100) / 100) +
+           (missS ? (' · ' + missS + ' عندهم أيام من غير مرتب مسجل') : '') + '</p>';
+    }
+    h += '</div>';
+
     var ac = (S.admLists && S.admLists.autoClose) || null;
     var acN = (ac && ac.triggers && ac.triggers.length) ? ac.triggers.length : 0;
     h += '<div class="sec"><h2>الإقفال التلقائي</h2>' +
@@ -4796,6 +4820,18 @@ select:focus{border-color:#d4af37}
         }
         if (act === 'acct'){
           openWorker(self.getAttribute('data-name'), 'admlist');
+          return;
+        }
+        if (act === 'payroll'){
+          self.disabled = true;
+          call('payrollOf', { adm: S.adm }, function(r){
+            self.disabled = false;
+            if (!r || !r.ok) {
+              var pm = (r && r.error === 'auth') ? 'الجلسة خلصت. دخل الباسورد تاني' : 'مش قادر أحسب دلوقتي. جرّب تاني';
+              toast(pm); return;
+            }
+            S.payroll = r; render();
+          });
           return;
         }
         if (act === 'salsave'){
